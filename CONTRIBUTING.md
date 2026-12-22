@@ -11,6 +11,7 @@ Thank you for helping. Issues and pull requests are welcome in Vietnamese or Eng
 | Missing or wrong province or commune | The boundary on OpenStreetMap, or `build/admin_labels.py` if OpenStreetMap is right |
 | Colours, fonts, label sizes, what shows at which zoom | `build/build_style.py` |
 | Foreign name or boundary still visible in Hoang Sa or Truong Sa | `build/clean_osm.py`, and add a check to `tests/check_basemap.py` |
+| Foreign name elsewhere in the East Sea | `build/clean_sea.py`, area in `build/east-sea.geojson` |
 | Installation | `compose.yml`, `compose.vietnam.yml`, `README.md` |
 
 Not sure? Open an issue first. Please also do so before starting a large change.
@@ -52,7 +53,7 @@ docker run --rm -p 8080:8080 -v "$PWD/out/package:/data:ro" \
   maptiler/tileserver-gl:v5.6.0 --config /data/config.json
 ```
 
-Then open http://localhost:8080/styles/vn/#6/16/108. Check Hoang Sa and Truong Sa at zoom 5, 7 and 9:
+Then open http://localhost:8080. Check Hoang Sa and Truong Sa at zoom 5, 7 and 9:
 labels compete for space, so a style change elsewhere can hide one of them.
 
 Changed the coverage area? The ready-cut region does not extend past it, so run

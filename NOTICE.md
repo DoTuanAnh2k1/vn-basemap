@@ -14,4 +14,6 @@ Full license texts of the style: [OSM Bright](LICENSES/osm-bright-gl-style.md),
 
 Any map shown to users must display:
 
-> © [OpenMapTiles](https://openmaptiles.org/) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+> © [OpenMapTiles](https://openmaptiles.org/) © [OpenStreetMap](https://www.openstreetmap.org/copyright) © [chronical](https://github.com/DoTuanAnh2k1/vn-basemap) contributors
+
+It may be folded behind an "i" button, as the bundled map page does.

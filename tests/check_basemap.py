@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a freshly built basemap: Hoang Sa / Truong Sa and current administrative units.
 
-    python check_basemap.py <vn.pmtiles> <reefs.pmtiles> <style.json> <sovereignty-areas.geojson> [package-dir [vietnam.geojson]]
+    python check_basemap.py <vn.pmtiles> <reefs.pmtiles> <style.json> <sovereignty-areas.geojson> <east-sea.geojson> [package-dir [vietnam.geojson]]
 
 package-dir (optional) holds fonts/ and sprites/ as the tileserver reads them. When given, offline
 use is checked too (no external URL in the style, Vietnamese glyph ranges and sprite present).
@@ -13,7 +13,8 @@ Exits with 1 if any check fails. Checks:
   1. Tiles lying entirely inside the two archipelago areas (all of z5-z12, a sample of z13-14): no
      named object in label layers, no ferry route, no Han or other foreign script in attributes.
   2. The reef layer has features in both archipelagos.
-  3. Style: both sovereignty labels present, exactly the 34 current provinces, the OSM province label
+  3. Open East Sea (z5-z12): no foreign script, no "South China Sea", and the sea is named "Biển Đông".
+  4. Style: both sovereignty labels present, exactly the 34 current provinces, the OSM province label
      layer removed, and the `within` safety net on place/water_name labels.
 """
 import gzip
@@ -38,7 +39,7 @@ PROVINCES = {
 MIN_COMMUNES = 3200
 LABEL_LAYERS = {"place", "water_name", "transportation_name", "poi", "aerodrome_label",
                 "mountain_peak", "housenumber", "park"}
-REQUIRED_LAYERS = ("sovereignty-archipelago", "sovereignty-island", "reef-fill", "label-province",
+REQUIRED_LAYERS = ("sea-name", "sovereignty-archipelago", "sovereignty-island", "reef-fill", "label-province",
                    "label-commune", "boundary-province")
 # Basic Latin, ă/đ/ơ/ư, combining marks, Latin Extended Additional (ạ ả ấ ầ ...).
 VIETNAMESE_RANGES = ("0-255", "256-511", "768-1023", "7680-7935")
@@ -68,8 +69,10 @@ def tile_box(z, x, y):
 
 def decode(reader, z, x, y):
     b = reader.get(z, x, y)
-    if not b:
-        return {}
+    return decode_bytes(b) if b else {}
+
+
+def decode_bytes(b):
     if b[:2] == b"\x1f\x8b":
         b = gzip.decompress(b)
     return mapbox_vector_tile.decode(b, default_options={"y_coord_down": True})
@@ -137,6 +140,43 @@ def check_tiles(vn, area):
     print(f"checked {total} tiles entirely inside the area")
 
 
+def check_sea(vn, area):
+    """The open sea around the archipelagos: only the Vietnamese name of the sea, nothing in Chinese."""
+    bad, seas, total = {}, set(), 0
+    empty = set()  # most tiles are the same few bytes of plain water: decode those once
+    for z in range(5, 13):
+        for x, y in tiles_in(area, z, touching=True):
+            total += 1
+            raw = vn.get(z, x, y)
+            if not raw or raw in empty:
+                continue
+            named = False
+            for layer, d in decode_bytes(raw).items():
+                ext = d.get("extent", 4096)
+                for f in d.get("features", []):
+                    p = f.get("properties", {})
+                    text = [v for v in p.values() if isinstance(v, str)]
+                    foreign = any(FOREIGN_SCRIPT.search(v) or "South China Sea" in v for v in text)
+                    is_sea = layer == "water_name" and p.get("class") == "sea"
+                    if not foreign and not is_sea:
+                        continue
+                    named = True
+                    if not any(area.contains(Point(*to_lon_lat(z, x, y, ext, *v)))
+                               for v in vertices(f["geometry"])):
+                        continue
+                    if foreign:
+                        bad.setdefault((layer, p.get("name")), f"z{z}/{x}/{y}")
+                    if is_sea:
+                        seas.add(p.get("name"))
+            if not named:
+                empty.add(raw)
+    for (layer, name), tile in bad.items():
+        fail(f"{tile} layer {layer} foreign name in the East Sea: {name}")
+    if seas != {"Biển Đông"}:
+        fail(f"the sea must be named Biển Đông only, found {sorted(map(str, seas))}")
+    print(f"checked {total} tiles of the East Sea")
+
+
 def check_reefs(reefs, areas):
     z = 7
     for name, area in areas:
@@ -156,7 +196,7 @@ def check_style(style):
         if id_ not in layers:
             fail(f"missing layer {id_}")
     labels = [f["properties"].get("label", "") for f in style["sources"]["vn_sovereignty"]["data"]["features"]]
-    for name in ("QUẦN ĐẢO HOÀNG SA\n(VIỆT NAM)", "QUẦN ĐẢO TRƯỜNG SA\n(VIỆT NAM)"):
+    for name in ("QUẦN ĐẢO HOÀNG SA\n(VIỆT NAM)", "QUẦN ĐẢO TRƯỜNG SA\n(VIỆT NAM)", "Biển Đông"):
         if name not in labels:
             fail(f"missing label {name!r}")
     admin = [f["properties"] for f in style["sources"]["vn_admin"]["data"]["features"]]
@@ -231,7 +271,7 @@ def check_offline(style, root):
     print(f"sprite has {len(icons)} icons")
 
 
-def main(vn_path, reefs_path, style_path, areas_path, root=None, vietnam_path=None):
+def main(vn_path, reefs_path, style_path, areas_path, sea_path, root=None, vietnam_path=None):
     with open(areas_path, encoding="utf-8") as f:
         geom = shape(json.load(f)["features"][0]["geometry"])
     areas = list(zip(("Hoang Sa", "Truong Sa"), geom.geoms))
@@ -240,6 +280,9 @@ def main(vn_path, reefs_path, style_path, areas_path, root=None, vietnam_path=No
         for name, area in areas:
             print(f"-- {name}")
             check_tiles(vn, area)
+        print("-- East Sea")
+        with open(sea_path, encoding="utf-8") as f:
+            check_sea(vn, shape(json.load(f)["features"][0]["geometry"]))
         check_reefs(reefs, areas)
         if vietnam_path:
             with open(vietnam_path, encoding="utf-8") as f:
@@ -254,4 +297,4 @@ def main(vn_path, reefs_path, style_path, areas_path, root=None, vietnam_path=No
 
 
 if __name__ == "__main__":
-    sys.exit(main(*sys.argv[1:7]))
+    sys.exit(main(*sys.argv[1:8]))

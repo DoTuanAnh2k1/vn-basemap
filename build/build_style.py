@@ -14,11 +14,17 @@ What it does:
   5. Current administrative labels from admin-labels.geojson: provinces z6-10, communes z11+.
      The OSM province label layer (place=state) is removed, it mixes in former provinces.
   6. Sovereignty: archipelago labels from z4 (with the special zone line from z6), islands and reefs
-     from z7. As a safety net, `within` hides OSM place/water_name labels inside both areas.
+     from z7. The East Sea label at z3-8: Planetiler only gives the sea a low zoom under its English
+     name, which clean_sea.py removes, so the tiles have it from z8. As a safety net, `within` hides OSM place/water_name labels inside both areas.
 """
 import json
 import sys
 
+# Shown by map libraries instead of the text stored in the tiles. Naming OpenMapTiles and
+# OpenStreetMap, with these links, is a condition of their licenses.
+ATTRIBUTION = ('© <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> '
+               '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> '
+               '© <a href="https://github.com/DoTuanAnh2k1/vn-basemap" target="_blank">chronical</a> contributors')
 MASKED_LAYERS = ("place", "water_name")
 REEF_FILL = "#c3e5e8"
 REEF_LINE = "#86c3cc"
@@ -65,8 +71,8 @@ def main(base_path, sovereignty_path, admin_path, out_path):
     src = style["sources"]
     # No layer uses the shaded relief source, and it points at OpenFreeMap.
     src.pop("ne2_shaded", None)
-    src["openmaptiles"] = {"type": "vector", "url": "pmtiles://{vn}"}
-    src["reefs"] = {"type": "vector", "url": "pmtiles://{reefs}"}
+    src["openmaptiles"] = {"type": "vector", "url": "pmtiles://{vn}", "attribution": ATTRIBUTION}
+    src["reefs"] = {"type": "vector", "url": "pmtiles://{reefs}", "attribution": ATTRIBUTION}
     src["vn_sovereignty"] = {"type": "geojson", "data": {"type": "FeatureCollection", "features": labels}}
     src["vn_admin"] = {"type": "geojson", "data": admin}
 
@@ -159,6 +165,11 @@ def main(base_path, sovereignty_path, admin_path, out_path):
     title_and_subtitle = ["format", ["get", "label"], {}, "\n", {},
                           ["get", "subtitle"], {"font-scale": 0.72, "text-font": ["literal", ["Noto Sans Italic"]]}]
     layers += [
+        {"id": "sea-name", "type": "symbol", "source": "vn_sovereignty", "minzoom": 3, "maxzoom": 8,
+         "filter": ["==", ["get", "rank"], "sea"],
+         "layout": {"text-field": title, "text-font": ["Noto Sans Italic"], "text-letter-spacing": 0.2,
+                    "text-max-width": 5, "text-size": ["interpolate", ["linear"], ["zoom"], 3, 12, 8, 15]},
+         "paint": {"text-color": "#495e91", "text-halo-color": "rgba(255,255,255,0.7)", "text-halo-width": 1.5}},
         {"id": "sovereignty-island", "type": "symbol", "source": "vn_sovereignty", "minzoom": 7,
          "filter": ["==", ["get", "rank"], "island"],
          "layout": {"text-field": ["get", "label"], "text-font": ["Noto Sans Italic"],

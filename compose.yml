@@ -3,16 +3,16 @@
 #   docker compose up -d                                 full map
 #   docker compose -f compose.vietnam.yml up -d          Vietnam only, smaller download
 #
-# then open http://localhost:8080/styles/vn/#6/16/108
+# then open http://localhost:8080
 #
 # The first start downloads the prebuilt map into a Docker volume. Later starts need
 # no Internet. Set PORT to use another port.
 name: vn-basemap
 
 x-map: &map
-  VERSION: "2026.1217.0927"
+  VERSION: "2026.1222.1811"
   FILE: vn-basemap.tar
-  SHA256: 5ae97f1d0f1f5603f1afa0ab8969a0a8125f9fd272145da8e647e96ad2c8e71d
+  SHA256: f654bd0e0c7cf0a3fdf7e0865fbf920b998b5765ee280074ded45ceda6febc55
 
 services:
   download:

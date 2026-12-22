@@ -58,7 +58,11 @@ fi
 #    osmium only reads the first feature.
 step "extract sovereignty areas" osm extract -s complete_ways -p build/sovereignty-areas.geojson region/region.osm.pbf -o region/inside.osm.pbf -O
 step "clean" py build/clean_osm.py build/sovereignty-areas.geojson region/inside.osm.pbf region/clean.osc region/clean-report.json
-step "apply cleaning" osm apply-changes region/region.osm.pbf region/clean.osc -o region/region-clean.osm.pbf -O
+step "apply cleaning" osm apply-changes region/region.osm.pbf region/clean.osc -o region/islands-clean.osm.pbf -O
+# Same for foreign names in the open sea around them.
+step "extract East Sea" osm extract -s complete_ways -p build/east-sea.geojson region/islands-clean.osm.pbf -o region/sea.osm.pbf -O
+step "clean East Sea" py build/clean_sea.py build/east-sea.geojson region/sea.osm.pbf region/sea.osc
+step "apply sea cleaning" osm apply-changes region/islands-clean.osm.pbf region/sea.osc -o region/region-clean.osm.pbf -O
 
 # 2. Administrative units: labels from the current boundaries, former province nodes removed
 step "filter boundaries" osm tags-filter region/region-clean.osm.pbf r/boundary=administrative -o region/admin.osm.pbf -O
@@ -108,5 +112,5 @@ unzip -q -o sources/fonts/noto-sans.zip "Noto Sans Regular/*" "Noto Sans Bold/*"
 for f in ofm.json ofm.png ofm@2x.json ofm@2x.png; do cp "sources/sprite/$f" "$OUT/sprites/vn/${f/ofm/sprite}"; done
 
 # 4. Check
-step "check" in_docker "$IMG_TEST" python tests/check_basemap.py $OUT/vn.pmtiles $OUT/reefs.pmtiles $OUT/style.json build/sovereignty-areas.geojson $OUT "${CHECK_ARGS[@]}"
+step "check" in_docker "$IMG_TEST" python tests/check_basemap.py $OUT/vn.pmtiles $OUT/reefs.pmtiles $OUT/style.json build/sovereignty-areas.geojson build/east-sea.geojson $OUT "${CHECK_ARGS[@]}"
 log "BUILD COMPLETE"

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bản đồ nền Việt Nam</title>
+  <link rel="stylesheet" href="maplibre-gl.css">
+  <script src="maplibre-gl.js"></script>
+  <style>body { margin: 0 } #map { position: absolute; inset: 0 }</style>
+</head>
+<body>
+  <div id="map"></div>
+  <script>
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: 'styles/vn/style.json',
+      center: [108, 16], zoom: 5, minZoom: 4, maxBounds: [[100, 4], [118.8, 24.5]],
+      hash: true,
+      attributionControl: { compact: true }
+    })
+    map.addControl(new maplibregl.NavigationControl())
+    // Start with the credits folded into the "i" button.
+    map.once('load', () => document.querySelector('.maplibregl-ctrl-attrib').classList.remove('maplibregl-compact-show'))
+  </script>
+</body>
+</html>
