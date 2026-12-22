@@ -1,0 +1,42 @@
+name: Map error
+description: Wrong island name, label position, administrative unit or boundary
+labels: [map-data]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in Vietnamese or English.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong, and what should it be?
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Location
+      description: Copy the address from the map viewer, or give the zoom level and coordinates
+      placeholder: http://localhost:8080/styles/vn/#8/16.5/112
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: Official document, published map or article that confirms the correct value
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+  - type: dropdown
+    id: map
+    attributes:
+      label: Which map?
+      options:
+        - Full (compose.yml)
+        - Vietnam only (compose.vietnam.yml)
+        - Built from source
+    validations:
+      required: true

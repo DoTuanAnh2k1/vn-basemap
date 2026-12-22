@@ -60,7 +60,7 @@ hạn vùng xem ở phía web như ví dụ bên dưới.
 | Hệ điều hành | Linux x86_64, hoặc Windows với WSL2. Chưa hỗ trợ macOS |
 | Phần mềm | Docker, `bash`, `curl`, `unzip`, `git` |
 | RAM | 16 GB trở lên |
-| Đĩa trống | 120 GB, riêng file planet khoảng 96 GB |
+| Đĩa trống | 120 GB, riêng file planet khoảng 96 GB. Dùng vùng cắt sẵn thì chỉ cần khoảng 15 GB |
 
 ## Cài đặt nhanh
 
@@ -161,6 +161,7 @@ Lâu nhất là tải planet. Đứt giữa chừng thì chạy lại, script t�
 trích Việt Nam của Geofabrik không chứa Hoàng Sa và Trường Sa.
 
 Những lần sau nếu không cần dữ liệu mới, chạy `scripts/build.sh --from-region` để dùng lại vùng đã cắt.
+Muốn thử nhanh mà không tải planet thì chạy `scripts/download-region.sh` trước, sẽ có sẵn vùng đã cắt.
 
 Bản chỉ Việt Nam: thêm `--vietnam-only` khi dựng, kết quả ở `out-vietnam/`, rồi đóng gói bằng
 `scripts/package.sh 2026.1222.1 out-vietnam`.
@@ -186,10 +187,24 @@ tests/                 kiểm bản đồ sau khi dựng
 docker/                image công cụ (osmium, pyosmium, test)
 ```
 
-## Góp ý
+## Đóng góp
 
-Thấy tên đảo, vị trí nhãn hay địa giới sai thì mở issue kèm nguồn. Tên và toạ độ đảo sửa ở
-`build/sovereignty-labels.geojson`; đường và địa danh khác nên sửa thẳng trên OpenStreetMap.
+Mọi góp ý và pull request đều được hoan nghênh, viết tiếng Việt hay tiếng Anh đều được.
+
+- **Sai tên đảo, nhãn hoặc địa giới**: [mở issue](https://github.com/DoTuanAnh2k1/vn-basemap/issues/new/choose)
+  kèm vị trí và nguồn.
+- **Sai đường, nhà cửa, địa danh khác**: sửa thẳng trên [OpenStreetMap](https://www.openstreetmap.org/fixthemap),
+  bản đồ này sẽ có ở lần dựng sau.
+- **Gửi code**: tạo nhánh, sửa, dựng thử rồi mở pull request. Code, comment và commit viết tiếng Anh.
+  Không cần tải planet:
+
+```bash
+scripts/download-region.sh        # dữ liệu vùng đã cắt sẵn, khoảng 920 MB
+scripts/build.sh --from-region    # dựng và kiểm
+```
+
+Không nhận thay đổi làm sai chủ quyền Việt Nam ở Hoàng Sa và Trường Sa. Hướng dẫn đầy đủ (tiếng Anh):
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Giấy phép
 

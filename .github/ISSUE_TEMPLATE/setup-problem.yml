@@ -1,0 +1,35 @@
+name: Setup or build problem
+description: The map does not start, does not download, or a build fails
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in Vietnamese or English.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What did you run, and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `docker compose logs`, or of the build script
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and CPU
+      placeholder: Windows 11 x86_64, macOS 15 Apple Silicon, Ubuntu 24.04...
+    validations:
+      required: true
+  - type: input
+    id: docker
+    attributes:
+      label: Docker version
+      description: Output of `docker version --format {{.Server.Version}}` and `docker compose version`
+    validations:
+      required: true

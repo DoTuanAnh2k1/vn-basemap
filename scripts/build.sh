@@ -52,7 +52,7 @@ if [ $FROM_REGION = false ]; then
   step "download planet" scripts/download-planet.sh
   step "extract region" osm extract -p build/coverage.geojson sources/planet-latest.osm.pbf -o region/region.osm.pbf -O
 fi
-[ -f region/region.osm.pbf ] || { log "ERROR: region/region.osm.pbf not found, run without --from-region first"; exit 1; }
+[ -f region/region.osm.pbf ] || { log "ERROR: region/region.osm.pbf not found, run scripts/download-region.sh or build without --from-region"; exit 1; }
 
 # 1. Clean Hoang Sa and Truong Sa. sovereignty-areas.geojson MUST hold a single MultiPolygon:
 #    osmium only reads the first feature.

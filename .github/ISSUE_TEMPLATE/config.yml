@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Wrong road, building or place name
+    url: https://www.openstreetmap.org/fixthemap
+    about: That data comes from OpenStreetMap. Fix it there and it reaches this map in a later release.
