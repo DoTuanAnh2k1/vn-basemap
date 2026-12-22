@@ -60,6 +60,11 @@ Changed the coverage area? The ready-cut region does not extend past it, so run
 
 ## Pull requests
 
+GitHub Actions checks every pull request: linting always, a Vietnam-only build with
+`tests/check_basemap.py` when the map changes, and a real installation when a compose file changes. The
+rendered images are attached to the build run as `map-images`. On your first pull request the
+maintainer has to approve the run.
+
 - One topic per pull request, branched from `main`.
 - Code, comments, script output and commit messages are in English. `README.md` is in Vietnamese.
 - Commit messages are short and say what changes, for example `Move the Truong Sa label below the reefs`.

@@ -1,0 +1,54 @@
+name: Build map
+
+# Builds the Vietnam-only map, runs tests/check_basemap.py and renders images to review.
+# The full map can be built by hand from the Actions tab.
+on:
+  pull_request:
+    paths: [build/**, docker/**, scripts/**, tests/**, .github/workflows/build.yml]
+  push:
+    branches: [main]
+    paths: [build/**, docker/**, scripts/**, tests/**, .github/workflows/build.yml]
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Build the full map instead of the Vietnam-only one
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      OPTIONS: ${{ inputs.full && ' ' || '--vietnam-only' }}
+      OUT: ${{ inputs.full && 'out' || 'out-vietnam' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Cache source data
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            region/region.osm.pbf
+            pt-data
+          key: sources-${{ hashFiles('scripts/download-region.sh') }}
+      - name: Download region
+        run: scripts/download-region.sh
+      - name: Build and check
+        run: scripts/build.sh --from-region $OPTIONS
+      - name: Render without network
+        run: |
+          scripts/package.sh 0.0.1 "$OUT"
+          scripts/render-offline.sh images "$OUT"
+      - name: Upload images
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: map-images
+          path: images/*.png
+          retention-days: 14
