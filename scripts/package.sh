@@ -1,0 +1,50 @@
+#!/bin/bash
+# Package the output of scripts/build.sh as a directory and a tar that tileserver-gl reads directly.
+#
+#   scripts/package.sh <version>                : package out/, version like 2026.1222.1
+#   scripts/package.sh <version> out-vietnam    : package the Vietnam-only map
+#
+# The package is the tileserver's /data directory:
+#   config.json  data/vn.pmtiles  data/reefs.pmtiles  styles/vn/style.json  fonts/  sprites/  VERSION.txt
+set -euo pipefail
+cd "$(dirname "$0")/.."
+V=${1:?version, e.g. 2026.1222.1}
+[[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "ERROR: version must look like number.number.number" >&2; exit 1; }
+OUT=${2:-out}
+[ -f "$OUT/vn.pmtiles" ] || { echo "ERROR: $OUT/vn.pmtiles not found, run scripts/build.sh first" >&2; exit 1; }
+P=$OUT/package
+rm -rf "$P" && mkdir -p "$P/data" "$P/styles/vn"
+cp "$OUT/vn.pmtiles" "$OUT/reefs.pmtiles" "$P/data/"
+cp "$OUT/style.json" "$P/styles/vn/style.json"
+cp -r "$OUT/fonts" "$OUT/sprites" "$P/"
+cat > "$P/config.json" <<'JSON'
+{
+  "options": {
+    "paths": {"root": "", "styles": "styles", "fonts": "fonts", "sprites": "sprites", "pmtiles": "data"},
+    "serveStaticMaps": false
+  },
+  "styles": {
+    "vn": {"style": "vn/style.json", "serve_rendered": true, "serve_data": true}
+  },
+  "data": {
+    "vn": {"pmtiles": "vn.pmtiles"},
+    "reefs": {"pmtiles": "reefs.pmtiles"}
+  }
+}
+JSON
+cat > "$P/VERSION.txt" <<TXT
+version=$V
+planet_etag=$(cat sources/planet.etag 2>/dev/null || echo unknown)
+commit=$(git rev-parse HEAD 2>/dev/null || echo unknown)
+license=Map data (c) OpenStreetMap contributors, ODbL 1.0. Schema and style (c) OpenMapTiles, BSD 3-Clause / CC-BY 4.0. Noto Sans, SIL OFL 1.1.
+TXT
+# The tileserver container runs as an unprivileged user.
+chmod -R a+rX "$P"
+NAME=vn-basemap${OUT#out}-$V.tar
+F=$OUT/$NAME
+# Fixed order, owner and time: the same content always gives the same sha256.
+tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='2000-01-01 00:00Z' -C "$P" -cf "$F" .
+SHA=$(sha256sum "$F" | cut -d' ' -f1)
+echo "$SHA  $NAME" > "$F.sha256"
+ls -l "$F"
+echo "sha256 $SHA"

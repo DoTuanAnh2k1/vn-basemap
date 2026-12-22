@@ -1,0 +1,3 @@
+# Scripts run in Linux containers and WSL: keep LF even when cloned on Windows.
+* text=auto eol=lf
+*.png binary

@@ -1,0 +1,64 @@
+# Vietnam basemap, ready to run on Windows, macOS and Linux:
+#
+#   docker compose up -d                                 full map
+#   docker compose -f compose.vietnam.yml up -d          Vietnam only, smaller download
+#
+# then open http://localhost:8080/styles/vn/#6/16/108
+#
+# The first start downloads the prebuilt map into a Docker volume. Later starts need
+# no Internet. Set PORT to use another port.
+name: vn-basemap
+
+x-map: &map
+  VERSION: "2026.1217.0927"
+  FILE: vn-basemap.tar
+  SHA256: 5ae97f1d0f1f5603f1afa0ab8969a0a8125f9fd272145da8e647e96ad2c8e71d
+
+services:
+  download:
+    image: alpine:3.22
+    environment: *map
+    volumes:
+      - map:/data
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        cd /data
+        [ "$$(cat .installed 2>/dev/null)" = "$$SHA256" ] && { echo "$$FILE $$VERSION is already installed"; exit 0; }
+        URL=https://github.com/DoTuanAnh2k1/vn-basemap/releases/download/v$$VERSION/$$FILE
+        F=$$SHA256.tar
+        ok() { echo "$$SHA256  $$F" | sha256sum -c -s; }
+        if ! { [ -f $$F ] && ok; }; then
+          echo "Downloading $$FILE $$VERSION"
+          n=0
+          until wget -q -c -O $$F "$$URL"; do
+            n=$$((n+1)); [ $$n -lt 10 ] || { echo "Download failed, run docker compose up -d again to resume"; exit 1; }
+            echo "Connection lost, resuming"; sleep 5
+          done
+          ok || { echo "Checksum mismatch, file deleted"; rm -f $$F; exit 1; }
+        fi
+        echo "Unpacking"
+        rm -rf .installed config.json data styles fonts sprites
+        tar -xf $$F
+        rm -f $$F
+        echo "$$SHA256" > .installed
+        echo "$$FILE $$VERSION is ready"
+
+  tileserver:
+    image: maptiler/tileserver-gl:v5.6.0
+    # Not read by the server: a new map changes these values, so Compose restarts the container.
+    environment: *map
+    depends_on:
+      download:
+        condition: service_completed_successfully
+    command: ["--config", "/data/config.json"]
+    ports:
+      - "${PORT:-8080}:8080"
+    volumes:
+      - map:/data:ro
+    restart: unless-stopped
+
+volumes:
+  map:

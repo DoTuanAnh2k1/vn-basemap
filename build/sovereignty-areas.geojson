@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"name": "Hoang Sa + Truong Sa"}, "geometry": {"type": "MultiPolygon", "coordinates": [[[[110.9, 15.5], [113.2, 15.5], [113.2, 17.3], [110.9, 17.3], [110.9, 15.5]]], [[[111.3, 6.8], [116.0, 6.8], [117.0, 9.0], [117.0, 12.0], [111.3, 12.0], [111.3, 6.8]]]]}}]}

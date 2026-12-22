@@ -1,0 +1,17 @@
+# Third-party licenses
+
+| Component | Origin | License |
+|---|---|---|
+| Code in `build/*.py`, `build/reefs.yml`, `scripts/`, `tests/`, `docker/`, `compose*.yml` | this repository | MIT |
+| `build/base-style.json` and the style generated from it | [OSM Bright](https://github.com/openmaptiles/osm-bright-gl-style) by OpenMapTiles, [OpenFreeMap](https://github.com/hyperknot/openfreemap-styles) fork, modified to prefer Vietnamese names | code BSD 3-Clause, design CC-BY 4.0 |
+| `build/sovereignty-labels.geojson` (some coordinates come from OSM), the tiles and the administrative labels | [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
+| Tile schema | [OpenMapTiles](https://github.com/openmaptiles/openmaptiles) | code BSD 3-Clause, design CC-BY 4.0 |
+| Noto Sans fonts (in the released map) | [openmaptiles/fonts](https://github.com/openmaptiles/fonts) | SIL OFL 1.1 |
+| Sprite (in the released map) | OpenFreeMap, from OSM Bright | same as OSM Bright, Maki icons CC0 |
+
+Full license texts of the style: [OSM Bright](LICENSES/osm-bright-gl-style.md),
+[OpenFreeMap styles](LICENSES/openfreemap-styles.md).
+
+Any map shown to users must display:
+
+> © [OpenMapTiles](https://openmaptiles.org/) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)

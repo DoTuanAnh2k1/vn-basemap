@@ -1,0 +1,30 @@
+# Vietnam-only map: neighbouring countries are left blank, the download is smaller.
+#
+#   docker compose -f compose.vietnam.yml up -d
+#
+# Uses the same project and volume as compose.yml: starting one replaces the other.
+name: vn-basemap
+
+x-map: &map
+  VERSION: "2026.1217.0927"
+  FILE: vn-basemap-vietnam.tar
+  SHA256: 3d5d6e77d29186c097f78f6c806feac674168f2ab51f38a647921e6d91cd348c
+
+services:
+  download:
+    extends:
+      file: compose.yml
+      service: download
+    environment: *map
+
+  tileserver:
+    extends:
+      file: compose.yml
+      service: tileserver
+    environment: *map
+    depends_on:
+      download:
+        condition: service_completed_successfully
+
+volumes:
+  map:

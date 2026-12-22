@@ -1,0 +1,8 @@
+/sources/
+/pt-data/
+/region/
+/out/
+/out-vietnam/
+/logs/
+__pycache__/
+/.env

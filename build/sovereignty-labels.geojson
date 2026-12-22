@@ -1,0 +1,925 @@
+{
+ "type": "FeatureCollection",
+ "name": "Vietnamese sovereignty labels in the East Sea (Hoang Sa - Truong Sa)",
+ "metadata": {
+  "purpose": "Source of truth for sovereignty labels on the basemap. build/build_style.py embeds this file in the style.",
+  "kinds": {
+   "mask": "Polygon. Every place/water_name label coming from OSM is hidden inside it (`within` expression), because OSM carries the administrative names of other countries there. Labels inside it come from this file.",
+   "label": "Point. Label drawn on the map. rank=archipelago (from z4) | island (from z7)."
+  },
+  "coordinate_sources": {
+   "osm": "Taken from OpenStreetMap data (matched on name:vi or name:en), rounded to 3 decimals.",
+   "editorial": "OSM has no point for this feature. Coordinates follow published figures and are accurate enough to place a label (about 0.005 degrees, 500 m)."
+  },
+  "naming_note": "Do NOT use name:vi from OSM: many values are transliterated from Chinese (渚碧岛 gives \"Đảo Chử Bích\" instead of \"Đá Su Bi\", 永暑礁 gives \"Đá Vĩnh Thử\" instead of \"Đá Chữ Thập\"). The names in this file are the standard Vietnamese ones."
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "mask",
+    "name": "Quần đảo Hoàng Sa"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       110.9,
+       15.5
+      ],
+      [
+       113.2,
+       15.5
+      ],
+      [
+       113.2,
+       17.3
+      ],
+      [
+       110.9,
+       17.3
+      ],
+      [
+       110.9,
+       15.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "mask",
+    "name": "Quần đảo Trường Sa"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       111.3,
+       6.8
+      ],
+      [
+       116.0,
+       6.8
+      ],
+      [
+       117.0,
+       9.0
+      ],
+      [
+       117.0,
+       12.0
+      ],
+      [
+       111.3,
+       12.0
+      ],
+      [
+       111.3,
+       6.8
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "archipelago",
+    "label": "QUẦN ĐẢO HOÀNG SA\n(VIỆT NAM)",
+    "group": "hoang-sa",
+    "source": "editorial",
+    "subtitle": "Đặc khu Hoàng Sa, thành phố Đà Nẵng"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     112.05,
+     16.35
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "archipelago",
+    "label": "QUẦN ĐẢO TRƯỜNG SA\n(VIỆT NAM)",
+    "group": "truong-sa",
+    "source": "editorial",
+    "subtitle": "Đặc khu Trường Sa, tỉnh Khánh Hòa"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     113.2,
+     10.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Phú Lâm",
+    "group": "hoang-sa",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     112.339,
+     16.834
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Linh Côn",
+    "group": "hoang-sa",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     112.729,
+     16.667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Cây",
+    "group": "hoang-sa",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     112.267,
+     16.983
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Hoàng Sa",
+    "group": "hoang-sa",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     111.6,
+     16.533
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Hữu Nhật",
+    "group": "hoang-sa",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     111.583,
+     16.517
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Quang Ảnh",
+    "group": "hoang-sa",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     111.508,
+     16.45
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Quang Hòa",
+    "group": "hoang-sa",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     111.7,
+     16.45
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Duy Mộng",
+    "group": "hoang-sa",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     111.735,
+     16.478
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Tri Tôn",
+    "group": "hoang-sa",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     111.204,
+     15.785
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Lồi",
+    "group": "hoang-sa",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     111.693,
+     16.216
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Bông Bay",
+    "group": "hoang-sa",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     112.503,
+     16.048
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Trường Sa",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     111.92,
+     8.645
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Trường Sa Đông",
+    "group": "truong-sa-vn",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     112.353,
+     8.891
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo An Bang",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     112.921,
+     7.892
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Song Tử Tây",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.332,
+     11.429
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Sinh Tồn",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.33,
+     9.885
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Sinh Tồn Đông",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.564,
+     9.903
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Nam Yết",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.366,
+     10.181
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Sơn Ca",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.481,
+     10.376
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Phan Vinh",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     113.7,
+     8.972
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Nam",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.3,
+     11.385
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Thị",
+    "group": "truong-sa-vn",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.55,
+     10.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Lớn",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     113.855,
+     10.028
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Len Đao",
+    "group": "truong-sa-vn",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.367,
+     9.783
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Cô Lin",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.256,
+     9.771
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Tây",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     112.257,
+     8.866
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Đông",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     112.592,
+     8.839
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Tốc Tan",
+    "group": "truong-sa-vn",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     113.977,
+     8.833
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Núi Le",
+    "group": "truong-sa-vn",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.19,
+     8.771
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Tiên Nữ",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.657,
+     8.846
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Lát",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     111.675,
+     8.669
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Thuyền Chài",
+    "group": "truong-sa-vn",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     113.32,
+     8.199
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Ba Bình",
+    "group": "truong-sa-other",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.365,
+     10.373
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Thị Tứ",
+    "group": "truong-sa-other",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.285,
+     11.054
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Song Tử Đông",
+    "group": "truong-sa-other",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.365,
+     11.451
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Bến Lạc",
+    "group": "truong-sa-other",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     115.483,
+     11.083
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Loại Ta",
+    "group": "truong-sa-other",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.418,
+     10.674
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đảo Vĩnh Viễn",
+    "group": "truong-sa-other",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     115.822,
+     10.81
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Su Bi",
+    "group": "truong-sa-other",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.072,
+     10.925
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Ga Ven",
+    "group": "truong-sa-other",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.217,
+     10.217
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Tư Nghĩa",
+    "group": "truong-sa-other",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.5,
+     9.917
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Vành Khăn",
+    "group": "truong-sa-other",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     115.574,
+     9.915
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Gạc Ma",
+    "group": "truong-sa-other",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.287,
+     9.715
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Chữ Thập",
+    "group": "truong-sa-other",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     112.891,
+     9.551
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Châu Viên",
+    "group": "truong-sa-other",
+    "source": "editorial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     112.84,
+     8.867
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá En Ca",
+    "group": "truong-sa-other",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.125,
+     8.106
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "island",
+    "label": "Đá Hoa Lau",
+    "group": "truong-sa-other",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     113.819,
+     7.374
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,197 @@
+# vn-basemap
+
+Bản đồ nền Việt Nam tự dựng từ OpenStreetMap, chạy hoàn toàn trên máy của bạn, không cần Internet
+và không cần API key.
+
+*A self-hosted, fully offline basemap of Vietnam built from OpenStreetMap, with Vietnamese labels
+for the Hoàng Sa (Paracel) and Trường Sa (Spratly) islands and the 34 provinces in effect since
+July 2025. Output is PMTiles plus a MapLibre style, served by tileserver-gl.*
+
+| Hoàng Sa | Trường Sa |
+|---|---|
+| ![Hoàng Sa](docs/images/hoang-sa.png) | ![Trường Sa](docs/images/truong-sa.png) |
+
+| Bắc Bộ | Hà Nội |
+|---|---|
+| ![Bắc Bộ](docs/images/bac-bo.png) | ![Hà Nội](docs/images/ha-noi.png) |
+
+Ảnh: © [OpenMapTiles](https://openmaptiles.org/) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+
+## Khác gì bản đồ OSM có sẵn
+
+- **Hoàng Sa, Trường Sa**: tên và ranh hành chính nước ngoài, tuyến phà từ Hải Nam được bỏ ngay từ
+  dữ liệu gốc, nên tile sạch với mọi style. Nhãn tiếng Việt của hai quần đảo và từng đảo, đá nằm
+  trong `build/sovereignty-labels.geojson`.
+- **Rạn san hô, bãi cạn** có lớp tile riêng, vì schema OpenMapTiles không có.
+- **Hành chính hiện hành**: nhãn 34 tỉnh/thành và cấp xã sinh từ ranh OSM, bỏ nhãn tỉnh cũ.
+- **Offline**: tile, font, sprite đều nằm trong một gói.
+
+Vùng phủ là hình chữ nhật 100-118,8°Đ, 4-24,5°B, zoom 0-14. Ngoài khung này bản đồ trống, nên giới
+hạn vùng xem ở phía web như ví dụ bên dưới.
+
+## Hai phiên bản
+
+| | Đầy đủ | Chỉ Việt Nam |
+|---|---|---|
+| Nội dung | Việt Nam và các nước xung quanh | Đất liền, biển đảo Việt Nam, đủ Hoàng Sa và Trường Sa. Nước khác chỉ còn hình nền trống |
+| Dung lượng tải | 1,3 GB | 430 MB |
+| Lệnh chạy | `docker compose up -d` | `docker compose -f compose.vietnam.yml up -d` |
+
+Độ chi tiết trong lãnh thổ Việt Nam của hai bản như nhau.
+
+![Bản chỉ Việt Nam](docs/images/vietnam-only.png)
+
+## Yêu cầu kỹ thuật
+
+**Để chạy bản đồ** (đa số người dùng chỉ cần phần này):
+
+| | Yêu cầu |
+|---|---|
+| Hệ điều hành | Windows 10/11, macOS (Intel hoặc Apple Silicon), Linux (x86_64 hoặc arm64) |
+| Phần mềm | [Docker Desktop](https://www.docker.com/products/docker-desktop/) trên Windows/macOS, hoặc Docker Engine kèm Compose v2 trên Linux |
+| RAM trống | 2 GB (đo thực tế khoảng 1 GB khi tải nặng) |
+| Đĩa trống | Bản đầy đủ: 6 GB lúc cài, còn khoảng 3 GB sau khi cài. Bản chỉ Việt Nam: 3 GB |
+| Mạng | Chỉ cần lần đầu để tải bản đồ và image Docker |
+
+**Để tự dựng lại từ dữ liệu OSM** (không bắt buộc):
+
+| | Yêu cầu |
+|---|---|
+| Hệ điều hành | Linux x86_64, hoặc Windows với WSL2. Chưa hỗ trợ macOS |
+| Phần mềm | Docker, `bash`, `curl`, `unzip`, `git` |
+| RAM | 16 GB trở lên |
+| Đĩa trống | 120 GB, riêng file planet khoảng 96 GB |
+
+## Cài đặt nhanh
+
+Cài Docker, mở terminal (trên Windows là PowerShell) rồi chạy:
+
+```
+git clone https://github.com/DoTuanAnh2k1/vn-basemap.git
+cd vn-basemap
+```
+
+Rồi chọn một trong hai:
+
+```
+docker compose up -d                            # bản đầy đủ
+docker compose -f compose.vietnam.yml up -d     # bản chỉ Việt Nam
+```
+
+Không có `git` thì [tải file ZIP](https://github.com/DoTuanAnh2k1/vn-basemap/archive/refs/heads/main.zip),
+giải nén rồi mở terminal trong thư mục đó. Đổi qua lại giữa hai bản chỉ cần chạy lệnh của bản kia, nó
+sẽ tải và thay bản đang chạy.
+
+Lần đầu Docker tải bản đồ dựng sẵn, nhanh hay chậm tuỳ mạng. Xong thì mở
+**[http://localhost:8080/styles/vn/#6/16/108](http://localhost:8080/styles/vn/#6/16/108)** để xem.
+
+| Việc | Lệnh |
+|---|---|
+| Xem trạng thái tải | `docker compose logs -f download` |
+| Dừng | `docker compose down` |
+| Gỡ, xoá cả dữ liệu bản đồ | `docker compose down -v` |
+| Cập nhật bản mới | `git pull` rồi chạy lại lệnh `up -d` ở trên |
+
+Cổng 8080 đã có chương trình khác dùng thì tạo file `.env` cạnh `compose.yml` với nội dung
+`PORT=9000`, rồi chạy lại lệnh `up -d` ở trên.
+
+### Máy không có Internet
+
+Ở máy có mạng, tải `vn-basemap.tar` (hoặc `vn-basemap-vietnam.tar`) từ [trang Releases](https://github.com/DoTuanAnh2k1/vn-basemap/releases/latest)
+và lưu image. Hai máy khác loại chip thì thêm `--platform` của máy đích vào lệnh `pull`, ví dụ
+`--platform linux/amd64`:
+
+```
+docker pull maptiler/tileserver-gl:v5.6.0
+docker save -o tileserver.tar maptiler/tileserver-gl:v5.6.0
+```
+
+Chép hai file sang máy kia, mở terminal ở thư mục chứa chúng:
+
+```
+docker load -i tileserver.tar
+mkdir map
+tar -xf vn-basemap.tar -C map
+docker run -d --name vn-basemap --restart unless-stopped -p 8080:8080 -v "${PWD}/map:/data:ro" maptiler/tileserver-gl:v5.6.0 --config /data/config.json
+```
+
+## Nhúng vào web
+
+Đổi `localhost:8080` thành địa chỉ máy chủ của bạn.
+
+| Dùng cho | Địa chỉ |
+|---|---|
+| Tile ảnh (Leaflet, OpenLayers, QGIS...) | `http://localhost:8080/styles/vn/{z}/{x}/{y}.png` |
+| Style vector (MapLibre GL) | `http://localhost:8080/styles/vn/style.json` |
+
+Leaflet:
+
+```js
+const map = L.map('map', {
+  center: [16, 108], zoom: 6, minZoom: 5, maxBounds: [[4, 100], [24.5, 118.8]]
+})
+L.tileLayer('http://localhost:8080/styles/vn/{z}/{x}/{y}.png', {
+  attribution: '© <a href="https://openmaptiles.org/">OpenMapTiles</a> ' +
+    '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+}).addTo(map)
+```
+
+MapLibre GL JS:
+
+```js
+new maplibregl.Map({
+  container: 'map',
+  style: 'http://localhost:8080/styles/vn/style.json',
+  center: [108, 16], zoom: 5, minZoom: 4, maxBounds: [[100, 4], [118.8, 24.5]]
+})
+```
+
+## Tự dựng bản đồ
+
+Chỉ cần khi muốn dữ liệu OSM mới hơn, đổi style hoặc vùng phủ.
+
+```bash
+scripts/build.sh                  # tải planet, cắt vùng, làm sạch, sinh tile, kiểm
+scripts/package.sh 2026.1222.1    # đóng gói vào out/package, phiên bản dạng số.số.số
+docker run --rm -p 8080:8080 -v "$PWD/out/package:/data:ro" \
+  maptiler/tileserver-gl:v5.6.0 --config /data/config.json
+```
+
+Lâu nhất là tải planet. Đứt giữa chừng thì chạy lại, script tải tiếp chỗ dở. Phải dùng planet vì bản
+trích Việt Nam của Geofabrik không chứa Hoàng Sa và Trường Sa.
+
+Những lần sau nếu không cần dữ liệu mới, chạy `scripts/build.sh --from-region` để dùng lại vùng đã cắt.
+
+Bản chỉ Việt Nam: thêm `--vietnam-only` khi dựng, kết quả ở `out-vietnam/`, rồi đóng gói bằng
+`scripts/package.sh 2026.1222.1 out-vietnam`.
+
+| Muốn đổi | Sửa ở |
+|---|---|
+| Tên, vị trí nhãn đảo và quần đảo | `build/sovereignty-labels.geojson` |
+| Màu sắc, cỡ chữ, thứ tự lớp | `build/build_style.py`, `build/base-style.json` |
+| Vùng phủ (phải dựng đầy đủ lại) | cả `build/coverage.geojson` và `build/coverage.poly` |
+
+Cuối mỗi lần dựng, `tests/check_basemap.py` báo lỗi nếu tile còn tên hoặc chữ nước ngoài trong vùng
+hai quần đảo, thiếu nhãn chủ quyền, sai danh sách 34 tỉnh/thành, hoặc style còn trỏ ra Internet.
+`scripts/render-offline.sh <thư mục>` chụp vài ảnh từ container không có mạng.
+
+## Bố cục
+
+```
+compose.yml            chạy bản đầy đủ
+compose.vietnam.yml    chạy bản chỉ Việt Nam
+build/                 làm sạch dữ liệu, nhãn hành chính, style, vùng phủ, lớp rạn
+scripts/               dựng, tải planet và font/sprite, đóng gói, chụp thử offline
+tests/                 kiểm bản đồ sau khi dựng
+docker/                image công cụ (osmium, pyosmium, test)
+```
+
+## Góp ý
+
+Thấy tên đảo, vị trí nhãn hay địa giới sai thì mở issue kèm nguồn. Tên và toạ độ đảo sửa ở
+`build/sovereignty-labels.geojson`; đường và địa danh khác nên sửa thẳng trên OpenStreetMap.
+
+## Giấy phép
+
+Mã nguồn theo [MIT](LICENSE). Style, dữ liệu và font có giấy phép riêng, xem [NOTICE.md](NOTICE.md).
+Khi hiển thị bản đồ phải ghi `© OpenMapTiles © OpenStreetMap contributors`.
