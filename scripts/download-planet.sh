@@ -8,7 +8,7 @@
 #
 # Result: sources/planet-latest.osm.pbf and sources/planet.etag.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 DIR=$PWD/sources
 URL=https://osm-pds.s3.amazonaws.com/planet-latest.osm.pbf
 F=$DIR/planet-latest.osm.pbf

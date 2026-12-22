@@ -1,0 +1,43 @@
+name: Install
+
+# Follows the README: starts the released map with Docker Compose and opens it.
+on:
+  pull_request:
+    paths: [compose*.yml, .github/workflows/install.yml]
+  push:
+    branches: [main]
+    paths: [compose*.yml, .github/workflows/install.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: full, file: compose.yml, runner: ubuntu-24.04}
+          - {name: vietnam, file: compose.vietnam.yml, runner: ubuntu-24.04}
+          - {name: vietnam-arm64, file: compose.vietnam.yml, runner: ubuntu-24.04-arm}
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: ${{ matrix.file }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Start
+        run: docker compose up -d
+      - name: Open the map
+        run: |
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
+          curl -fsS -o /dev/null http://localhost:8080/styles/vn/
+          curl -fsS -o /dev/null http://localhost:8080/styles/vn/style.json
+          curl -fsS -o tile.png http://localhost:8080/styles/vn/6/51/29.png
+          file tile.png | grep -q 'PNG image data, 256 x 256'
+          test "$(stat -c %s tile.png)" -gt 10000
+      - name: Logs
+        if: always()
+        run: docker compose logs --tail 50
