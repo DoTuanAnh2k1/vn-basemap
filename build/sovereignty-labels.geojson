@@ -920,6 +920,22 @@
      7.374
     ]
    }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "label",
+    "rank": "sea",
+    "label": "Biển Đông",
+    "source": "osm"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     115.0,
+     15.0
+    ]
+   }
   }
  ]
 }

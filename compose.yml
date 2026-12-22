@@ -3,7 +3,7 @@
 #   docker compose up -d                                 full map
 #   docker compose -f compose.vietnam.yml up -d          Vietnam only, smaller download
 #
-# then open http://localhost:8080/styles/vn/#6/16/108
+# then open http://localhost:8080
 #
 # The first start downloads the prebuilt map into a Docker volume. Later starts need
 # no Internet. Set PORT to use another port.

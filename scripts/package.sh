@@ -5,7 +5,8 @@
 #   scripts/package.sh <version> out-vietnam    : package the Vietnam-only map
 #
 # The package is the tileserver's /data directory:
-#   config.json  data/vn.pmtiles  data/reefs.pmtiles  styles/vn/style.json  fonts/  sprites/  VERSION.txt
+#   config.json  data/vn.pmtiles  data/reefs.pmtiles  styles/vn/style.json  fonts/  sprites/
+#   index.html  VERSION.txt
 set -euo pipefail
 cd "$(dirname "$0")/.."
 V=${1:?version, e.g. 2026.1222.1}
@@ -17,18 +18,23 @@ rm -rf "$P" && mkdir -p "$P/data" "$P/styles/vn"
 cp "$OUT/vn.pmtiles" "$OUT/reefs.pmtiles" "$P/data/"
 cp "$OUT/style.json" "$P/styles/vn/style.json"
 cp -r "$OUT/fonts" "$OUT/sprites" "$P/"
-cat > "$P/config.json" <<'JSON'
+cp build/index.html "$P/"
+# Same text as ATTRIBUTION in build/build_style.py, for clients that read the TileJSON files.
+CREDIT='© <a href=\"https://openmaptiles.org/\" target=\"_blank\">OpenMapTiles</a> © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap</a> © <a href=\"https://github.com/DoTuanAnh2k1/vn-basemap\" target=\"_blank\">chronical</a> contributors'
+cat > "$P/config.json" <<JSON
 {
   "options": {
     "paths": {"root": "", "styles": "styles", "fonts": "fonts", "sprites": "sprites", "pmtiles": "data"},
+    "frontPage": "index.html",
     "serveStaticMaps": false
   },
   "styles": {
-    "vn": {"style": "vn/style.json", "serve_rendered": true, "serve_data": true}
+    "vn": {"style": "vn/style.json", "serve_rendered": true, "serve_data": true,
+           "tilejson": {"attribution": "$CREDIT"}}
   },
   "data": {
-    "vn": {"pmtiles": "vn.pmtiles"},
-    "reefs": {"pmtiles": "reefs.pmtiles"}
+    "vn": {"pmtiles": "vn.pmtiles", "tilejson": {"attribution": "$CREDIT"}},
+    "reefs": {"pmtiles": "reefs.pmtiles", "tilejson": {"attribution": "$CREDIT"}}
   }
 }
 JSON

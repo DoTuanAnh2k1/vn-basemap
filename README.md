@@ -15,13 +15,14 @@ July 2025. Output is PMTiles plus a MapLibre style, served by tileserver-gl.*
 |---|---|
 | ![Bắc Bộ](docs/images/bac-bo.png) | ![Hà Nội](docs/images/ha-noi.png) |
 
-Ảnh: © [OpenMapTiles](https://openmaptiles.org/) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+Ảnh: © [OpenMapTiles](https://openmaptiles.org/) © [OpenStreetMap](https://www.openstreetmap.org/copyright) © [chronical](https://github.com/DoTuanAnh2k1/vn-basemap) contributors
 
 ## Khác gì bản đồ OSM có sẵn
 
 - **Hoàng Sa, Trường Sa**: tên và ranh hành chính nước ngoài, tuyến phà từ Hải Nam được bỏ ngay từ
   dữ liệu gốc, nên tile sạch với mọi style. Nhãn tiếng Việt của hai quần đảo và từng đảo, đá nằm
   trong `build/sovereignty-labels.geojson`.
+- **Biển Đông** chỉ mang tên tiếng Việt. Tên tiếng Trung của núi ngầm, bãi ngầm trên biển được bỏ.
 - **Rạn san hô, bãi cạn** có lớp tile riêng, vì schema OpenMapTiles không có.
 - **Hành chính hiện hành**: nhãn 34 tỉnh/thành và cấp xã sinh từ ranh OSM, bỏ nhãn tỉnh cũ.
 - **Offline**: tile, font, sprite đều nằm trong một gói.
@@ -83,7 +84,7 @@ giải nén rồi mở terminal trong thư mục đó. Đổi qua lại giữa h
 sẽ tải và thay bản đang chạy.
 
 Lần đầu Docker tải bản đồ dựng sẵn, nhanh hay chậm tuỳ mạng. Xong thì mở
-**[http://localhost:8080/styles/vn/#6/16/108](http://localhost:8080/styles/vn/#6/16/108)** để xem.
+**[http://localhost:8080](http://localhost:8080)** để xem.
 
 | Việc | Lệnh |
 |---|---|
@@ -131,9 +132,11 @@ const map = L.map('map', {
   center: [16, 108], zoom: 6, minZoom: 5, maxBounds: [[4, 100], [24.5, 118.8]]
 })
 L.tileLayer('http://localhost:8080/styles/vn/{z}/{x}/{y}.png', {
-  attribution: '© <a href="https://openmaptiles.org/">OpenMapTiles</a> ' +
-    '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+  attribution: '<details><summary>i</summary>© <a href="https://openmaptiles.org/">OpenMapTiles</a> ' +
+    '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
+    '© <a href="https://github.com/DoTuanAnh2k1/vn-basemap">chronical</a> contributors</details>'
 }).addTo(map)
+map.attributionControl.setPrefix(false)
 ```
 
 MapLibre GL JS:
@@ -142,7 +145,8 @@ MapLibre GL JS:
 new maplibregl.Map({
   container: 'map',
   style: 'http://localhost:8080/styles/vn/style.json',
-  center: [108, 16], zoom: 5, minZoom: 4, maxBounds: [[100, 4], [118.8, 24.5]]
+  center: [108, 16], zoom: 5, minZoom: 4, maxBounds: [[100, 4], [118.8, 24.5]],
+  attributionControl: { compact: true }   // dòng ghi nguồn tự có trong style, thu vào nút "i"
 })
 ```
 
@@ -209,4 +213,4 @@ Không nhận thay đổi làm sai chủ quyền Việt Nam ở Hoàng Sa và Tr
 ## Giấy phép
 
 Mã nguồn theo [MIT](LICENSE). Style, dữ liệu và font có giấy phép riêng, xem [NOTICE.md](NOTICE.md).
-Khi hiển thị bản đồ phải ghi `© OpenMapTiles © OpenStreetMap contributors`.
+Khi hiển thị bản đồ phải ghi `© OpenMapTiles © OpenStreetMap © chronical contributors`, có thể thu vào nút "i" như các ví dụ ở trên.
