@@ -13,6 +13,7 @@ import math
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -20,6 +21,7 @@ import urllib.request
 LABELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "build", "sovereignty-labels.geojson")
 FOREIGN_SCRIPT = re.compile(r"[぀-ヿ㐀-䶿一-鿿가-힯฀-๿]")
 PROVINCES = {"hoang-sa": "Đà Nẵng", "truong-sa": "Khánh Hòa"}
+OUTSIDE = [("Sanya", 109.51, 18.25), ("Puerto Princesa", 118.74, 9.74)]
 failures = []
 
 
@@ -31,14 +33,19 @@ def check(ok, text):
 
 
 def get(url, **params):
-    """(status, content type, body)"""
+    """(status, content type, body). Waits up to a minute for a service that is still starting."""
     if params:
         url += "?" + urllib.parse.urlencode(params)
-    try:
-        with urllib.request.urlopen(url, timeout=60) as r:
-            return r.status, r.headers.get("Content-Type", ""), r.read()
-    except urllib.error.HTTPError as e:
-        return e.code, e.headers.get("Content-Type", ""), e.read()
+    for attempt in range(30):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r:
+                return r.status, r.headers.get("Content-Type", ""), r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.headers.get("Content-Type", ""), e.read()
+        except OSError as e:
+            if attempt == 29 or not isinstance(getattr(e, "reason", e), ConnectionError):
+                raise
+            time.sleep(2)
 
 
 def get_json(url, **params):
@@ -76,7 +83,8 @@ def check_search(base="http://localhost:8081"):
     for name, group, lon, lat in labels("island"):
         found = search(name)
         seen += found
-        near = [r for r in found if abs(float(r["lon"]) - lon) < 0.05 and abs(float(r["lat"]) - lat) < 0.05]
+        near = [r for r in found if name in r["display_name"]
+                and abs(float(r["lon"]) - lon) < 0.05 and abs(float(r["lat"]) - lat) < 0.05]
         check(near and near[0]["address"].get("country_code") == "vn" and PROVINCES[group] in near[0]["display_name"],
               f"search {name}: {near[0]['display_name'] if near else 'not found'}")
     for name, group in (("Hoàng Sa", "hoang-sa"), ("Trường Sa", "truong-sa"), ("Quần đảo Hoàng Sa", "hoang-sa"),
@@ -87,10 +95,12 @@ def check_search(base="http://localhost:8081"):
         first = found[0] if found else None
         check(first and float(first["lon"]) > 110.9 and PROVINCES[group] in first["display_name"],
               f"first result for {name}: {first['display_name'] if first else 'none'}")
-    for q in ("三沙市", "西沙群岛", "南沙群岛", "Sansha", "Kalayaan"):
+    # The country and the province are right for any name in the archipelagos: foreign names must find nothing there.
+    for q in ("三沙市", "西沙群岛", "南沙群岛", "Sansha", "Xisha", "Nansha", "Kalayaan"):
         found = search(q)
         seen += found
-        print(f"     {q}: {[r['display_name'] for r in found[:3]]}")
+        there = [r["display_name"] for r in found if float(r["lon"]) > 110.9]
+        check(not there, f"{q} finds nothing in the archipelagos {there[:3]}")
 
     for group, lon, lat in [(g, x, y) for _, g, x, y in labels("island")] + open_sea():
         r = get_json(f"{base}/reverse", lon=lon, lat=lat, format="jsonv2", zoom=14) or {}
@@ -100,7 +110,10 @@ def check_search(base="http://localhost:8081"):
     for name, lon, lat in (("Hà Nội", 105.8525, 21.0288), ("Hồ Chí Minh", 106.7009, 10.7769)):
         r = get_json(f"{base}/reverse", lon=lon, lat=lat, format="jsonv2") or {}
         check(name in r.get("display_name", ""), f"address of {lat}, {lon}: {r.get('display_name', r)}")
-    other = [r["display_name"] for r in seen if r.get("address", {}).get("country_code") != "vn"]
+    for name, lon, lat in OUTSIDE:
+        r = get_json(f"{base}/reverse", lon=lon, lat=lat, format="jsonv2") or {}
+        check("error" in r, f"no address at {name}, so the country table of Nominatim is replaced: {r.get('display_name', r)}")
+    other = [r.get("display_name", r) for r in seen if r.get("address", {}).get("country_code") != "vn"]
     check(not other, f"no result outside Vietnam {other[:5]}")
     foreign = [r["display_name"] for r in seen if FOREIGN_SCRIPT.search(r.get("display_name", ""))]
     check(not foreign, f"no foreign script in results {foreign[:5]}")
@@ -154,10 +167,11 @@ def check_gis(features="http://localhost:8083", tiles="http://localhost:8084"):
     catalog = (get_json(f"{tiles}/catalog") or {}).get("tiles", {})
     for table in ("provinces", "communes", "islands", "lines"):
         check(table in catalog, f"tiles of {table}")
-    for table, z in (("islands", 6), ("communes", 6)):
-        for _, _, lon, lat in labels("archipelago"):
-            status, _, body = get(f"{tiles}/{table}/{tile_of(lon, lat, z)}")
-            check(status == 200 and body, f"tile of {table} at {lat}, {lon}: HTTP {status}, {len(body)} bytes")
+    for _, group, lon, lat in labels("archipelago"):
+        zone = {"hoang-sa": "Đặc khu Hoàng Sa", "truong-sa": "Đặc khu Trường Sa"}[group]
+        for table in ("islands", "communes"):
+            status, _, body = get(f"{tiles}/{table}/{tile_of(lon, lat, 6)}")
+            check(status == 200 and zone.encode() in body, f"{zone} in the tile of {table}: HTTP {status}, {len(body)} bytes")
 
 
 def check_terrain(base="http://localhost:8085"):
@@ -169,7 +183,7 @@ def check_terrain(base="http://localhost:8085"):
         status, kind, body = get(f"{base}/elevation/{tile_of(lon, lat, 8)}")
         check(status == 200 and kind == "image/png", f"elevation at {name}: HTTP {status}, {kind}, {len(body)} bytes")
     status, _, body = get(f"{base}/contours/{tile_of(103.775, 22.303, 10)}")
-    check(status == 200 and b"contour" in body, f"contours at Fansipan: HTTP {status}, {len(body)} bytes")
+    check(status == 200 and b"contour" in body and b"major" in body, f"contours at Fansipan: HTTP {status}, {len(body)} bytes")
 
 
 if __name__ == "__main__":
