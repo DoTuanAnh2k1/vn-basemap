@@ -137,6 +137,31 @@ Cần bản đồ đang chạy. Trang tự nhận tiện ích nào đang bật v
 `search` thì trang dùng tìm kiếm có sẵn của bản đồ. Đo, vẽ, nhập và xuất
 GeoJSON không cần tiện ích nào. Hình vẽ không được lưu trên máy chủ, nhớ xuất ra file trước khi đóng trang.
 
+## Toạ độ VN-2000
+
+**Kết quả chỉ để tham khảo, không thay thế hồ sơ đo đạc, trích lục hay bản đồ địa chính của cơ quan có thẩm
+quyền.** Đừng dùng để cắm mốc, tách thửa hay giải quyết tranh chấp.
+
+Trong trang demo, bấm lên bản đồ để xem VN-2000 cạnh toạ độ WGS 84, hoặc mở mục "Toạ độ VN-2000" để nhập X (Bắc),
+Y (Đông) và kinh tuyến trục. Dùng trong trang của bạn thì chép `addons/demo/www/vn2000.mjs`. Trong `gis`:
+
+```
+http://localhost:8083/functions/from_vn2000/items.json?x=957952.94&y=903962.41&meridian=108.25
+```
+
+`meridian` tính bằng độ (108°15′ là 108.25), thêm `zone=6` cho bản đồ múi 6°. Trong SQL dùng được các mã EPSG 3405,
+3406, 5896 đến 5899 và 9205 đến 9218. Tạo điểm bằng `ST_MakePoint(y, x)`, Y đứng trước.
+
+- **Kinh tuyến trục:** dùng số ghi trên giấy tờ. Thông tư 23/2025/TT-BNNMT giữ nguyên kinh tuyến của bản đồ địa chính
+  lập trước khi sáp nhập, nên một tỉnh có thể có tới ba kinh tuyến. Khi đó trang demo hiện đủ các kết quả. Chọn sai
+  thì vị trí lệch hàng chục km. Bản đồ hành chính cấp tỉnh theo bảng khác, ở Thông tư 24/2025/TT-BNNMT.
+- **Độ chính xác:** 7 tham số của Quyết định 05/2007/QĐ-BTNMT đúng tới khoảng 1 m. Phép tính khớp với dịch vụ của Esri
+  dưới 1 mm. `ST_Transform` theo mã EPSG có thể lệch thêm 0,8 m ở Đồng bằng sông Cửu Long và TP. Hồ Chí Minh,
+  `from_vn2000` thì không.
+- **Hoàng Sa, Trường Sa:** tính được như trên đất liền, nhưng mức 1 m chỉ được EPSG công bố cho đất liền. Hai quần đảo
+  ở xa kinh tuyến trục của Đà Nẵng và Khánh Hòa, nên khoảng cách đo trên toạ độ phẳng dài hơn thực tế 2 m mỗi km ở
+  Trường Sa Lớn, 3 m mỗi km ở Phú Lâm, và nhiều hơn nữa về phía đông. Múi 6°, kinh tuyến 111° lệch chưa tới 0,3 m mỗi km.
+
 ## Cập nhật dữ liệu
 
 Xoá `region/region.osm.pbf`, `git pull`, chạy lại `prepare`. `gis` tự nạp lại khi `up -d`. `search` và `routing`
