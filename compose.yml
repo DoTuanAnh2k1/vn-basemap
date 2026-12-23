@@ -10,9 +10,9 @@
 name: vn-basemap
 
 x-map: &map
-  VERSION: "2026.1222.1811"
+  VERSION: "2026.1223.1414"
   FILE: vn-basemap.tar
-  SHA256: f654bd0e0c7cf0a3fdf7e0865fbf920b998b5765ee280074ded45ceda6febc55
+  SHA256: 0b7aa41b40f7778c8d12062d4babf9e8ebdb781b402f2d12e4b0104ddc9be738
 
 services:
   download:
@@ -40,7 +40,7 @@ services:
           ok || { echo "Checksum mismatch, file deleted"; rm -f $$F; exit 1; }
         fi
         echo "Unpacking"
-        rm -rf .installed config.json data styles fonts sprites
+        rm -rf .installed config.json data styles fonts sprites files
         tar -xf $$F
         rm -f $$F
         echo "$$SHA256" > .installed

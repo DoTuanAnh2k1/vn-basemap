@@ -282,7 +282,7 @@ Hiển thị thì phải ghi nguồn (giấy phép [CC BY 4.0](https://creativec
 ## QGIS và phần mềm GIS khác
 
 **QGIS**: bật bản đồ, chạy `prepare`, rồi mở `addons/data/qgis/vn-basemap.qgs` (QGIS 3.34 trở lên). Trong đó có
-nền sáng, nền tối (cần bản đồ mới hơn 2026.1222.1811), ranh giới tỉnh, xã, và các đảo, đá nằm trên cùng. Từ tỉ lệ 1:3.000.000 trở vào mọi đảo đều
+nền sáng, nền tối (cần bản đồ 2026.1223.1414 trở lên), ranh giới tỉnh, xã, và các đảo, đá nằm trên cùng. Từ tỉ lệ 1:3.000.000 trở vào mọi đảo đều
 có nhãn, nhỏ hơn thì hiện tên quần đảo và tên những đảo còn chỗ. Nhóm "Độ cao" tắt sẵn, cần `terrain`.
 
 Thêm lớp OSM trong PostGIS: Layer > Add from Layer Definition File, chọn `addons/data/qgis/postgis.qlr`. QGIS sẽ hỏi

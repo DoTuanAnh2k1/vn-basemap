@@ -38,7 +38,7 @@ hạn vùng xem ở phía web như ví dụ bên dưới.
 | | Đầy đủ | Chỉ Việt Nam |
 |---|---|---|
 | Nội dung | Việt Nam và các nước xung quanh | Đất liền, biển đảo Việt Nam, đủ Hoàng Sa và Trường Sa. Nước khác chỉ còn hình nền trống |
-| Dung lượng tải | 1,3 GB | 430 MB |
+| Dung lượng tải | 1,4 GB | 530 MB |
 | Lệnh chạy | `docker compose up -d` | `docker compose -f compose.vietnam.yml up -d` |
 
 Độ chi tiết trong lãnh thổ Việt Nam của hai bản như nhau.

@@ -13,7 +13,7 @@ Chép về, đổi địa chỉ máy chủ, sửa thành của bạn. Mọi ví 
 | [`api.mjs`](api.mjs), [`api.py`](api.py) | Gọi [API chung](../addons/README.md#một-api-chung-api) từ JavaScript và Python: tìm địa điểm, tra xã, đổi địa chỉ cũ, tìm đường | Bật `api` và các tiện ích nó cần, `node examples/api.mjs`, `python3 examples/api.py` |
 | [`flutter/`](flutter/lib/main.dart) | Ứng dụng Flutter dùng `flutter_map`: điểm đánh dấu, ghi nguồn | Xem [bên dưới](#flutter) |
 
-Nền tối (`vn-dark`) và tìm địa điểm (`files/vn-places.js`) cần bản đồ mới hơn 2026.1222.1811. Với bản cũ, `maplibre.html`
+Nền tối (`vn-dark`) và tìm địa điểm (`files/vn-places.js`) cần bản đồ 2026.1223.1414 trở lên. Với bản cũ, `maplibre.html`
 tắt ô tìm kiếm, còn nút "Nền tối" của React không đổi gì. Các phần khác chạy bình thường.
 
 ## Hoàng Sa và Trường Sa
