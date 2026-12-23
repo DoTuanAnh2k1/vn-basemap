@@ -694,8 +694,11 @@ class Http(ApiTest):
         self.example("list_communes")
         self.ask("locate", status=400, lon=1.2345, lat=2)
         self.request("GET", "/v1/unknown/L%C3%AA")
+        deadline = time.monotonic() + 5  # the server writes a line once the answer is out
+        while self.printed.getvalue().count("\n") < 6 and time.monotonic() < deadline:
+            time.sleep(0.01)
         text = self.printed.getvalue()
-        self.assertRegex(text, r"^GET /v1/locate ok \d+ ms\n")
+        self.assertRegex(text, r"(?m)^GET /v1/locate ok \d+ ms$")
         self.assertIn("GET /v1/provinces/{code}/communes ok", text)
         self.assertIn("GET /v1/locate invalid_request", text)
         self.assertIn("GET - not_found", text)
