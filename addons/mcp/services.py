@@ -35,6 +35,7 @@ MAX_PLACES = 20
 MAX_NEARBY = 50
 MAX_CANDIDATES = 40  # more than any name has today
 MAX_RADIUS = 20_000  # metres, the limit of postgisftw.nearby
+MAX_POPULATION_RADIUS = 50_000  # metres, the limit of postgisftw.population
 MAX_MINUTES = 120  # the limit of Valhalla
 MAX_STEPS = 30
 MAX_LINE = 40  # points
@@ -240,6 +241,25 @@ class Services:
                 results.append({"name": clean(p["name"]), "kind": f"{tag}={clean(p['kind'], 80)}",
                                 "distance_m": round(p["distance"]), "lat": y, "lon": x})
             return {"results": results[:limit], "more": len(results) > limit}
+
+    def population(self, lat, lon, radius_m=1000):
+        check_position(lat, lon)
+        require(1 <= radius_m <= MAX_POPULATION_RADIUS, f"radius_m must be 1 to {MAX_POPULATION_RADIUS}.")
+        try:
+            found = self.get("gis", "/functions/population/items.json", lon=lon, lat=lat, radius=radius_m)
+        except ServiceError as e:
+            if "HTTP 404" not in str(e):
+                raise
+            compose = "docker compose -f addons/gis/compose.yml"
+            raise ServiceError("The population is not loaded. Tell the user to run, in the vn-basemap directory, "
+                               f"`{compose} run --rm population` and then `{compose} restart features`.") from None
+        with reading("gis"):
+            p = found["features"][0]["properties"]
+            people = p["people"]
+            if people is not None:  # two digits: the estimate is not good for more
+                people = round(people, 2 - len(str(people)))
+            return {"people": people, "year": p["year"], "area_km2": p["area_km2"], "share_without_data": p["no_data"],
+                    "note": clean(p["note"])}
 
     def convert_address(self, address):
         # A line break separates the parts of an address like a comma.

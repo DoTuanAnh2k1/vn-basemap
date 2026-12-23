@@ -25,6 +25,8 @@ TOOLS = {
     "gis": {
         "locate": {"lat": HANOI[0], "lon": HANOI[1]},
         "nearby": {"lat": HANOI[0], "lon": HANOI[1], "tag": "amenity", "value": "cafe", "limit": 5}},
+    "population": {  # in the gis add-on, but loaded on its own
+        "population": {"lat": HANOI[0], "lon": HANOI[1], "radius_m": 2000}},
     "routing": {
         "route": {"from_lat": HANOI[0], "from_lon": HANOI[1], "to_lat": SAIGON[0], "to_lon": SAIGON[1]},
         "isochrone": {"lat": DA_NANG[0], "lon": DA_NANG[1], "minutes": 15, "mode": "motor_scooter"}},
@@ -98,7 +100,7 @@ def check_connection(name, client, running):
             if addon in running:
                 check(answer, f"{name}: {tool} {error or json.dumps(answer, ensure_ascii=False)[:150]}")
             else:
-                check(f"addons/{addon}/compose.yml up -d" in error, f"{name}: {tool} without {addon}: {error}")
+                check(("addons/gis/compose.yml" if addon == "population" else f"addons/{addon}/compose.yml up -d") in error, f"{name}: {tool} without {addon}: {error}")
 
 
 def check_islands(client, running):
@@ -109,6 +111,10 @@ def check_islands(client, running):
         if "gis" in running:
             p, error = client.call("locate", lat=lat, lon=lon)
             check(p.get("country") == "Việt Nam" and PROVINCES[group] in (p.get("province") or ""), f"locate {name}: {p or error}")
+        if "population" in running:
+            p, error = client.call("population", lat=lat, lon=lon)
+            check(p and p["people"] is None and "Không có dữ liệu" in p["note"] and f"{PROVINCES[group]}, Việt Nam" in p["note"],
+                  f"population of {name}: {p or error}")
         if "search" in running:
             p, error = client.call("reverse_geocode", lat=lat, lon=lon)
             address = p.get("address") or ""
