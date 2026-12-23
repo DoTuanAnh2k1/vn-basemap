@@ -88,6 +88,13 @@ def split_type(full):
     return next((t, full[len(t) + 1:]) for t in COMMUNE | DISTRICT | PROVINCE if full.startswith(t + " "))
 
 
+def changes(today):
+    """[(code, new full name)] of changes.tsv, as far as they are in force."""
+    with open(os.path.join(HERE, "changes.tsv"), encoding="utf-8") as f:
+        rows = [line.rstrip("\n").split("\t") for line in f if line.strip() and not line.startswith("#")]
+    return [(code, name) for date, code, name, _ in rows if date <= today]
+
+
 class Unit:
     def __init__(self, code, full, **fields):
         self.code, self.name = code, full
@@ -167,20 +174,15 @@ class Converter:
             self.province_names.add(key, u)
 
     def apply_changes(self, today):
-        with open(os.path.join(HERE, "changes.tsv"), encoding="utf-8") as f:
-            for line in f:
-                if not line.strip() or line.startswith("#"):
-                    continue
-                date, code, name, _ = line.rstrip("\n").split("\t")
-                units = self.provinces if len(code) == 2 else self.communes
-                if date <= today:
-                    u, before = units[code], (units[code].key, set(units[code].types), units[code].exact)
-                    u.__init__(code, name)
-                    u.types |= before[1]
-                    if u.key == before[0]:
-                        u.exact |= before[2]
-                    elif len(code) == 5:
-                        self.commune_names.add(before[0], u, 1)
+        for code, name in changes(today):
+            units = self.provinces if len(code) == 2 else self.communes
+            u, before = units[code], (units[code].key, set(units[code].types), units[code].exact)
+            u.__init__(code, name)
+            u.types |= before[1]
+            if u.key == before[0]:
+                u.exact |= before[2]
+            elif len(code) == 5:
+                self.commune_names.add(before[0], u, 1)
 
     # Reading
 

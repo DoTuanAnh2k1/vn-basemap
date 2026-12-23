@@ -1,4 +1,5 @@
 """Questions to the add-ons, with answers short enough for a language model. Needs Python only.
+addons/api asks through this file too.
 
 Calls no address other than the configured ones: redirects and proxy settings are ignored.
 Names and addresses come from OpenStreetMap, where anyone can write anything. They are returned in
@@ -24,6 +25,7 @@ ADDRESSES = {"search": ("SEARCH_URL", "http://host.docker.internal:8081"),
 WEST, SOUTH, EAST, NORTH = 100, 4, 118.8, 24.5  # the area of the map, as in demo/www/app.mjs
 MODES = ("auto", "motor_scooter", "bicycle", "pedestrian")
 LANGUAGES = ("vi-VN", "en-US")
+SEARCH = {"format": "jsonv2", "addressdetails": 1, "accept-language": "vi"}
 SETTLED = ("exact", "geocoded", "already_new")  # statuses with one address, and those without
 OPEN = ("ambiguous", "not_found")
 
@@ -43,7 +45,15 @@ MAX_RING = 60  # points
 
 
 class ServiceError(Exception):
-    """A failure to explain to the model. The text is written for it."""
+    """A failure to explain to the model. The text is written for it.
+
+    For programs: `kind` is input, off, timeout, too_large, refused or unreadable, `addon` the one that failed, and `reason`
+    the error code of Valhalla or the HTTP status when it refused.
+    """
+
+    def __init__(self, text, kind="input", addon=None, reason=None):
+        super().__init__(text)
+        self.kind, self.addon, self.reason = kind, addon, reason
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -56,9 +66,9 @@ OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect
 
 # ---------- Input ----------
 
-def require(ok, text):
+def require(ok, text, *details):
     if not ok:
-        raise ServiceError(text)
+        raise ServiceError(text, *details)
 
 
 def check_position(lat, lon, name=""):
@@ -150,16 +160,17 @@ def reading(addon):
     try:
         yield
     except (AttributeError, IndexError, KeyError, TypeError, ValueError):
-        raise ServiceError(f"The answer of the {addon} add-on could not be read.") from None
+        raise ServiceError(f"The answer of the {addon} add-on could not be read.", "unreadable", addon) from None
 
 
-def error_text(body):
-    """Message in the error of a service, if it has one."""
+def read_error(body):
+    """(message, error code) of a service, if it has them."""
     try:
-        error = json.loads(body)["error"]
-        return ": " + clean(error["message"] if isinstance(error, dict) else error, 200)
+        answer = json.loads(body)
+        error = answer["error"]
+        return ": " + clean(error["message"] if isinstance(error, dict) else error, 200), answer.get("error_code")
     except (KeyError, TypeError, ValueError):
-        return ""
+        return "", None
 
 
 def place(p):
@@ -183,21 +194,23 @@ class Services:
                 body = b""
                 while chunk := r.read1(65536):
                     body += chunk
-                    require(len(body) <= MAX_BYTES, "The answer is too large. Ask for a smaller area or fewer results.")
+                    require(len(body) <= MAX_BYTES, "The answer is too large. Ask for a smaller area or fewer results.",
+                            "too_large", addon)
                     if time.monotonic() > deadline:
                         raise socket.timeout
         except urllib.error.HTTPError as e:
             with e:
-                raise ServiceError(f"The {addon} add-on answered HTTP {e.code}{error_text(e.read(10_000))}") from None
+                text, code = read_error(e.read(10_000))
+                raise ServiceError(f"The {addon} add-on answered HTTP {e.code}{text}", "refused", addon, code or e.code) from None
         except (OSError, http.client.HTTPException) as e:
             if isinstance(e, socket.timeout) or isinstance(getattr(e, "reason", None), socket.timeout):
                 raise ServiceError(f"The {addon} add-on took longer than {self.timeout} seconds. "
-                                   "Try a smaller request, or again later.") from None
+                                   "Try a smaller request, or again later.", "timeout", addon) from None
             compose = f"docker compose -f addons/{addon}/compose.yml"
             raise ServiceError(
                 f"The {addon} add-on is not running or still preparing its data. Tell the user to start it with "
                 f"`{compose} up -d` in the vn-basemap directory. The first start can take long: "
-                f"`{compose} logs -f` shows the progress.") from None
+                f"`{compose} logs -f` shows the progress.", "off", addon) from None
         with reading(addon):
             return json.loads(body)
 
@@ -205,15 +218,13 @@ class Services:
         query = clean(query, None)
         require(0 < len(query) <= MAX_QUERY, f"query must be 1 to {MAX_QUERY} characters.")
         require(1 <= limit <= MAX_PLACES, f"limit must be 1 to {MAX_PLACES}.")
-        found = self.get("search", "/search", q=query, limit=limit, format="jsonv2", addressdetails=1,
-                         **{"accept-language": "vi"})
+        found = self.get("search", "/search", q=query, limit=limit, **SEARCH)
         with reading("search"):
             return {"results": [place(p) for p in found][:limit]}
 
     def reverse_geocode(self, lat, lon):
         check_position(lat, lon)
-        found = self.get("search", "/reverse", lat=lat, lon=lon, format="jsonv2", addressdetails=1,
-                         **{"accept-language": "vi"})
+        found = self.get("search", "/reverse", lat=lat, lon=lon, **SEARCH)
         with reading("search"):
             return {"found": False} if "error" in found else {"found": True, **place(found)}
 
@@ -226,14 +237,14 @@ class Services:
             p = found["features"][0]["properties"]
             return {"found": True, **{k: clean(p[k]) for k in ("commune", "province", "country")}}
 
-    def nearby(self, lat, lon, tag, value="", radius_m=1000, limit=20):
+    def nearby(self, lat, lon, tag, value="", radius_m=1000, limit=20, offset=0):
         check_position(lat, lon)
         require(re.fullmatch(r"[a-z][a-z_:]{0,39}", tag), "tag must be an OpenStreetMap key, such as amenity or shop.")
         require(re.fullmatch(r"[\w:;. -]{0,60}", value), "value must be an OpenStreetMap value, such as cafe, or empty.")
         require(1 <= radius_m <= MAX_RADIUS, f"radius_m must be 1 to {MAX_RADIUS}.")
         require(1 <= limit <= MAX_NEARBY, f"limit must be 1 to {MAX_NEARBY}.")
         found = self.get("gis", "/functions/nearby/items.json", lon=lon, lat=lat, radius=radius_m, tag=tag, value=value,
-                         limit=limit + 1)
+                         limit=limit + 1, **({"offset": offset} if offset else {}))
         with reading("gis"):
             results = []
             for f in found["features"]:
@@ -248,11 +259,11 @@ class Services:
         try:
             found = self.get("gis", "/functions/population/items.json", lon=lon, lat=lat, radius=radius_m)
         except ServiceError as e:
-            if "HTTP 404" not in str(e):
+            if e.reason != 404:
                 raise
             compose = "docker compose -f addons/gis/compose.yml"
             raise ServiceError("The population is not loaded. Tell the user to run, in the vn-basemap directory, "
-                               f"`{compose} run --rm population` and then `{compose} restart features`.") from None
+                               f"`{compose} run --rm population` and then `{compose} restart features`.", "off", "gis") from None
         with reading("gis"):
             p = found["features"][0]["properties"]
             people = p["people"]
@@ -261,11 +272,11 @@ class Services:
             return {"people": people, "year": p["year"], "area_km2": p["area_km2"], "share_without_data": p["no_data"],
                     "note": clean(p["note"])}
 
-    def convert_address(self, address):
+    def convert_address(self, address, geocode=True, limit=MAX_CANDIDATES):
         # A line break separates the parts of an address like a comma.
         address = ", ".join(filter(None, (clean(line, None) for line in address.splitlines())))
         require(0 < len(address) <= MAX_QUERY, f"address must be 1 to {MAX_QUERY} characters.")
-        found = self.get("address", "/convert", q=address)
+        found = self.get("address", "/convert", q=address, **({} if geocode else {"geocode": 0}))
         with reading("address"):
             status, candidates = found["status"], found["candidates"]
             if status not in SETTLED + OPEN:
@@ -273,7 +284,7 @@ class Services:
             fields = ("address", "commune", "commune_code", "province", "province_code", "part", "old")
             return {"status": status, "address": clean(found["address"]) if status in SETTLED else None,
                     "note": clean(found["note"]), "candidates_total": len(candidates),
-                    "candidates": [{k: clean(c[k]) for k in fields} for c in candidates[:MAX_CANDIDATES]]}
+                    "candidates": [{k: clean(c[k]) for k in fields} for c in candidates[:limit]]}
 
     def ask_routing(self, action, **body):
         return self.get("routing", f"/{action}", json=json.dumps(body))
