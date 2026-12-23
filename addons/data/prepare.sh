@@ -31,7 +31,7 @@ clean_region region/addon-admin-labels.geojson
 cut_vietnam
 
 # Name the islands and complete the boundaries of the country, Da Nang and Khanh Hoa.
-step "find sovereignty additions" py addons/data/add_sovereignty.py region/admin.geojsonseq region/vietnam.osm.pbf region/sovereignty.osc
+step "find sovereignty additions" py addons/data/add_sovereignty.py region/admin.geojsonseq region/admin.osm.pbf region/sovereignty.osc
 DATE=$(osm fileinfo -e -g data.timestamp.last region/vietnam.osm.pbf)
 step "apply sovereignty additions" osm apply-changes region/vietnam.osm.pbf region/sovereignty.osc \
   --output-header=osmosis_replication_timestamp="$DATE" -o "$OUT/vietnam.osm.pbf" -O

@@ -7,24 +7,27 @@ Dac khu Hoang Sa, and the ones of Vietnam, Da Nang and Khanh Hoa leave out all o
 
   - Adds a named node for both archipelagos and for each island and reef of sovereignty-labels.geojson.
   - Extends the boundaries of Vietnam, Da Nang, Khanh Hoa and both special zones over the areas of
-    sovereignty-areas.geojson. A special zone missing from OSM is created.
+    sovereignty-areas.geojson. Outlines around single islands and reefs give way to the one of the whole
+    area. A special zone missing from OSM is created.
 
 The added outlines are the ones this project uses to draw the islands, not legal baselines.
 
-    python add_sovereignty.py admin.geojsonseq vietnam.osm.pbf sovereignty.osc
+    python add_sovereignty.py admin.geojsonseq admin.osm.pbf sovereignty.osc
 """
 import sys
 
 import osmium
 from osmium.osm import mutable
-from shapely.geometry import shape
+from shapely.geometry import LineString, Point, shape
+from shapely.ops import unary_union
+from shapely.prepared import prep
 
 from admin_labels import read_features, vn_name
 from sovereignty import archipelago_points, areas, islands
 
 # Above every ID in use on OSM (nodes passed 13 billion in 2025).
 FIRST_ID = 20_000_000_000
-# Gap left between an added outline and the existing one: rings of a multipolygon must not touch.
+# Gap left around a boundary that crosses the edge of an area: rings of a multipolygon must not touch.
 GAP = 0.002
 MIN_AREA = 1e-4  # square degrees
 
@@ -35,8 +38,6 @@ def polygons(g):
 
 def missing_part(area, boundary):
     """Polygons of `area` that `boundary` does not cover yet."""
-    if boundary is None:
-        return [area]
     return polygons(area.difference(boundary.buffer(GAP)).simplify(GAP / 4))
 
 
@@ -110,8 +111,17 @@ def main(admin_path, pbf_path, osc_path):
         out.node(lon, lat, {"place": "island" if name.startswith("Đảo ") else "islet",
                             "name": name, "name:vi": name})
 
+    everything = prep(unary_union([polygon for _, polygon in areas()]))
+    inside = {}  # ways within one of the areas
     done = set()
-    for o in osmium.FileProcessor(pbf_path, osmium.osm.RELATION):
+    for o in osmium.FileProcessor(pbf_path).with_locations().with_filter(
+            osmium.filter.EntityFilter(osmium.osm.WAY | osmium.osm.RELATION)):
+        if o.is_way():
+            if len(o.nodes) > 1 and everything.contains(Point(o.nodes[0].lon, o.nodes[0].lat)):
+                line = LineString([(n.lon, n.lat) for n in o.nodes])
+                if everything.contains(line):
+                    inside[o.id] = line
+            continue
         if o.tags.get("boundary") != "administrative":
             continue
         k = key(dict(o.tags))
@@ -120,9 +130,14 @@ def main(admin_path, pbf_path, osc_path):
         done.add(k)
         if k not in boundaries:
             sys.exit(f"{k[1]}: relation {o.id} has no valid polygon")
-        parts = [p for area in wanted[k] for p in missing_part(area, boundaries[k])]
+        # Polygons within an area are replaced. Keeping them would leave strips of sea, and reefs next to an
+        # outline, that belong to nobody.
+        rest = unary_union([p for p in boundaries[k].geoms if not any(area.contains(p) for area in wanted[k])])
+        parts = [p for area in wanted[k] for p in missing_part(area, rest)]
         if parts:
-            members = [(m.type, m.ref, m.role) for m in o.members] + out.members(parts)
+            members = [(m.type, m.ref, m.role) for m in o.members
+                       if m.type != "w" or m.ref not in inside or not inside[m.ref].disjoint(rest)]
+            members += out.members(parts)
             out.relations.append(o.replace(members=members, version=o.version + 1, tags=dict(o.tags)))
         print(f"{k[1]}: relation {o.id}, {len(parts)} polygons added")
 

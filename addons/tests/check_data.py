@@ -44,7 +44,7 @@ def main(directory):
         fail(f"{len(orphans)} communes without a province: {orphans[:5]}")
 
     # Every island, and at least 99% of both areas, belongs to Vietnam at each level. The rest is the
-    # thin gap that add_sovereignty.py leaves around existing boundaries.
+    # thin gap that add_sovereignty.py leaves around a boundary crossing the edge of an area.
     for a, area in areas():
         for name, found in (("Việt Nam", country),
                             (a["province"], [x for x in provinces if x[0]["full_name"] == a["province"]]),
@@ -58,7 +58,7 @@ def main(directory):
             if share < 0.99:
                 fail(f"{a['name']} is not inside {name}")
             for island, b, lon, lat in islands():
-                if b is a and not boundary.buffer(0.005).contains(Point(lon, lat)):
+                if b is a and not boundary.contains(Point(lon, lat)):
                     fail(f"{island} is not inside {name}")
         zone = [p for p, _ in communes if p["full_name"] == a["zone"]]
         if zone and zone[0]["province"] != a["province"]:
