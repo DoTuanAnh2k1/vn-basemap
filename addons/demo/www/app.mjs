@@ -19,10 +19,13 @@ let request = 0 // number of the latest request: a slow answer must not replace 
 
 const say = text => { $('status').textContent = text }
 
+// Error codes of Valhalla that visitors meet.
+const routingErrors = { 154: 'quá xa', 170: 'không có đường nối tới đó', 171: 'gần điểm đã bấm không có đường', 442: 'không có đường nối tới đó' }
+
 async function getJson (url) {
-  const response = await fetch(url)
+  const response = await fetch(url).catch(() => { throw new Error('dịch vụ không trả lời') })
   const body = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(body?.error?.message ?? body?.error ?? `HTTP ${response.status}`)
+  if (!response.ok || !body) throw new Error(routingErrors[body?.error_code] ?? body?.error?.message ?? body?.error ?? `dịch vụ báo lỗi HTTP ${response.status}`)
   return body
 }
 
@@ -85,6 +88,7 @@ function addOwnLayers () {
 function showPopup (at, text) {
   popup?.remove()
   popup = new window.maplibregl.Popup({ maxWidth: '280px' }).setLngLat(at).setText(text).addTo(map)
+  return popup
 }
 
 const coordinateText = ([lon, lat]) => `${lat.toFixed(6)}, ${lon.toFixed(6)}`
@@ -104,10 +108,9 @@ async function addressOf ([lon, lat]) {
 }
 
 async function showPosition (at) {
-  const id = ++request
-  showPopup(at, coordinateText(at) + vn2000Text(at, ''))
+  const shown = showPopup(at, coordinateText(at) + vn2000Text(at, ''))
   const address = await addressOf(at).catch(() => '')
-  if (address && id === request) showPopup(at, `${address}\n${coordinateText(at)}${vn2000Text(at, address)}`)
+  if (address && popup === shown && shown.isOpen()) showPopup(at, `${address}\n${coordinateText(at)}${vn2000Text(at, address)}`)
 }
 
 /** [{ text, lon, lat, box }], box being [[west, south], [east, north]] */
@@ -130,6 +133,8 @@ async function search (event) {
   const results = $('results')
   results.replaceChildren()
   results.hidden = true
+  const id = ++request
+  say('')
   if (!query) return
   const at = parseCoordinates(query)
   if (at) {
@@ -137,7 +142,6 @@ async function search (event) {
     return showPosition(at)
   }
   if (!running.search && !places) return say('Tìm theo tên cần bật tiện ích search.')
-  const id = ++request
   say('Đang tìm...')
   try {
     const found = await findPlaces(query)
@@ -155,7 +159,7 @@ async function search (event) {
     }
     results.hidden = !found.length
   } catch (error) {
-    say(`Không tìm được: ${error.message}`)
+    if (id === request) say(`Không tìm được: ${error.message}`)
   }
 }
 
@@ -310,7 +314,8 @@ function setMode (value) {
 function onClick (event) {
   const at = event.lngLat.toArray()
   if (mode === 'info') return showPosition(at)
-  if (mode === 'reach' || (mode === 'route' && clicks.length === 2)) clicks = []
+  if (mode === 'route' && clicks.length === 2) setMode(mode) // another route
+  if (mode === 'reach') clicks = []
   clicks.push(at)
   if (mode === 'Point') return finishDrawing()
   showSketch()
