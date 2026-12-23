@@ -2,11 +2,15 @@
 
 | Component | Origin | License |
 |---|---|---|
-| Code in `build/*.py`, `build/reefs.yml`, `web/`, `scripts/`, `tests/`, `docker/`, `compose*.yml` | this repository | MIT |
+| Code in `build/*.py`, `build/reefs.yml`, `web/`, `scripts/`, `tests/`, `docker/`, `addons/`, `compose*.yml` | this repository | MIT |
 | `build/base-style.json` and the style generated from it | [OSM Bright](https://github.com/openmaptiles/osm-bright-gl-style) by OpenMapTiles, [OpenFreeMap](https://github.com/hyperknot/openfreemap-styles) fork, modified to prefer Vietnamese names | code BSD 3-Clause, design CC-BY 4.0 |
 | `build/sovereignty-labels.geojson` (some coordinates come from OSM), the tiles, the administrative labels and the place search data | [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
 | Tile schema | [OpenMapTiles](https://github.com/openmaptiles/openmaptiles) | code BSD 3-Clause, design CC-BY 4.0 |
 | Noto Sans fonts (in the released map) | [openmaptiles/fonts](https://github.com/openmaptiles/fonts) | SIL OFL 1.1 |
+| Data produced by `addons/data` | [OpenStreetMap](https://www.openstreetmap.org/copyright), completed by this repository | ODbL 1.0 |
+| Elevation tiles downloaded by `addons/terrain`, not distributed here | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | see their [attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
+| `addons/address/table.json` | Conversion table of the [National Statistics Office](https://danhmuchanhchinh.nso.gov.vn/) (Decision 19/2025/QĐ-TTg), corrected from the resolutions | official document, outside copyright (Article 15 of the Law on Intellectual Property) |
+| Names of the units merged before 2025 in the same file, and the pinned copy of that table | [vietnam-address-kit](https://github.com/zindont/vietnam-address-kit) | [MIT](LICENSES/vietnam-address-kit.md) |
 | Sprite (in the released map) | OpenFreeMap, from OSM Bright | same as OSM Bright, Maki icons CC0 |
 
 Full license texts of the style: [OSM Bright](LICENSES/osm-bright-gl-style.md),

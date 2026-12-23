@@ -1,0 +1,305 @@
+# Tiện ích GIS
+
+Các phần tuỳ chọn chạy thêm bên cạnh bản đồ. Mỗi thư mục độc lập: bật cái nào dùng cái đó, tắt đi không
+ảnh hưởng tới bản đồ. Chỉ cần Docker, chạy được trên Windows, macOS và Linux.
+
+## Chủ quyền
+
+Hoàng Sa thuộc thành phố Đà Nẵng, Trường Sa thuộc tỉnh Khánh Hòa, Việt Nam. Phần mềm và dữ liệu có sẵn
+thường không thể hiện đúng như vậy, nên các tiện ích sửa lại từ gốc:
+
+- Dữ liệu OSM thô có tên nước ngoài ở hai quần đảo. Các tiện ích chỉ dùng dữ liệu đã làm sạch, cùng quy tắc
+  với bản đồ.
+- Ranh giới trong OSM thiếu Đặc khu Hoàng Sa, và ranh giới Việt Nam, Đà Nẵng, Khánh Hòa không phủ đủ hai quần
+  đảo. `data` bổ sung các phần thiếu, cùng tên tiếng Việt của từng đảo, đá.
+- Nominatim kèm sẵn một bảng quốc gia gán Hoàng Sa và một phần Trường Sa cho nước khác. `search` thay bảng này.
+
+`addons/tests/` kiểm từng đảo và cả vùng biển giữa các đảo trên mọi tiện ích. Nâng phiên bản image thì chạy lại.
+
+Phần ranh giới bổ sung là vùng dự án dùng để vẽ hai quần đảo, không phải đường cơ sở hay ranh giới pháp lý.
+
+## Bắt đầu
+
+Chuẩn bị dữ liệu một lần. Lần đầu tải khoảng 920 MB dữ liệu OSM đã cắt sẵn:
+
+```
+docker compose -f addons/data/compose.yml run --rm prepare
+```
+
+Rồi bật phần cần dùng:
+
+```
+docker compose -f addons/search/compose.yml up -d
+docker compose -f addons/routing/compose.yml up -d
+docker compose -f addons/gis/compose.yml up -d
+docker compose -f addons/terrain/compose.yml up -d
+docker compose -f addons/wms/compose.yml up -d
+docker compose -f addons/address/compose.yml up -d      # không cần bước chuẩn bị dữ liệu
+docker compose -f addons/demo/compose.yml up -d
+docker compose -f addons/mcp/compose.yml up -d
+```
+
+| Tiện ích | Địa chỉ | Đổi cổng trong `.env` |
+|---|---|---|
+| Bản đồ (`docker compose up -d`) | http://localhost:8080 | `PORT` |
+| `search` | http://localhost:8081 | `SEARCH_PORT` |
+| `routing` | http://localhost:8082 | `ROUTING_PORT` |
+| `gis`: API GeoJSON | http://localhost:8083 | `GIS_FEATURES_PORT` |
+| `gis`: vector tile | http://localhost:8084 | `GIS_TILES_PORT` |
+| `gis`: PostGIS | localhost:5433, chỉ từ máy này | `GIS_DB_PORT` |
+| `terrain` | http://localhost:8085 | `TERRAIN_PORT` |
+| `wms` | http://localhost:8087/mapproxy/service | `WMS_PORT` |
+| `address` | http://localhost:8086 | `ADDRESS_PORT` |
+| `demo` | http://localhost:8090 | `DEMO_PORT` |
+| `mcp` | http://localhost:8088/mcp, chỉ từ máy này | `MCP_PORT` |
+
+File `.env` đặt trong thư mục của tiện ích, ví dụ `addons/search/.env`. Đổi cổng thì sửa cả
+`addons/demo/www/config.js` để trang demo tìm thấy.
+
+`search` và `routing` xử lý dữ liệu ở lần chạy đầu nên phải chờ. Xem tiến độ bằng `logs -f`, ví dụ
+`docker compose -f addons/search/compose.yml logs -f`. Tắt bằng `down`, xoá cả dữ liệu bằng `down -v`.
+
+Sau khi tải ảnh Docker và dữ liệu, mọi tiện ích chạy không cần Internet.
+
+## Dữ liệu (`data`)
+
+Kết quả nằm trong `addons/data/out/`:
+
+| File | Nội dung |
+|---|---|
+| `vietnam-admin.gpkg` | 4 lớp `country`, `provinces`, `communes`, `islands`. Kéo thẳng vào QGIS |
+| `country.geojson`, `provinces.geojson`, `communes.geojson`, `islands.geojson` | Cùng các lớp đó, mỗi lớp một file |
+| `vietnam.osm.pbf` | OSM Việt Nam đã làm sạch, dùng được với các công cụ OSM khác |
+
+Ranh giới tỉnh ven biển trong OSM gồm cả vùng biển, đừng dùng để tính diện tích đất liền.
+
+## Tìm kiếm (`search`)
+
+[Nominatim](https://nominatim.org/release-docs/latest/api/Overview/). Tìm theo tên, và từ toạ độ ra địa chỉ:
+
+```
+http://localhost:8081/search?q=Đảo Song Tử Tây&format=jsonv2
+http://localhost:8081/reverse?lat=16.534&lon=111.608&format=jsonv2
+```
+
+Bản đồ đã có sẵn tìm địa điểm offline (`vn-places.js`), nhẹ hơn và gợi ý khi đang gõ. Cần `search` khi muốn tìm
+theo số nhà, muốn API cho backend, hoặc dùng thư viện đã hỗ trợ Nominatim. Máy yếu thì đặt `SEARCH_STYLE=street` (chỉ địa danh và
+đường) hoặc `address` trong `addons/search/.env` trước lần chạy đầu.
+
+## Tìm đường (`routing`)
+
+[Valhalla](https://valhalla.github.io/valhalla/api/). `costing` nhận `auto` (ô tô), `motor_scooter` (xe máy),
+`bicycle`, `pedestrian`:
+
+```
+http://localhost:8082/route?json={"locations":[{"lat":16.0544,"lon":108.2022},{"lat":16.061,"lon":108.2478}],"costing":"motor_scooter","language":"vi-VN"}
+http://localhost:8082/isochrone?json={"locations":[{"lat":16.0544,"lon":108.2022}],"costing":"motor_scooter","contours":[{"time":15}],"polygons":true}
+```
+
+Còn có bảng khoảng cách nhiều điểm (`sources_to_targets`), sắp thứ tự điểm giao hàng (`optimized_route`) và
+khớp vệt GPS vào đường (`trace_route`). Hai điểm cách nhau tối đa 500 km theo đường chim bay với xe máy và xe đạp,
+250 km với đi bộ, 5.000 km với ô tô.
+
+## PostGIS và API (`gis`)
+
+Lớp có sẵn: `vn.country`, `vn.provinces`, `vn.communes`, `vn.islands`, và OSM trong `osm.points`, `osm.lines`,
+`osm.multipolygons`. Bảng mới có cột hình học sẽ tự được phát.
+
+```
+http://localhost:8083/collections/vn.communes/items.json?province=Thành phố Đà Nẵng&limit=200
+http://localhost:8083/functions/locate/items.json?lon=111.92&lat=8.645
+http://localhost:8083/functions/nearby/items.json?lon=105.8525&lat=21.0288&radius=500&tag=amenity&value=cafe
+http://localhost:8084/provinces
+```
+
+`locate` cho biết xã, tỉnh của một toạ độ. `nearby` tìm điểm OSM theo bán kính mét. Địa chỉ cuối là TileJSON,
+dán vào MapLibre hoặc QGIS.
+
+Nạp lớp của bạn (GeoJSON, GeoPackage, Shapefile nén `.zip`, KML, CSV có cột `lon`, `lat`...): chép file vào
+`addons/gis/import/`, rồi
+
+```
+docker compose -f addons/gis/compose.yml run --rm load cua-hang.geojson cua_hang
+docker compose -f addons/gis/compose.yml restart features tiles
+```
+
+Kết nối QGIS: máy chủ `localhost`, cổng `5433`, cơ sở dữ liệu, tài khoản và mật khẩu đều là `gis`. Trước khi mở
+cho máy khác truy cập, đặt `GIS_PASSWORD` và `GIS_READER_PASSWORD` trong `addons/gis/.env` trước lần chạy đầu,
+chỉ gồm chữ cái và chữ số.
+API và tile chỉ đọc, nhưng không có đăng nhập: ai truy cập được cổng thì xem được mọi bảng.
+
+## Địa hình (`terrain`)
+
+Tile độ cao [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) của vùng phủ, tải một lần. Trong MapLibre:
+
+```js
+map.addSource('elevation', { type: 'raster-dem', url: 'http://localhost:8085/elevation', encoding: 'terrarium', tileSize: 256 })
+map.addSource('contours', { type: 'vector', url: 'http://localhost:8085/contours' })   // lớp `contour`: ele, major
+```
+
+Mặc định tới zoom 11. Muốn chi tiết hơn thì đặt `TERRAIN_MAX_ZOOM=12` trong `addons/terrain/.env`.
+
+## QGIS và phần mềm GIS khác
+
+**QGIS**: bật bản đồ, chạy `prepare`, rồi mở `addons/data/qgis/vn-basemap.qgs` (QGIS 3.34 trở lên). Trong đó có
+nền sáng, nền tối (cần bản đồ mới hơn 2026.1222.1811), ranh giới tỉnh, xã, và các đảo, đá nằm trên cùng. Từ tỉ lệ 1:3.000.000 trở vào mọi đảo đều
+có nhãn, nhỏ hơn thì hiện tên quần đảo và tên những đảo còn chỗ. Nhóm "Độ cao" tắt sẵn, cần `terrain`.
+
+Thêm lớp OSM trong PostGIS: Layer > Add from Layer Definition File, chọn `addons/data/qgis/postgis.qlr`. QGIS sẽ hỏi
+mật khẩu của tài khoản chỉ đọc `reader`, mặc định là `reader`. Lớp này để riêng vì QGIS kết nối ngay khi mở dự
+án: chưa bật `gis` thì lần mở nào cũng bị hỏi mật khẩu.
+
+File dự án viết theo mã nguồn QGIS và chỉ được kiểm bằng script, **chưa mở thử trong QGIS**. Thấy lỗi thì mở issue.
+
+Đừng chồng lên lớp OpenStreetMap có sẵn của QGIS (XYZ Tiles): lớp đó hiện tên nước ngoài ở Hoàng Sa và Trường Sa.
+
+**Phần mềm đọc được WMTS**: không cần tiện ích, dùng thẳng `http://localhost:8080/styles/vn/wmts.xml`.
+
+**Phần mềm chỉ có WMS, hoặc cần hệ toạ độ khác**: bật `wms` ([MapProxy](https://mapproxy.org/)), cần bản đồ đang chạy:
+
+```
+http://localhost:8087/mapproxy/service?SERVICE=WMS&REQUEST=GetCapabilities
+http://localhost:8087/mapproxy/service?SERVICE=WMTS&REQUEST=GetCapabilities
+```
+
+- Lớp `vn` (nền sáng) và `vn-dark` (nền tối, cũng cần bản đồ mới như trên), phủ 100-118,8°Đ, 4-24,5°B.
+- WMS 1.1.1 và 1.3.0: EPSG:3857, EPSG:4326, và VN-2000 gồm UTM 48N, 49N (EPSG:3405, 3406), các múi 3°
+  (EPSG:5896-5899, 9205-9218). Sai số chuyển hệ khoảng 1 m, chỉ để làm nền.
+- WMTS: EPSG:3857 và EPSG:4326.
+- Chữ trên ảnh WMS to nhỏ từ 70% đến 140% tuỳ tỉ lệ. WMTS giữ đúng cỡ chữ.
+- Ảnh đã vẽ được lưu lại. **Cập nhật bản đồ xong phải xoá**, không thì vẫn thấy ảnh cũ:
+
+```
+docker compose -f addons/wms/compose.yml down -v
+docker compose -f addons/wms/compose.yml up -d
+```
+
+Bản đồ ở cổng hoặc máy khác thì đặt `WMS_MAP_URL` trong `addons/wms/.env`, ví dụ
+`WMS_MAP_URL=http://host.docker.internal:9000`. Khi hiển thị vẫn phải ghi nguồn như [bản đồ](../README.md#giấy-phép).
+
+## Đổi địa chỉ cũ sang mới (`address`)
+
+Đổi địa chỉ trước 1/7/2025 (tỉnh, huyện, xã) sang đơn vị hiện nay (34 tỉnh, thành phố, không còn cấp huyện).
+Nhận địa chỉ có dấu hoặc không dấu, viết tắt (`P.`, `Q1`, `TX.`, `TT.`, `TPHCM`), thiếu quận, huyện:
+
+```
+http://localhost:8086/convert?q=12 Lê Lợi, P. Bến Nghé, Q1, TP.HCM
+```
+
+| `status` | Nghĩa |
+|---|---|
+| `exact` | Chỉ có một đơn vị mới, xem `address` |
+| `ambiguous` | Có nhiều khả năng, xem `candidates`. 441 xã, phường cũ bị chia cho nhiều đơn vị mới; có khi địa chỉ thiếu hoặc sai quận, huyện |
+| `geocoded` | Như trên, nhưng tuyến đường chỉ có ở một đơn vị trên bản đồ. Cần `search` và `gis` đang chạy, nên kiểm lại |
+| `already_new` | Đã là địa chỉ mới |
+| `not_found` | Không nhận ra |
+
+Kết quả không bao giờ tự chọn giữa các khả năng: `note` cho biết lý do và điều cần kiểm lại.
+
+Với bảng tính, lưu thành CSV UTF-8 rồi gửi cả file. Kết quả giữ nguyên các cột cũ, thêm `trang_thai`, `dia_chi_moi`,
+`xa_moi`, `ma_xa`, `tinh_moi`, `ma_tinh`, `kha_nang`, `ghi_chu`, và mở được ngay bằng Excel:
+
+```
+curl --data-binary @khach-hang.csv "http://localhost:8086/batch" -o ket-qua.csv
+```
+
+Cột địa chỉ tên là "Địa chỉ" hoặc "address" thì tự nhận, tên khác thì thêm `?column=T%C3%AAn%20c%E1%BB%99t`. Địa chỉ nằm ở
+nhiều cột thì lặp lại `column` theo thứ tự từ số nhà đến tỉnh. Thêm `geocode=1` để dùng bản đồ, chậm hơn nhiều. Không có
+Docker thì dùng Python: `python3 addons/address/batch.py khach-hang.csv ket-qua.csv --column "Tên cột"`. Excel bỏ số 0 ở đầu
+mã xã khi mở CSV, cần mã thì nhập bằng Data, From Text và chọn kiểu Text.
+
+Nguồn là bảng chuyển đổi của Cục Thống kê, đã đối chiếu với toàn văn 34 nghị quyết ngày 16/6/2025 của Ủy ban Thường vụ
+Quốc hội. Thay đổi sau đó, như xã lên phường, nằm trong `addons/address/changes.tsv`: thêm một dòng rồi chạy lại
+`docker compose -f addons/address/compose.yml restart`. Quận, huyện đã sáp nhập trước 1/7/2025 có thể không nhận ra.
+Kết quả để tham khảo, không thay giấy xác nhận của cơ quan nhà nước.
+
+## Trang demo (`demo`)
+
+Cần bản đồ đang chạy. Trang tự nhận tiện ích nào đang bật và chỉ hiện công cụ tương ứng. Chưa bật
+`search` thì trang dùng tìm kiếm có sẵn của bản đồ. Đo, vẽ, nhập và xuất
+GeoJSON không cần tiện ích nào. Hình vẽ không được lưu trên máy chủ, nhớ xuất ra file trước khi đóng trang.
+
+## Toạ độ VN-2000
+
+**Kết quả chỉ để tham khảo, không thay thế hồ sơ đo đạc, trích lục hay bản đồ địa chính của cơ quan có thẩm
+quyền.** Đừng dùng để cắm mốc, tách thửa hay giải quyết tranh chấp.
+
+Trong trang demo, bấm lên bản đồ để xem VN-2000 cạnh toạ độ WGS 84, hoặc mở mục "Toạ độ VN-2000" để nhập X (Bắc),
+Y (Đông) và kinh tuyến trục. Dùng trong trang của bạn thì chép `addons/demo/www/vn2000.mjs`. Trong `gis`:
+
+```
+http://localhost:8083/functions/from_vn2000/items.json?x=957952.94&y=903962.41&meridian=108.25
+```
+
+`meridian` tính bằng độ (108°15′ là 108.25), thêm `zone=6` cho bản đồ múi 6°. Trong SQL dùng được các mã EPSG 3405,
+3406, 5896 đến 5899 và 9205 đến 9218. Tạo điểm bằng `ST_MakePoint(y, x)`, Y đứng trước.
+
+- **Kinh tuyến trục:** dùng số ghi trên giấy tờ. Thông tư 23/2025/TT-BNNMT giữ nguyên kinh tuyến của bản đồ địa chính
+  lập trước khi sáp nhập, nên một tỉnh có thể có tới ba kinh tuyến. Khi đó trang demo hiện đủ các kết quả. Chọn sai
+  thì vị trí lệch hàng chục km. Bản đồ hành chính cấp tỉnh theo bảng khác, ở Thông tư 24/2025/TT-BNNMT.
+- **Độ chính xác:** 7 tham số của Quyết định 05/2007/QĐ-BTNMT đúng tới khoảng 1 m. Phép tính khớp với dịch vụ của Esri
+  dưới 1 mm. `ST_Transform` theo mã EPSG có thể lệch thêm 0,8 m ở Đồng bằng sông Cửu Long và TP. Hồ Chí Minh,
+  `from_vn2000` thì không.
+- **Hoàng Sa, Trường Sa:** tính được như trên đất liền, nhưng mức 1 m chỉ được EPSG công bố cho đất liền. Hai quần đảo
+  ở xa kinh tuyến trục của Đà Nẵng và Khánh Hòa, nên khoảng cách đo trên toạ độ phẳng dài hơn thực tế 2 m mỗi km ở
+  Trường Sa Lớn, 3 m mỗi km ở Phú Lâm, và nhiều hơn nữa về phía đông. Múi 6°, kinh tuyến 111° lệch chưa tới 0,3 m mỗi km.
+
+## Trợ lý AI (`mcp`)
+
+Máy chủ [MCP](https://modelcontextprotocol.io) để trợ lý AI dùng các tiện ích đang chạy trên máy bạn. Chỉ đọc, chỉ gọi
+ba tiện ích dưới đây, không gọi dịch vụ bản đồ nào trên Internet.
+
+| Công cụ | Việc | Cần bật |
+|---|---|---|
+| `search_place`, `reverse_geocode` | Tìm địa danh, từ toạ độ ra địa chỉ | `search` |
+| `locate`, `nearby` | Xã, tỉnh của toạ độ; điểm OSM quanh đó | `gis` |
+| `route`, `isochrone` | Chỉ đường, vùng đi tới được trong số phút cho trước | `routing` |
+
+Tiện ích chưa bật thì công cụ trả lời cần chạy lệnh nào. Hình vẽ trong câu trả lời đã rút gọn, chỉ để hình dung; cần
+hình đầy đủ thì gọi thẳng API ở trên. Câu hỏi và kết quả vẫn được gửi tới nhà cung cấp của trợ lý bạn dùng.
+
+**Claude Code**
+
+```
+claude mcp add --transport http vn-basemap --scope user http://localhost:8088/mcp
+```
+
+**VS Code** (Copilot): `~/.copilot/mcp-config.json`
+
+```json
+{"mcpServers": {"vn-basemap": {"type": "http", "url": "http://localhost:8088/mcp", "tools": ["*"]}}}
+```
+
+**Cursor**: `~/.cursor/mcp.json`, hoặc `.cursor/mcp.json` trong dự án
+
+```json
+{"mcpServers": {"vn-basemap": {"url": "http://localhost:8088/mcp"}}}
+```
+
+**Claude Desktop**: Settings > Developer > Edit Config, sửa đường dẫn, rồi thoát hẳn và mở lại. Mục Connectors không dùng
+được vì kết nối từ máy chủ của Anthropic, không tới được `localhost`. Chạy `docker compose -f addons/mcp/compose.yml build`
+trước. Không tìm thấy `docker` thì ghi đường dẫn đầy đủ, xem bằng `which docker`.
+
+```json
+{"mcpServers": {"vn-basemap": {"command": "docker", "args": [
+  "compose", "-f", "/duong/dan/vn-basemap/addons/mcp/compose.yml", "run", "--rm", "-T", "mcp", "--stdio"]}}}
+```
+
+Tiện ích chạy ở cổng khác: đặt `SEARCH_URL`, `ROUTING_URL`, `GIS_URL` trong `addons/mcp/.env`, ví dụ
+`GIS_URL=http://host.docker.internal:9083`. Không có đăng nhập, đừng mở cổng này cho máy khác.
+
+## Cập nhật dữ liệu
+
+Xoá `region/region.osm.pbf`, `git pull`, chạy lại `prepare`. `gis` tự nạp lại khi `up -d`. `search` và `routing`
+cần `down -v` rồi `up -d`.
+
+## Kiểm tra
+
+```
+python3 addons/tests/check_services.py search      # hoặc routing, gis, terrain, wms, address
+docker compose -f addons/data/compose.yml run --rm prepare python3 -B -m unittest discover -s addons/tests   # các script, trên dữ liệu mẫu
+python3 addons/tests/check_mcp.py search,gis,routing    # các tiện ích đang chạy
+node addons/tests/check_demo.mjs http://localhost:8090 images routing,terrain     # các tiện ích đang bật
+python3 addons/tests/check_qgis_project.py         # dự án QGIS, không cần QGIS
+python3 -m unittest addons/tests/test_address.py   # không cần Docker
+```

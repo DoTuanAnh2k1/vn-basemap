@@ -1,0 +1,110 @@
+# https://mapproxy.github.io/mapproxy/latest/configuration.html
+#
+# Do not add the `demo` service: its page draws a world map from openstreetmap.org underneath, with
+# foreign names in Hoang Sa and Truong Sa.
+
+services:
+  wms:
+    versions: ['1.1.1', '1.3.0']
+    # VN-2000: both UTM zones, then the 3-degree zones. All are easting, northing in EPSG and PROJ.
+    srs: &srs [
+      'EPSG:3857', 'EPSG:4326', 'EPSG:3405', 'EPSG:3406',
+      'EPSG:5896', 'EPSG:5897', 'EPSG:5898', 'EPSG:5899', 'EPSG:9205', 'EPSG:9206',
+      'EPSG:9207', 'EPSG:9208', 'EPSG:9209', 'EPSG:9210', 'EPSG:9211', 'EPSG:9212',
+      'EPSG:9213', 'EPSG:9214', 'EPSG:9215', 'EPSG:9216', 'EPSG:9217', 'EPSG:9218']
+    bbox_srs: *srs
+    image_formats: ['image/png', 'image/jpeg']
+    on_source_errors: raise
+    md: &about
+      title: Bản đồ nền Việt Nam
+      abstract: Bản đồ nền Việt Nam dựng từ OpenStreetMap, có quần đảo Hoàng Sa và quần đảo Trường Sa. https://github.com/DoTuanAnh2k1/vn-basemap
+      access_constraints: © OpenMapTiles, OpenStreetMap, chronical. Dữ liệu OpenStreetMap theo giấy phép ODbL 1.0.
+      fees: none
+  wmts:
+    md: *about
+
+layers:
+  - name: vn
+    title: Bản đồ nền Việt Nam, nền sáng
+    sources: [vn]
+    tile_sources: [vn_tiles]
+    md: &credit
+      attribution:
+        title: © OpenMapTiles, OpenStreetMap, chronical
+        url: https://github.com/DoTuanAnh2k1/vn-basemap
+  - name: vn-dark
+    title: Bản đồ nền Việt Nam, nền tối
+    sources: [vn_dark]
+    tile_sources: [vn_dark_tiles]
+    md: *credit
+
+# WMS draws from a cache of double-density tiles. A client asks for any scale, but the map has only one
+# rendering per zoom level, so labels grow and shrink in between. MapProxy resamples without averaging:
+# ordinary tiles would be shrunk up to 1.7 times, with labels down to 57% and broken lines. Here labels
+# stay between 70% and 140%, and tiles are always shrunk, never enlarged, up to the last level.
+#
+# WMTS has fixed levels: exactly half of those tiles, so labels keep the size the style gives them.
+caches:
+  vn:
+    grids: [double]
+    sources: [map]
+    # Outside the coverage.
+    image: &image {transparent: true}
+  vn_dark:
+    grids: [double]
+    sources: [map_dark]
+    image: *image
+  vn_tiles:
+    grids: [webmercator, geodetic]
+    sources: [vn]
+    image: *image
+  vn_dark_tiles:
+    grids: [webmercator, geodetic]
+    sources: [vn_dark]
+    image: *image
+
+sources:
+  map:
+    type: tile
+    grid: map
+    url: ${MAP_URL}/styles/vn/256/%(z)s/%(x)s/%(y)s@2x.png
+    coverage: &coverage
+      bbox: [100, 4, 118.8, 24.5]
+      srs: 'EPSG:4326'
+  map_dark:
+    type: tile
+    grid: map
+    url: ${MAP_URL}/styles/vn-dark/256/%(z)s/%(x)s/%(y)s@2x.png
+    coverage: *coverage
+
+# Down to zoom 19 of the map.
+grids:
+  # The tiles of the map. The same as `double` but for stretch_factor: with that, MapProxy would look for
+  # each tile one level too deep and refuse with "BBOX does not align to tile".
+  map:
+    base: GLOBAL_WEBMERCATOR
+    tile_size: [512, 512]
+  double:
+    base: GLOBAL_WEBMERCATOR
+    tile_size: [512, 512]
+    # Below 1: take the level with at least 1 / 0.7 times the pixels asked for.
+    stretch_factor: 0.7
+  webmercator:
+    base: GLOBAL_WEBMERCATOR
+  geodetic:
+    base: GLOBAL_GEODETIC
+    origin: nw
+    # Two tiles at level 0, like other WGS 84 services.
+    min_res: 0.703125
+    num_levels: 19
+
+globals:
+  cache:
+    base_dir: /cache
+    concurrent_tile_creators: 4
+    meta_buffer: 0
+    # A picture of the largest size allowed, 4000 x 4000, takes up to 24 x 24 tiles, more in VN-2000.
+    max_tile_limit: 800
+  image:
+    # All colours: 256 are too few for smooth labels.
+    paletted: false

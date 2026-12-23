@@ -128,6 +128,7 @@ docker run -d --name vn-basemap --restart unless-stopped -p 8080:8080 -v "${PWD}
 | Tile ảnh (Leaflet, OpenLayers, QGIS...) | `http://localhost:8080/styles/vn/{z}/{x}/{y}.png` |
 | Style vector (MapLibre GL) | `http://localhost:8080/styles/vn/style.json` |
 | Nền tối | thay `vn` bằng `vn-dark` trong hai địa chỉ trên |
+| WMTS (QGIS, ArcGIS...) | `http://localhost:8080/styles/vn/wmts.xml`, nền tối `http://localhost:8080/styles/vn-dark/wmts.xml` |
 | Tìm địa điểm, tra xã và tỉnh | `http://localhost:8080/files/vn-places.js` |
 
 Leaflet:
@@ -170,6 +171,25 @@ await places.locate(106.698, 10.7725)
 
 Tên và vị trí lấy từ OpenStreetMap nên có nơi còn thiếu, và chưa tìm được theo số nhà. Ranh giới xã chỉ để
 tham khảo, không thay cho hồ sơ địa giới.
+
+## Tiện ích GIS tuỳ chọn
+
+Bản phát hành chỉ gồm bản đồ tĩnh ở trên. Cần thêm thì tự bật từng phần trong [`addons/`](addons/README.md),
+chạy trên máy của bạn và không ảnh hưởng tới bản đồ:
+
+| Tiện ích | Làm được gì |
+|---|---|
+| `data` | Ranh giới 34 tỉnh/thành, cấp xã, đảo dạng GeoPackage và GeoJSON, kèm dự án QGIS |
+| `search` | API tìm kiếm chuẩn Nominatim, có cả số nhà, và từ toạ độ ra địa chỉ đầy đủ |
+| `routing` | Tìm đường ô tô, xe máy, xe đạp, đi bộ, vùng đi tới được trong X phút |
+| `gis` | PostGIS, API GeoJSON có lọc, vector tile, nạp lớp dữ liệu riêng |
+| `terrain` | Độ cao, đổ bóng, địa hình 3D, đường đồng mức |
+| `address` | Đổi địa chỉ trước 1/7/2025 sang 34 tỉnh, thành mới, cả file CSV |
+| `wms` | WMS và WMTS cho phần mềm GIS, CAD, có hệ toạ độ VN-2000 |
+| `demo` | Trang web dùng thử các phần trên, kèm đo đạc, vẽ, nhập và xuất GeoJSON, đổi toạ độ VN-2000 |
+| `mcp` | Cho trợ lý AI tìm địa điểm, tra xã, tìm đường bằng các tiện ích đang chạy |
+
+Mọi tiện ích đều trả về Hoàng Sa thuộc thành phố Đà Nẵng, Trường Sa thuộc tỉnh Khánh Hòa, Việt Nam.
 
 ## Tự dựng bản đồ
 
@@ -214,6 +234,7 @@ web/                   trang bản đồ, tìm địa điểm
 scripts/               dựng, tải planet và font/sprite, đóng gói, chụp thử offline
 tests/                 kiểm bản đồ sau khi dựng
 docker/                image công cụ (osmium, pyosmium, test)
+addons/                tiện ích GIS tuỳ chọn, không nằm trong bản phát hành
 ```
 
 ## Đóng góp

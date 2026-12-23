@@ -1,0 +1,8 @@
+pmtiles:
+  sources:
+    elevation: /tiles/elevation.pmtiles
+    contours:
+      path: /tiles/elevation.pmtiles
+      convert_to_contour:
+        # Metres between two lines, from each zoom on.
+        zoom_intervals: {0: 0, 8: 200, 10: 100, 11: 50}

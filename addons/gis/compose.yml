@@ -1,0 +1,77 @@
+# Spatial database with a feature API and vector tiles (PostGIS, pg_featureserv, Martin).
+#
+#   docker compose -f addons/data/compose.yml run --rm prepare      once
+#   docker compose -f addons/gis/compose.yml up -d
+#
+#   http://localhost:8083    features as GeoJSON, with filters (OGC API Features)
+#   http://localhost:8084    vector tiles of every table
+#   localhost:5433           PostGIS, user and database `gis`, this computer only
+#
+# Add your own layer: put the file in addons/gis/import/, then
+#   docker compose -f addons/gis/compose.yml run --rm load my-file.geojson my_layer
+#   docker compose -f addons/gis/compose.yml restart features tiles
+name: vn-basemap-gis
+
+services:
+  db:
+    build: .
+    image: vn-basemap-addon-postgis
+    environment:
+      POSTGRES_USER: gis
+      POSTGRES_DB: gis
+      POSTGRES_PASSWORD: ${GIS_PASSWORD:-gis}
+      # Used by the two public services, which can only read.
+      GIS_READER_PASSWORD: ${GIS_READER_PASSWORD:-reader}
+    shm_size: 256m
+    ports:
+      - "127.0.0.1:${GIS_DB_PORT:-5433}:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./sql/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      # Over TCP: the temporary server that runs init.sh only listens on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "gis"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    restart: unless-stopped
+
+  load:
+    build: ../data
+    image: vn-basemap-addon-tools
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      PGHOST: db
+      PGUSER: gis
+      PGDATABASE: gis
+      PGPASSWORD: ${GIS_PASSWORD:-gis}
+    volumes:
+      - ../data/out:/data:ro
+      - ./import:/import:ro
+      - ./load.sh:/load.sh:ro
+      - ./sql:/sql:ro
+    entrypoint: ["bash", "/load.sh"]
+
+  features:
+    image: pramsey/pg_featureserv:20250917
+    depends_on:
+      load: {condition: service_completed_successfully}
+    environment:
+      DATABASE_URL: postgresql://reader:${GIS_READER_PASSWORD:-reader}@db/gis
+    ports:
+      - "${GIS_FEATURES_PORT:-8083}:9000"
+    restart: unless-stopped
+
+  tiles:
+    image: ghcr.io/maplibre/martin:2.1.0
+    depends_on:
+      load: {condition: service_completed_successfully}
+    # Martin 2 no longer reads DATABASE_URL.
+    command: ["postgresql://reader:${GIS_READER_PASSWORD:-reader}@db/gis"]
+    ports:
+      - "${GIS_TILES_PORT:-8084}:3000"
+    restart: unless-stopped
+
+volumes:
+  db:
