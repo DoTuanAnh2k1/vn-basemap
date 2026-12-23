@@ -449,6 +449,7 @@ class Http(unittest.TestCase):
         body = ("Địa chỉ\n" + '"Phường Bến Nghé, Quận 1, TP.HCM"\n' * n).encode()
         r, data = self.post(body, "/batch?column=" + urllib.parse.quote("Địa chỉ"))
         self.assertEqual((r.status, r.getheader("Content-Type")), (200, "text/csv; charset=utf-8"))
+        self.assertEqual(r.getheader("Access-Control-Allow-Origin"), "*")  # the demo page is on another port
         rows = read_csv(data)
         self.assertEqual((len(rows), rows[-1][1]), (n + 1, "exact"))
 
@@ -456,6 +457,11 @@ class Http(unittest.TestCase):
         r, data = self.post(b"a,b\n1,2\n")
         self.assertEqual(r.status, 400)
         self.assertIn("column", json.loads(data)["error"])
+        self.assertEqual(json.loads(data)["columns"], ["a", "b"])
+        r, data = self.post('"Số, đường", Tỉnh \n1,2\n'.encode(), "/batch?column=x")
+        self.assertEqual(json.loads(data)["columns"], ["Số, đường", "Tỉnh"])
+        r, data = self.post(b"")
+        self.assertEqual(json.loads(data), {"error": "File trống."})
         c = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=60)
         self.addCleanup(c.close)
         c.putrequest("POST", "/batch")

@@ -75,10 +75,11 @@ def handler(converter, locator):
                 try:
                     first = next(pieces)
                 except BadInput as e:
-                    return self.reply(400, {"error": str(e)})
+                    return self.reply(400, {"error": str(e), **({"columns": e.columns} if e.columns else {})})
                 self.send_response(200)
                 self.send_header("Content-Type", "text/csv; charset=utf-8")
                 self.send_header("Content-Disposition", 'attachment; filename="converted.csv"')
+                self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Transfer-Encoding", "chunked")
                 self.end_headers()
                 try:

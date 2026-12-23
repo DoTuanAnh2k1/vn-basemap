@@ -18,7 +18,9 @@ COLUMNS = ["trang_thai", "dia_chi_moi", "xa_moi", "ma_xa", "tinh_moi", "ma_tinh"
 
 
 class BadInput(ValueError):
-    pass
+    def __init__(self, text, columns=()):
+        super().__init__(text)
+        self.columns = columns  # of the file, when one has to be chosen
 
 
 def text_of(raw):
@@ -31,14 +33,14 @@ def choose(header, columns):
     if columns:
         missing = [c for c in columns if c.strip() not in names]
         if missing:
-            raise BadInput(f"Không có cột {', '.join(missing)}. Các cột trong file: {', '.join(names)}.")
+            raise BadInput(f"Không có cột {', '.join(missing)}. Các cột trong file: {', '.join(names)}.", names)
         return [names.index(c.strip()) for c in columns]
     found = [i for i, n in enumerate(names) if fold(n) in ADDRESS]
     if len(found) == 1:
         return found
     if len(names) == 1:
         return [0]
-    raise BadInput(f"Không rõ cột địa chỉ, hãy chọn bằng column. Các cột trong file: {', '.join(names)}.")
+    raise BadInput(f"Không rõ cột địa chỉ, hãy chọn bằng column. Các cột trong file: {', '.join(names)}.", names)
 
 
 def convert_csv(raw, converter, columns, settle=None):
