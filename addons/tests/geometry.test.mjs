@@ -41,6 +41,17 @@ test('imported GeoJSON', () => {
   assert.throws(() => toFeatures({ hello: 1 }))
   assert.throws(() => toFeatures(null))
 })
+test('imported GeoJSON that cannot be drawn', () => {
+  const feature = (type, coordinates) => ({ type: 'Feature', geometry: { type, coordinates } })
+  assert.deepEqual(toFeatures(feature('Point', [])), []) // RFC 7946: the same as no geometry
+  assert.throws(() => toFeatures(feature('Point', [549000, 1780000]))) // metres, VN-2000 for example
+  assert.throws(() => toFeatures(feature('Point', ['108', '16'])))
+  assert.throws(() => toFeatures(feature('LineString', [108, 16])))
+  assert.throws(() => toFeatures(feature('Polygon', [[]])))
+  assert.throws(() => toFeatures(feature('Circle', [108, 16])))
+  assert.throws(() => toFeatures({ type: 'GeometryCollection' }))
+  assert.equal(toFeatures({ type: 'GeometryCollection', geometries: [feature('Point', [108, 16]).geometry] }).length, 1)
+})
 test('bounds of any geometry', () => {
   const f = geometry => ({ type: 'Feature', properties: {}, geometry })
   assert.deepEqual(bounds([

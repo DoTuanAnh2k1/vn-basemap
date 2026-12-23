@@ -204,10 +204,18 @@ async function showReach () {
 
 const drawingModes = { Point: 1, LineString: 2, Polygon: 3 } // points needed
 
-function sizeOf (geometry) {
-  if (geometry.type === 'LineString') return formatLength(length(geometry.coordinates))
-  if (geometry.type === 'Polygon') return formatArea(area(geometry.coordinates[0]))
-  return geometry.type === 'Point' ? coordinateText(geometry.coordinates) : geometry.type
+function sizeOf ({ type, coordinates }) {
+  const sum = (parts, size) => parts.reduce((total, part) => total + size(part), 0)
+  const withoutHoles = ([outer, ...holes]) => area(outer) - sum(holes, area)
+  switch (type) {
+    case 'Point': return coordinateText(coordinates)
+    case 'LineString': return formatLength(length(coordinates))
+    case 'MultiLineString': return formatLength(sum(coordinates, length))
+    case 'Polygon': return formatArea(withoutHoles(coordinates))
+    case 'MultiPolygon': return formatArea(sum(coordinates, withoutHoles))
+    case 'MultiPoint': return `${coordinates.length} điểm`
+    default: return 'Nhiều hình'
+  }
 }
 
 function sketchGeometry () {
@@ -236,6 +244,8 @@ function showDrawings () {
     item.append(text, remove)
     return item
   }))
+  const more = drawings.length - 50
+  if (more > 0) $('drawings').append(Object.assign(document.createElement('li'), { textContent: `và ${more.toLocaleString('vi-VN')} hình nữa` }))
 }
 
 function finishDrawing () {
@@ -255,12 +265,12 @@ async function importFile () {
     const features = toFeatures(JSON.parse(await file.text()))
     const box = bounds(features)
     if (!box) throw new Error('empty')
-    drawings.push(...features)
+    drawings = drawings.concat(features)
     showDrawings()
     map.fitBounds(box, { padding: 60, maxZoom: 16 })
     say(`Đã nhập ${features.length} hình từ ${file.name}`)
   } catch {
-    say(`${file.name} không phải GeoJSON hợp lệ, hoặc không có hình nào.`)
+    say(`${file.name} không phải GeoJSON hợp lệ (kinh vĩ độ WGS 84), hoặc không có hình nào.`)
   }
 }
 

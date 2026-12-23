@@ -67,15 +67,22 @@ export function parseCoordinates (text) {
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lon, lat] : null
 }
 
-const GEOMETRIES = ['Point', 'MultiPoint', 'LineString', 'MultiLineString', 'Polygon', 'MultiPolygon', 'GeometryCollection']
+// How deep the positions are in `coordinates`.
+const DEPTH = { Point: 0, MultiPoint: 1, LineString: 1, MultiLineString: 2, Polygon: 2, MultiPolygon: 3 }
+const isPosition = c => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90
+const holdsPositions = (c, depth) => depth ? Array.isArray(c) && c.length > 0 && c.every(x => holdsPositions(x, depth - 1)) : isPosition(c)
+const isGeometry = g => g?.type === 'GeometryCollection'
+  ? Array.isArray(g.geometries) && g.geometries.length > 0 && g.geometries.every(isGeometry)
+  : Object.hasOwn(DEPTH, g?.type) && holdsPositions(g.coordinates, DEPTH[g.type])
 
-/** Any GeoJSON object to a list of features with a geometry. */
+/** Any GeoJSON object to a list of features with a geometry. Throws when one could not be drawn. */
 export function toFeatures (json) {
   if (json?.type === 'FeatureCollection' && Array.isArray(json.features)) return json.features.flatMap(toFeatures)
   if (json?.type === 'Feature') {
-    return json.geometry ? [{ type: 'Feature', properties: json.properties ?? {}, geometry: json.geometry }] : []
+    if (!json.geometry || json.geometry.coordinates?.length === 0) return []
+    return toFeatures(json.geometry).map(f => ({ ...f, properties: json.properties ?? {} }))
   }
-  if (GEOMETRIES.includes(json?.type)) return [{ type: 'Feature', properties: {}, geometry: json }]
+  if (isGeometry(json)) return [{ type: 'Feature', properties: {}, geometry: json }]
   throw new Error('Not GeoJSON')
 }
 
