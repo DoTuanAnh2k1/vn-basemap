@@ -61,3 +61,45 @@ jobs:
           name: demo-page-images
           path: images/*.png
           retention-days: 14
+
+  # examples/, with the same stand-ins. The libraries come from the CDN and npm.
+  examples:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the React example
+        working-directory: examples/react
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run build
+      - name: Open the examples
+        run: |
+          npm --prefix examples/react run dev -- --port 5173 --strictPort &
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:5173
+          node --experimental-websocket tests/check_examples.mjs images http://localhost:5173
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: example-images
+          path: images/*.png
+          retention-days: 14
+
+  # Compiles the Flutter example for the web, the quickest target. It does not start it.
+  flutter-example:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download Flutter
+        run: |
+          curl -fsSL --retry 5 -o flutter.tar.xz https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.3-stable.tar.xz
+          echo "2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce  flutter.tar.xz" | sha256sum -c
+          tar -xf flutter.tar.xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Analyze and build
+        working-directory: examples/flutter
+        run: |
+          flutter create --empty --project-name vn_basemap_example --platforms=android,ios,web .
+          flutter analyze
+          flutter build web
