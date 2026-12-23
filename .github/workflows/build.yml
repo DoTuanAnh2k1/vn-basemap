@@ -4,10 +4,10 @@ name: Build map
 # The full map can be built by hand from the Actions tab.
 on:
   pull_request:
-    paths: [build/**, docker/**, scripts/**, tests/**, .github/workflows/build.yml]
+    paths: [build/**, docker/**, scripts/**, tests/**, web/**, .github/workflows/build.yml]
   push:
     branches: [main]
-    paths: [build/**, docker/**, scripts/**, tests/**, .github/workflows/build.yml]
+    paths: [build/**, docker/**, scripts/**, tests/**, web/**, .github/workflows/build.yml]
   workflow_dispatch:
     inputs:
       full:

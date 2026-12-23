@@ -1,0 +1,26 @@
+:root { --panel: #fff; --text: #22272e; --muted: #667080; --line: #d9dde3; --active: #eef2f6; color-scheme: light }
+:root[data-theme=dark] { --panel: #23282f; --text: #e6e9ee; --muted: #9aa3af; --line: #3a414a; --active: #303741; color-scheme: dark }
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text) }
+#map { position: absolute; inset: 0 }
+#search { position: absolute; z-index: 2; top: 10px; left: 10px; width: min(340px, calc(100vw - 70px));
+  background: var(--panel); border: 1px solid var(--line); border-radius: 4px }
+#search input { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 0; border-radius: 4px; font: inherit;
+  font-size: 16px; background: none; color: inherit }
+#results { margin: 0; padding: 0; list-style: none; max-height: 60vh; overflow: auto }
+#results li { padding: 8px 12px; border-top: 1px solid var(--line); cursor: pointer }
+#results li[aria-selected=true], #results li:hover { background: var(--active) }
+#results small, .maplibregl-popup-content small { display: block; color: var(--muted) }
+#results .empty { cursor: default; color: var(--muted); background: none }
+.maplibregl-popup-content { background: var(--panel); color: var(--text); font: inherit; border-radius: 4px; padding: 10px 26px 10px 12px }
+.maplibregl-popup-close-button { color: inherit; font-size: 18px; padding: 0 7px }
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--panel) }
+.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--panel) }
+.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--panel) }
+.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--panel) }
+[data-theme=dark] .maplibregl-ctrl-group { background: var(--panel) }
+[data-theme=dark] .maplibregl-ctrl-group button + button { border-top-color: var(--line) }
+[data-theme=dark] .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1) }
+[data-theme=dark] .maplibregl-ctrl-attrib { background: var(--panel); color: var(--text) }
+[data-theme=dark] .maplibregl-ctrl-attrib a { color: inherit }
+.theme-button svg { display: block; margin: auto; fill: #333 }
+[data-theme=dark] .theme-button svg { fill: #fff }

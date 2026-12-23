@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bản đồ nền Việt Nam</title>
+  <link rel="stylesheet" href="maplibre-gl.css">
+  <link rel="stylesheet" href="files/map.css">
+  <script src="maplibre-gl.js"></script>
+  <script type="module" src="files/map.js"></script>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="search" role="search">
+    <input type="search" placeholder="Tìm xã, phường, đường, địa điểm" aria-label="Tìm địa điểm" role="combobox"
+      aria-expanded="false" aria-controls="results" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+    <ul id="results" role="listbox" aria-label="Kết quả"></ul>
+  </div>
+</body>
+</html>
