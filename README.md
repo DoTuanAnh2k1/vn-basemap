@@ -235,6 +235,8 @@ scripts/build.sh --from-region    # dựng và kiểm
 Không nhận thay đổi làm sai chủ quyền Việt Nam ở Hoàng Sa và Trường Sa. Hướng dẫn đầy đủ (tiếng Anh):
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+Người đóng góp: [@DoTuanAnh2k1](https://github.com/DoTuanAnh2k1), [@chronnie](https://github.com/chronnie).
+
 ## Giấy phép
 
 Mã nguồn theo [MIT](LICENSE). Style, dữ liệu và font có giấy phép riêng, xem [NOTICE.md](NOTICE.md).
