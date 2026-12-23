@@ -185,7 +185,8 @@ chạy trên máy của bạn và không ảnh hưởng tới bản đồ:
 | `gis` | PostGIS, API GeoJSON có lọc, vector tile, nạp lớp dữ liệu riêng |
 | `terrain` | Độ cao, đổ bóng, địa hình 3D, đường đồng mức |
 | `wms` | WMS và WMTS cho phần mềm GIS, CAD, có hệ toạ độ VN-2000 |
-| `demo` | Trang web dùng thử các phần trên, kèm đo đạc, vẽ, nhập và xuất GeoJSON |
+| `demo` | Trang web dùng thử các phần trên, kèm đo đạc, vẽ, nhập và xuất GeoJSON, đổi toạ độ VN-2000 |
+| `mcp` | Cho trợ lý AI tìm địa điểm, tra xã, tìm đường bằng các tiện ích đang chạy |
 
 Mọi tiện ích đều trả về Hoàng Sa thuộc thành phố Đà Nẵng, Trường Sa thuộc tỉnh Khánh Hòa, Việt Nam.
 
