@@ -72,10 +72,13 @@ jobs:
         if: matrix.name == 'gis'
         run: |
           echo '{"type":"Feature","properties":{"note":"test"},"geometry":{"type":"Point","coordinates":[111.6,16.53]}}' > addons/gis/import/mine.geojson
+          printf 'name,lat,lon\nshop,16.05,108.2\n' > addons/gis/import/shops.csv
           docker compose run --rm load mine.geojson my_layer
+          docker compose run --rm load shops.csv shops
           docker compose restart features tiles
           sleep 5
           curl -fsS http://localhost:8083/collections/public.my_layer/items.json | grep '"test"'
+          curl -fsS http://localhost:8083/collections/public.shops/items.json | grep '108.2'
           curl -fsS -o /dev/null http://localhost:8084/my_layer
       - name: Start again
         run: docker compose up -d ${{ matrix.wait }}

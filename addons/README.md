@@ -108,7 +108,7 @@ http://localhost:8084/provinces
 `locate` cho biết xã, tỉnh của một toạ độ. `nearby` tìm điểm OSM theo bán kính mét. Địa chỉ cuối là TileJSON,
 dán vào MapLibre hoặc QGIS.
 
-Nạp lớp của bạn (GeoJSON, GeoPackage, Shapefile nén `.zip`, KML, CSV có cột toạ độ...): chép file vào
+Nạp lớp của bạn (GeoJSON, GeoPackage, Shapefile nén `.zip`, KML, CSV có cột `lon`, `lat`...): chép file vào
 `addons/gis/import/`, rồi
 
 ```

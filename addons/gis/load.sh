@@ -11,7 +11,13 @@ pg() { ogr2ogr -f PostgreSQL "PG:${SCHEMA:+active_schema=$SCHEMA}" "$@" -overwri
 if [ $# -gt 0 ]; then
   [ $# -eq 2 ] || { echo "Usage: load <file in addons/gis/import> <table>" >&2; exit 1; }
   [[ "$2" =~ ^[a-z][a-z0-9_]*$ ]] || { echo "ERROR: table name: lower-case letters, digits and _ only" >&2; exit 1; }
-  pg "/import/$1" -nln "public.$2" -nlt PROMOTE_TO_MULTI
+  FILE=/import/$1 OPTIONS=()
+  case "${1,,}" in
+    *.zip) FILE=/vsizip/$FILE ;;
+    # GDAL neither guesses the coordinate columns nor knows what system they are in.
+    *.csv) OPTIONS=(-s_srs EPSG:4326 -oo "X_POSSIBLE_NAMES=lon,lng,long,longitude" -oo "Y_POSSIBLE_NAMES=lat,latitude") ;;
+  esac
+  pg "$FILE" -nln "public.$2" -nlt PROMOTE_TO_MULTI "${OPTIONS[@]}"
   echo "Loaded $1 into public.$2. Restart the services to publish it: restart features tiles"
   exit 0
 fi
