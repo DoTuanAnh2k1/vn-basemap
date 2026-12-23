@@ -8,6 +8,7 @@
     python check_services.py wms     [http://localhost:8087/mapproxy]
     python check_services.py address [http://localhost:8086]
     python check_services.py population [http://localhost:8083 http://localhost:8084]    after loading it into gis
+    python check_services.py buildings [http://localhost:8083 http://localhost:8084]     after loading file 3199
 
 Every add-on that knows about places must put Hoang Sa and Truong Sa in Vietnam.
 """
@@ -243,6 +244,18 @@ def check_population(features="http://localhost:8083", tiles="http://localhost:8
     check({"communes_population", "provinces_population"} <= set(catalog), "tiles of the communes and provinces with their population")
 
 
+def check_buildings(features="http://localhost:8083", tiles="http://localhost:8084"):
+    info = get_json(f"{tiles}/buildings") or {}
+    check(info.get("minzoom") == 15 and "Google Open Buildings" in (info.get("attribution") or ""), f"zoom {info.get('minzoom')}, attribution")
+    # Con Dao, the only place in file 3199.
+    for zoom, wanted in ((14, False), (15, True), (17, True)):
+        status, _, body = get(f"{tiles}/buildings/{tile_of(106.607, 8.683, zoom)}")
+        check(status in (200, 204) and (b"confidence" in body) == wanted, f"buildings of Côn Đảo at zoom {zoom}: HTTP {status}, {len(body)} bytes")
+    catalog = (get_json(f"{tiles}/catalog") or {}).get("tiles", {})
+    check("google_buildings" not in catalog, "the table itself has no tiles")
+    check(get(f"{features}/collections/vn.google_buildings/items.json")[0] == 404, "nor is it published as features")
+
+
 def check_terrain(base="http://localhost:8085"):
     info = get_json(f"{base}/elevation") or {}
     check(info.get("maxzoom", 0) >= 8, f"zoom {info.get('minzoom')}-{info.get('maxzoom')}")
@@ -364,7 +377,8 @@ def check_address(base="http://localhost:8086"):
 
 if __name__ == "__main__":
     checks = {"search": check_search, "routing": check_routing, "gis": check_gis, "terrain": check_terrain,
-              "wms": check_wms, "address": check_address, "population": check_population}
+              "wms": check_wms, "address": check_address, "population": check_population,
+              "buildings": check_buildings}
     if len(sys.argv) < 2 or sys.argv[1] not in checks:
         sys.exit(__doc__)
     checks[sys.argv[1]](*sys.argv[2:])

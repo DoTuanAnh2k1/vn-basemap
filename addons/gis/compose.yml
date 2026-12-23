@@ -13,6 +13,7 @@
 #
 # Optional data, not loaded by `up`:
 #   docker compose -f addons/gis/compose.yml run --rm population     people on a 100 m grid, 75 MB
+#   docker compose -f addons/gis/compose.yml run --rm buildings Huế  building footprints, by province
 name: vn-basemap-gis
 
 services:
@@ -68,6 +69,20 @@ services:
       - ./sql:/sql:ro
       - downloads:/downloads
     entrypoint: ["python3", "/gis/population.py"]
+
+  buildings:
+    <<: *tools
+    profiles: [optional]
+    depends_on:
+      load: {condition: service_completed_successfully}
+    volumes:
+      - ../data/out:/data:ro
+      - ./fetch.py:/gis/fetch.py:ro
+      - ./buildings.py:/gis/buildings.py:ro
+      - ./buildings.tsv:/gis/buildings.tsv:ro
+      - ./sql:/sql:ro
+      - downloads:/downloads
+    entrypoint: ["python3", "/gis/buildings.py"]
 
   features:
     image: pramsey/pg_featureserv:20250917

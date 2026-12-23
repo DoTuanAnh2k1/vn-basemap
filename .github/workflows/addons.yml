@@ -111,6 +111,13 @@ jobs:
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8083/collections/public.my_layer/items.json | grep '"test"'
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8083/collections/public.shops/items.json | grep '108.2'
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8084/my_layer
+      - name: Load the buildings of Con Dao
+        if: matrix.name == 'gis'
+        run: |
+          docker compose run --rm buildings 3199
+          docker compose run --rm buildings 3199 | grep "^0 files"
+          docker compose restart tiles
+          python3 addons/tests/check_services.py buildings
       - name: Start again
         run: docker compose up -d ${{ matrix.wait }}
       - name: Logs
