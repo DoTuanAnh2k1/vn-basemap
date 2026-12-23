@@ -21,12 +21,12 @@ RULES = [(re.compile(p), c) for p, c in (
     (r"^reef-fill$", "#1f4853"),
     (r"^reef-outline$", "#37707e"),
     (r"^building", "#282d33"),
-    # Roads: casings close to the land colour, fills lighter the bigger the road
-    (r"^(tunnel|highway|bridge)-.*casing$", "#14171b"),
+    # Roads: casings just above the land colour, fills lighter the bigger the road
+    (r"^(tunnel|highway|bridge)-.*casing$", "#20252b"),
     (r"motorway", "#8a6c42"),
     (r"trunk|primary", "#6b5d43"),
     (r"^(tunnel|highway|bridge)-(secondary|link)", "#514a3c"),
-    (r"^(tunnel|highway|bridge)-(minor|service)", "#363c44"),
+    (r"^(tunnel|highway|bridge)-(minor|service)", "#3f4650"),
     (r"^(tunnel|highway|bridge)-path$", "#454039"),
     (r"^highway-area$", "#2a2f36"),
     (r"railway|^cablecar", "#4d535b"),
