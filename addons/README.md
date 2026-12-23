@@ -126,6 +126,8 @@ docker compose -f addons/gis/compose.yml restart features tiles
 Kết nối QGIS: máy chủ `localhost`, cổng `5433`, cơ sở dữ liệu, tài khoản và mật khẩu đều là `gis`. Trước khi mở
 cho máy khác truy cập, đặt `GIS_PASSWORD` và `GIS_READER_PASSWORD` trong `addons/gis/.env` trước lần chạy đầu,
 chỉ gồm chữ cái và chữ số.
+Mở http://localhost:8083 bằng trình duyệt thì có trang xem thử, dùng nền là bản đồ ở cổng 8080. Bản đồ ở địa chỉ khác thì
+đặt `GIS_MAP_URL` trong `addons/gis/.env`. Trang này tải thư viện từ Internet và không hiện dòng ghi nguồn, chỉ để xem thử.
 API và tile chỉ đọc, nhưng không có đăng nhập: ai truy cập được cổng thì xem được mọi bảng.
 
 ## Địa hình (`terrain`)

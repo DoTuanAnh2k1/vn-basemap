@@ -59,6 +59,9 @@ services:
       load: {condition: service_completed_successfully}
     environment:
       DATABASE_URL: postgresql://reader:${GIS_READER_PASSWORD:-reader}@db/gis
+      # DO NOT REMOVE. The base map of its web pages is otherwise one of another provider, with foreign names in
+      # Hoang Sa and Truong Sa. As the browser sees it: without the map running, the pages have no base map.
+      PGFS_WEBSITE_BASEMAPURL: ${GIS_MAP_URL:-http://localhost:8080}/styles/vn/{z}/{x}/{y}.png
     ports:
       - "${GIS_FEATURES_PORT:-8083}:9000"
     restart: unless-stopped

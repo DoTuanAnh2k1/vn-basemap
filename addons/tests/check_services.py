@@ -167,6 +167,11 @@ def check_gis(features="http://localhost:8083", tiles="http://localhost:8084"):
         found = items("functions/from_vn2000", x=x, y=y, meridian=meridian)
         p = found[0]["properties"] if found else {"lon": 0, "lat": 0}
         check(abs(p["lon"] - lon) < 1e-7 and abs(p["lat"] - lat) < 1e-7, f"VN-2000 of {name}: {p}")
+    for page in ("collections/vn.islands/items.html", "functions/locate/items.html"):
+        status, _, body = get(f"{features}/{page}")
+        base = re.search(rb'BASEMAP_URL\s*=\s*("[^"]*")', body)
+        base = json.loads(base.group(1)) if base else ""
+        check(status == 200 and "/styles/vn/" in base and "localhost" in base, f"base map of {page}: {base or body[:200]}")
     status, _, _ = get(f"{features}/collections/vn.data_version/items.json")
     check(status == 404, "internal table not published")
 
