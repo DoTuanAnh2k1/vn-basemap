@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vn-basemap với OpenLayers</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.11.0/ol.css"
+    integrity="sha384-Jpg1uvTciFJuHq+90Ly0/2SKRT9yS5OhbIN5FuFoFWji9fc44ok8xxO88CJi8Z5W" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js"
+    integrity="sha384-rwbCGPbgxLkcQaFvIra1Vz3KBT1yBeF2/1VgLs/gCCNCJ61GHJGimHpkufVKcqap" crossorigin="anonymous"></script>
+  <style>
+    html, body, #map { height: 100%; margin: 0 }
+    #popup { position: absolute; bottom: 14px; transform: translateX(-50%); padding: 8px 12px; white-space: nowrap;
+      background: #fff; border-radius: 4px; box-shadow: 0 1px 4px #0006; font: 14px/1.4 system-ui, sans-serif }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="popup"><b>Đà Nẵng</b><br>Nội dung của bạn</div>
+  <script>
+    /* global ol */
+    const SERVER = 'http://localhost:8080'
+    const sharp = window.devicePixelRatio > 1 // high-density screen
+
+    // Dark colours: vn-dark instead of vn.
+    const basemap = new ol.layer.Tile({
+      source: new ol.source.XYZ({
+        url: `${SERVER}/styles/vn/{z}/{x}/{y}${sharp ? '@2x' : ''}.png`,
+        tilePixelRatio: sharp ? 2 : 1,
+        maxZoom: 20,
+        attributions: '© <a href="https://openmaptiles.org/">OpenMapTiles</a>, ' +
+          '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, ' +
+          '<a href="https://github.com/DoTuanAnh2k1/vn-basemap">chronical</a>'
+      })
+    })
+
+    const marker = new ol.Feature(new ol.geom.Point(ol.proj.fromLonLat([108.2208, 16.0678])))
+    const markers = new ol.layer.Vector({
+      source: new ol.source.Vector({ features: [marker] }),
+      style: { 'circle-radius': 8, 'circle-fill-color': '#d9480f', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 }
+    })
+
+    // OpenLayers starts with the credits folded. They may only fold after five seconds.
+    const credits = new ol.control.Attribution({ collapsible: true, collapsed: false, tipLabel: 'Nguồn dữ liệu' })
+    setTimeout(() => credits.setCollapsed(true), 5000)
+
+    const map = new ol.Map({
+      target: 'map',
+      layers: [basemap, markers],
+      controls: ol.control.defaults.defaults({ attribution: false }).extend([credits]),
+      view: new ol.View({
+        center: ol.proj.fromLonLat([108, 16]),
+        zoom: 6,
+        minZoom: 5,
+        maxZoom: 20,
+        // Outside this box the map is empty.
+        extent: ol.proj.transformExtent([100, 4, 118.8, 24.5], 'EPSG:4326', 'EPSG:3857')
+      })
+    })
+
+    const popup = new ol.Overlay({ element: document.getElementById('popup'), position: marker.getGeometry().getCoordinates() })
+    map.addOverlay(popup)
+    map.on('click', event => {
+      const [feature] = map.getFeaturesAtPixel(event.pixel)
+      popup.setPosition(feature?.getGeometry().getCoordinates()) // undefined hides it
+    })
+  </script>
+</body>
+</html>
