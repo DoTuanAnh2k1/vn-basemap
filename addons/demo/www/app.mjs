@@ -434,6 +434,7 @@ async function start () {
     if (event.key === 'Enter') finishDrawing()
     if (event.key === 'Escape') setMode(mode)
   })
+  window.map = map // for the console and the tests
   document.body.dataset.ready = 'true'
 }
 

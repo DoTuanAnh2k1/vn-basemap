@@ -14,6 +14,11 @@ let chrome
 try {
   chrome = await startChrome(images)
   const { choose, click, convert, errors, open, pick, press, run, shot, status, until } = chrome
+  /** Pictures only once everything is drawn: the machines of GitHub are slow at it. */
+  const drawn = async name => {
+    await sleep(500)
+    check(await until('map.loaded() && !map.isMoving()', 90), `${name} drawn`)
+  }
   // Around Da Nang, where roads exist on both sides of the clicks below.
   await open(`${url}/#11/16.03/108.18`)
   check(await until('document.body?.dataset.ready === "true"'), 'page is ready')
@@ -58,14 +63,14 @@ try {
     await click(600, 400)
     await click(800, 600)
     check(await until('document.querySelectorAll("#steps li").length > 0', 20), `route: ${await status()}`)
-    await sleep(3000)
+    await drawn('route')
     await shot('route')
     await run(`location.hash = '#11/16.03/108.18'`)
     await sleep(1000)
     await pick('reach')
     await click(700, 400)
     check(await until('document.getElementById("status").textContent.startsWith("Vùng")', 20), `reach: ${await status()}`)
-    await sleep(3000)
+    await drawn('reach')
     await shot('reach')
     await pick('info')
   }
@@ -77,7 +82,7 @@ try {
     // Not a street: many cities have one called Hoàng Sa.
     check(/^(Quần đảo|Đặc khu|Đảo) Hoàng Sa.*Việt Nam$/.test(first), `first result: ${first}`)
     await run('document.querySelector("#results button").click()')
-    await sleep(4000)
+    await drawn('search result')
     await shot('search')
   }
   if (expected.includes('address')) {
@@ -127,7 +132,7 @@ try {
     if (!expected.includes(service)) continue
     await run(`location.hash = '#9/16.03/107.9'`)
     for (const layer of layers) await run(`document.querySelector('[data-layer=${layer}]').click()`)
-    await sleep(6000)
+    await drawn(`layers of ${service}`)
     await shot(service)
   }
   check(!errors.length, `no script error ${errors.join('\n')}`)

@@ -189,7 +189,7 @@ def check_terrain(base="http://localhost:8085"):
     info = get_json(f"{base}/elevation") or {}
     check(info.get("maxzoom", 0) >= 8, f"zoom {info.get('minzoom')}-{info.get('maxzoom')}")
     check("Terrain Tiles" in info.get("attribution", ""), "attribution of the elevation data")
-    points = [("Fansipan", 103.775, 22.303)] + [(n.replace("\n", " "), x, y) for n, _, x, y in labels("archipelago")]
+    points = [("Fansipan", 103.775, 22.303), ("Khâm Đức", 107.8, 15.45)] + [(n.replace("\n", " "), x, y) for n, _, x, y in labels("archipelago")]
     for name, lon, lat in points:
         status, kind, body = get(f"{base}/elevation/{tile_of(lon, lat, 8)}")
         check(status == 200 and kind == "image/png", f"elevation at {name}: HTTP {status}, {kind}, {len(body)} bytes")
