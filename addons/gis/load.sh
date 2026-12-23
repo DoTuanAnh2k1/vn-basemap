@@ -38,5 +38,10 @@ done
 echo "Loading OpenStreetMap"
 SCHEMA=osm pg /data/vietnam.osm.pbf points lines multipolygons -lco COLUMN_TYPES=other_tags=hstore \
   --config OSM_MAX_TMPFILE_SIZE 1000
-sql -f /sql/functions.sql -c "ANALYZE" -c "INSERT INTO vn.data_version VALUES ('$VERSION')"
+sql -f /sql/functions.sql -c "ANALYZE"
+if [ "$(sql -c "SELECT to_regclass('vn.population_blocks') IS NOT NULL")" = t ]; then
+  echo "Adding up the population of the new boundaries"
+  sql -1 -f /sql/population.sql
+fi
+sql -c "INSERT INTO vn.data_version VALUES ('$VERSION')"
 echo "Data loaded"

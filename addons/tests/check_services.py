@@ -7,6 +7,7 @@
     python check_services.py terrain [http://localhost:8085]
     python check_services.py wms     [http://localhost:8087/mapproxy]
     python check_services.py address [http://localhost:8086]
+    python check_services.py population [http://localhost:8083 http://localhost:8084]    after loading it into gis
 
 Every add-on that knows about places must put Hoang Sa and Truong Sa in Vietnam.
 """
@@ -185,6 +186,63 @@ def check_gis(features="http://localhost:8083", tiles="http://localhost:8084"):
             check(status == 200 and zone.encode() in body, f"{zone} in the tile of {table}: HTTP {status}, {len(body)} bytes")
 
 
+# Average population in 2025, thousands: abridged Statistical Yearbook 2025 of the National Statistics Office,
+# https://www.nso.gov.vn/default/2026/09/nien-giam-thong-ke-tom-tat-2025/, former provinces added up.
+OFFICIAL = {"Hà Nội": 8857.5, "Hồ Chí Minh": 13803.7, "Bắc Ninh": 3572.3, "Đà Nẵng": 2856.4, "Khánh Hòa": 1898.5,
+            "Đồng Tháp": 3403.8, "Lai Châu": 501.2}
+OFFICIAL_TOTAL = 102345.3
+
+
+def check_population(features="http://localhost:8083", tiles="http://localhost:8084"):
+    def items(path, **params):
+        return [f["properties"] for f in (get_json(f"{features}/{path}/items.json", **params) or {}).get("features") or []]
+
+    def ask(**params):
+        return (items("functions/population", **params) or [{}])[0]
+
+    def box(west, south, east, north):
+        ring = [[west, south], [east, south], [east, north], [west, north], [west, south]]
+        return ask(area=json.dumps({"type": "Polygon", "coordinates": [ring]})).get("people") or 0
+
+    for name, group, lon, lat in labels("island") + [("open sea", *p) for p in open_sea()]:
+        p = ask(lon=lon, lat=lat, radius=2000)
+        check("people" in p and p["people"] is None and p["no_data"] == 1 and f"{PROVINCES[group]}, Việt Nam" in p["note"]
+              and "không có nghĩa là không có người ở" in p["note"], f"no data at {name} {lat}, {lon}: {p}")
+    for name, lon, lat in OUTSIDE + [("sea between Khánh Hòa and Trường Sa", 110.3, 12)]:
+        p = ask(lon=lon, lat=lat, radius=2000)
+        check("people" in p and p["people"] is None and p["note"], f"no data at {name}: {p}")
+    # The raster has one inhabited cell there, and the sea around it.
+    for radius in (500, 20000):
+        p = ask(lon=103.48, lat=9.3, radius=radius)
+        check("people" in p and p["people"] is None and "Đặc khu Thổ Châu" in p["note"], f"no data {radius} m around Thổ Châu: {p}")
+    for name, lon, lat, least, most in (("Hoàn Kiếm lake", 105.8525, 21.0288, 300_000, 1_500_000),
+                                        ("Phú Quý island", 108.93, 10.53, 15_000, 40_000),
+                                        ("the Yok Đôn forest", 107.65, 12.88, 0, 2_000)):
+        p = ask(lon=lon, lat=lat, radius=3000)
+        check(least <= (p.get("people") or 0) <= most and p["no_data"] == 0 and p["note"] is None and p["year"], f"3 km around {name}: {p}")
+    # Cut through the cells, not along them.
+    whole, west, east = box(105.8, 21, 105.9, 21.05), box(105.8, 21, 105.84371, 21.05), box(105.84371, 21, 105.9, 21.05)
+    check(whole > 100_000 and abs(whole - west - east) <= 2, f"two halves make the whole: {west} + {east} = {whole}")
+    start = time.monotonic()
+    p = ask(lon=105.8525, lat=21.0288, radius=50000)
+    check(8e6 < (p.get("people") or 0) < 20e6, f"50 km around Hà Nội in {time.monotonic() - start:.1f} s: {p}")
+
+    provinces = {p["full_name"]: p for p in items("collections/vn.provinces_population", limit=100)}
+    total = sum(p["people"] for p in provinces.values()) / 1000
+    check(len(provinces) == 34 and abs(total / OFFICIAL_TOTAL - 1) < 0.03,
+          f"{len(provinces)} provinces, {total:.0f} thousand people, {total / OFFICIAL_TOTAL - 1:+.1%} from the official figure")
+    for name, people in OFFICIAL.items():
+        found = next((p["people"] / 1000 for k, p in provinces.items() if k.endswith(name)), 0)
+        check(abs(found / people - 1) < 0.1, f"{name}: {found:.0f} thousand, {found / people - 1:+.1%} from the official figure")
+    for zone, province in (("Đặc khu Hoàng Sa", "Thành phố Đà Nẵng"), ("Đặc khu Trường Sa", "Tỉnh Khánh Hòa")):
+        found = items("collections/vn.communes_population", full_name=zone)
+        check(len(found) == 1 and found[0]["people"] is None and found[0]["note"] and found[0]["province"] == province, f"{zone}: {found}")
+        check(zone in (provinces.get(province, {}).get("note") or ""), f"{province} says that {zone} is left out")
+    check(get(f"{features}/collections/vn.population_blocks/items.json")[0] == 404, "blocks not published")
+    catalog = (get_json(f"{tiles}/catalog") or {}).get("tiles", {})
+    check({"communes_population", "provinces_population"} <= set(catalog), "tiles of the communes and provinces with their population")
+
+
 def check_terrain(base="http://localhost:8085"):
     info = get_json(f"{base}/elevation") or {}
     check(info.get("maxzoom", 0) >= 8, f"zoom {info.get('minzoom')}-{info.get('maxzoom')}")
@@ -306,7 +364,7 @@ def check_address(base="http://localhost:8086"):
 
 if __name__ == "__main__":
     checks = {"search": check_search, "routing": check_routing, "gis": check_gis, "terrain": check_terrain,
-              "wms": check_wms, "address": check_address}
+              "wms": check_wms, "address": check_address, "population": check_population}
     if len(sys.argv) < 2 or sys.argv[1] not in checks:
         sys.exit(__doc__)
     checks[sys.argv[1]](*sys.argv[2:])

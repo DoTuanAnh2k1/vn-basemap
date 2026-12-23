@@ -10,6 +10,9 @@
 # Add your own layer: put the file in addons/gis/import/, then
 #   docker compose -f addons/gis/compose.yml run --rm load my-file.geojson my_layer
 #   docker compose -f addons/gis/compose.yml restart features tiles
+#
+# Optional data, not loaded by `up`:
+#   docker compose -f addons/gis/compose.yml run --rm population     people on a 100 m grid, 75 MB
 name: vn-basemap-gis
 
 services:
@@ -36,7 +39,7 @@ services:
       retries: 60
     restart: unless-stopped
 
-  load:
+  load: &tools
     build: ../data
     image: vn-basemap-addon-tools
     depends_on:
@@ -52,6 +55,19 @@ services:
       - ./load.sh:/load.sh:ro
       - ./sql:/sql:ro
     entrypoint: ["bash", "/load.sh"]
+
+  population:
+    <<: *tools
+    profiles: [optional]
+    depends_on:
+      load: {condition: service_completed_successfully}
+    volumes:
+      - ./import:/import:ro
+      - ./fetch.py:/gis/fetch.py:ro
+      - ./population.py:/gis/population.py:ro
+      - ./sql:/sql:ro
+      - downloads:/downloads
+    entrypoint: ["python3", "/gis/population.py"]
 
   features:
     image: pramsey/pg_featureserv:20250917
@@ -78,3 +94,4 @@ services:
 
 volumes:
   db:
+  downloads:
