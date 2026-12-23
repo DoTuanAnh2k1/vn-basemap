@@ -146,4 +146,5 @@ cần `down -v` rồi `up -d`.
 
 ```
 python3 addons/tests/check_services.py search      # hoặc routing, gis, terrain
+docker compose -f addons/data/compose.yml run --rm prepare python3 -B -m unittest discover -s addons/tests   # các script, trên dữ liệu mẫu
 ```
