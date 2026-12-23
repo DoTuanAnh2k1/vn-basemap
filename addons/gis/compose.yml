@@ -67,8 +67,8 @@ services:
     image: ghcr.io/maplibre/martin:2.1.0
     depends_on:
       load: {condition: service_completed_successfully}
-    environment:
-      DATABASE_URL: postgresql://reader:${GIS_READER_PASSWORD:-reader}@db/gis
+    # Martin 2 no longer reads DATABASE_URL.
+    command: ["postgresql://reader:${GIS_READER_PASSWORD:-reader}@db/gis"]
     ports:
       - "${GIS_TILES_PORT:-8084}:3000"
     restart: unless-stopped
