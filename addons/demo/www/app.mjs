@@ -40,7 +40,7 @@ async function loadMapLibre () {
   await new Promise((resolve, reject) => { script.onload = resolve; script.onerror = reject })
 }
 
-/** Shows the tools of the add-ons that answer. */
+/** Shows the tools of the add-ons that answer. The gateway leaves those out of config.js that visitors may not use. */
 async function detectServices () {
   const probes = {
     search: '/status?format=json',
@@ -51,6 +51,7 @@ async function detectServices () {
     address: '/health'
   }
   await Promise.all(Object.entries(probes).map(async ([name, path]) => {
+    if (!services[name]) return
     try {
       running[name] = (await fetch(services[name] + path, { signal: AbortSignal.timeout(5000) })).ok
     } catch {
