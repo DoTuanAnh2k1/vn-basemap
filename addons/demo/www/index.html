@@ -52,6 +52,36 @@
       <label data-needs="terrain" hidden><input type="checkbox" data-layer="relief"> Địa hình 3D</label>
     </fieldset>
 
+    <details id="address" data-needs="address" hidden>
+      <summary>Đổi địa chỉ cũ sang mới</summary>
+      <div id="address-box">
+        <form id="address-form">
+          <label for="address-query">Địa chỉ trước 1/7/2025</label>
+          <textarea id="address-query" rows="2" maxlength="1000" placeholder="12 Lê Lợi, P. Bến Nghé, Q1, TP.HCM" autocomplete="off" spellcheck="false"></textarea>
+          <button>Đổi sang địa chỉ mới</button>
+        </form>
+        <p id="address-status" role="status"></p>
+        <div id="address-answer"></div>
+        <section id="address-list" aria-label="Đổi cả danh sách">
+          <span>Cả danh sách: file CSV, trong Excel chọn Lưu thành, CSV UTF-8.</span>
+          <div class="row">
+            <button id="address-choose" type="button">Chọn file CSV</button>
+            <button id="address-stop" type="button" hidden>Dừng</button>
+            <input id="address-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden>
+          </div>
+          <small>File chỉ được gửi tới tiện ích address trên máy chủ của bạn (<span id="address-host"></span>), không đi nơi nào khác.</small>
+          <p id="address-file-status" role="status"></p>
+          <fieldset id="address-columns" hidden></fieldset>
+          <ul id="address-counts"></ul>
+          <div class="row">
+            <a id="address-save" hidden>Tải kết quả</a>
+            <button id="address-again" type="button" hidden>Chọn cột khác</button>
+          </div>
+        </section>
+        <small>Chỉ để tham khảo, không thay giấy xác nhận của cơ quan nhà nước.</small>
+      </div>
+    </details>
+
     <details id="vn2000">
       <summary>Toạ độ VN-2000</summary>
       <form id="vn2000-form">
