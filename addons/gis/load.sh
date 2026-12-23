@@ -24,6 +24,7 @@ fi
 
 [ -f /data/version.txt ] || { echo "ERROR: no data. Run: docker compose -f addons/data/compose.yml run --rm prepare" >&2; exit 1; }
 VERSION=$(cat /data/version.txt)
+sql -f /sql/vn2000.sql   # before the version check: databases of earlier versions need it too
 sql -c "CREATE TABLE IF NOT EXISTS vn.data_version (version text)"
 if [ "$(sql -c "SELECT version FROM vn.data_version")" = "$VERSION" ]; then
   echo "Data already loaded"; exit 0

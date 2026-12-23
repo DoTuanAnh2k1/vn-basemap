@@ -70,6 +70,17 @@ jobs:
         run: |
           sleep 5
           python3 addons/tests/check_services.py ${{ matrix.name }}
+      - name: VN-2000 by EPSG code
+        if: matrix.name == 'gis'
+        run: |
+          docker compose exec -T db psql -U gis -v ON_ERROR_STOP=1 -At <<'SQL' | tee vn2000.txt
+          -- Every zone exists, and one transforms to within the metre the parameters are good for.
+          SELECT count(*) = 21 FROM spatial_ref_sys WHERE auth_name = 'EPSG'
+              AND (srid IN (4756, 3405, 3406) OR srid BETWEEN 5896 AND 5899 OR srid BETWEEN 9205 AND 9218);
+          SELECT ST_Distance(ST_Transform(ST_SetSRID(ST_MakePoint(111.92, 8.645), 4326), 9217),
+              ST_SetSRID(ST_MakePoint(903962.41, 957952.94), 9217)) < 1;
+          SQL
+          [ "$(grep -c "^t$" vn2000.txt)" = 2 ]
       - name: Load a layer of one's own
         if: matrix.name == 'gis'
         run: |

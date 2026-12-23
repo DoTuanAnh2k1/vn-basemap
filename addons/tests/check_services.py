@@ -141,6 +141,13 @@ def check_gis(features="http://localhost:8083", tiles="http://localhost:8084"):
     check("Đặc khu Hoàng Sa" in [f["properties"]["full_name"] for f in found], f"{len(found)} communes of Đà Nẵng, with Hoàng Sa")
     found = items("functions/nearby", lon=105.8525, lat=21.0288, radius=1000, tag="amenity", value="cafe")
     check(found and found[0]["properties"]["kind"] == "cafe", f"{len(found)} cafés near Hoàn Kiếm lake")
+    # Same reference values as vn2000.test.mjs. In Ho Chi Minh City PROJ would choose other parameters by itself.
+    for name, lon, lat, x, y, meridian in (("Trường Sa Lớn", 111.92, 8.645, 957952.93549, 903962.40855, 108.25),
+                                           ("Phú Lâm", 112.339, 16.834, 1867548.55246, 989285.32493, 107.75),
+                                           ("Hồ Chí Minh", 106.7009, 10.7769, 1191942.30496, 603797.26074, 105.75)):
+        found = items("functions/from_vn2000", x=x, y=y, meridian=meridian)
+        p = found[0]["properties"] if found else {"lon": 0, "lat": 0}
+        check(abs(p["lon"] - lon) < 1e-7 and abs(p["lat"] - lat) < 1e-7, f"VN-2000 of {name}: {p}")
     status, _, _ = get(f"{features}/collections/vn.data_version/items.json")
     check(status == 404, "internal table not published")
 
