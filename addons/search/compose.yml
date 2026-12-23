@@ -12,8 +12,9 @@ services:
     image: mediagis/nominatim:5.3.3
     environment:
       PBF_PATH: /data/vietnam.osm.pbf
-      # full: everything. address, street or admin: less data, faster import.
-      IMPORT_STYLE: ${SEARCH_STYLE:-full}
+      # full: everything. address, street or admin: less data, faster import. Read by style.lua.
+      SEARCH_STYLE: ${SEARCH_STYLE:-full}
+      IMPORT_STYLE: /style.lua
       FREEZE: "true"
       NOMINATIM_DEFAULT_LANGUAGE: vi
       # Fits a computer with 8 GB of RAM. The image's own defaults are for 32 GB and more.
@@ -26,13 +27,14 @@ services:
       - "${SEARCH_PORT:-8081}:8080"
     volumes:
       - db:/var/lib/postgresql/16/main
+      - ./style.lua:/style.lua:ro
       - type: bind
         source: ../data/out/vietnam.osm.pbf
         target: /data/vietnam.osm.pbf
         read_only: true
         bind: {create_host_path: false}
       # DO NOT REMOVE. The table shipped with Nominatim assigns Hoang Sa and part of Truong Sa to other
-      # countries. The path depends on the image version: run addons/tests/check_search.py after changing it.
+      # countries. The path depends on the image version: run addons/tests/check_services.py after changing it.
       - type: bind
         source: ../data/out/country_osm_grid.sql.gz
         target: /usr/local/lib/python3.12/dist-packages/nominatim_db/resources/country_osm_grid.sql.gz
