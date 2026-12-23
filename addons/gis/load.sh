@@ -5,7 +5,8 @@
 #   load.sh <file> <table>     : a file of addons/gis/import/ (any format GDAL reads) into public.<table>
 set -euo pipefail
 sql() { psql -v ON_ERROR_STOP=1 -qAt "$@"; }
-pg() { ogr2ogr -f PostgreSQL PG: "$@" -overwrite -lco GEOMETRY_NAME=geom -lco FID=gid -t_srs EPSG:4326 --config PG_USE_COPY YES; }
+# In schema $SCHEMA, or public. Not -lco SCHEMA: -overwrite would still drop the table of that name in public.
+pg() { ogr2ogr -f PostgreSQL "PG:${SCHEMA:+active_schema=$SCHEMA}" "$@" -overwrite -lco GEOMETRY_NAME=geom -lco FID=gid -t_srs EPSG:4326 --config PG_USE_COPY YES; }
 
 if [ $# -gt 0 ]; then
   [ $# -eq 2 ] || { echo "Usage: load <file in addons/gis/import> <table>" >&2; exit 1; }
@@ -28,7 +29,7 @@ for layer in country provinces communes islands; do
   pg /data/vietnam-admin.gpkg "$layer" -nln "vn.$layer"
 done
 echo "Loading OpenStreetMap"
-pg /data/vietnam.osm.pbf points lines multipolygons -lco SCHEMA=osm -lco COLUMN_TYPES=other_tags=hstore \
+SCHEMA=osm pg /data/vietnam.osm.pbf points lines multipolygons -lco COLUMN_TYPES=other_tags=hstore \
   --config OSM_MAX_TMPFILE_SIZE 1000
 sql -f /sql/functions.sql -c "ANALYZE" -c "INSERT INTO vn.data_version VALUES ('$VERSION')"
 echo "Data loaded"
