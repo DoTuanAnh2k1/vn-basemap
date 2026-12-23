@@ -1,0 +1,111 @@
+name: Release map
+
+# Builds and packages both maps from one commit and puts them into a draft release, for the maintainer to
+# review, complete and publish. Publishes nothing by itself.
+#
+#   gh workflow run release.yml --ref <branch> -f version=2026.1223.1500
+#
+# Afterwards: put the version and both checksums into compose.yml and compose.vietnam.yml, then publish.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, for example 2026.1223.1500
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  map:
+    strategy:
+      matrix:
+        include:
+          - {name: full, options: "", out: out, file: vn-basemap.tar}
+          - {name: vietnam, options: --vietnam-only, out: out-vietnam, file: vn-basemap-vietnam.tar}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      VERSION: ${{ inputs.version }}
+      OPTIONS: ${{ matrix.options }}
+      OUT: ${{ matrix.out }}
+      FILE: ${{ matrix.file }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the version
+        run: |
+          [[ "$VERSION" =~ ^[0-9]{4}\.[0-9]{4}\.[0-9]{1,4}$ ]] || { echo "Not a version: $VERSION"; exit 1; }
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION"; then echo "v$VERSION exists already"; exit 1; fi
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h /
+      - name: Download region
+        run: scripts/download-region.sh
+      - name: Build and check
+        run: scripts/build.sh --from-region $OPTIONS
+      - name: Package
+        run: |
+          scripts/package.sh "$VERSION" "$OUT"
+          mkdir upload
+          mv "$OUT/${FILE%.tar}-$VERSION.tar" "upload/$FILE"
+          (cd upload && sha256sum "$FILE" | tee "$FILE.sha256")
+      - name: Render without network
+        run: scripts/render-offline.sh images "$OUT"
+      # From the archive, as compose.yml does.
+      - name: Open the packaged map
+        run: |
+          mkdir map && tar -xf "upload/$FILE" -C map && cat map/VERSION.txt
+          docker run -d --name map -p 8080:8080 -v "$PWD/map:/data:ro" maptiler/tileserver-gl:v5.6.0 --config /data/config.json
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
+          for path in / /styles/vn/style.json /styles/vn-dark/style.json /styles/vn/wmts.xml /files/vn-places.js /files/map.js /files/search/index.json; do
+            curl -fsS -o /dev/null "http://localhost:8080$path" || { echo "missing: $path"; exit 1; }
+          done
+          for style in vn vn-dark; do
+            curl -fsS -o tile.png "http://localhost:8080/styles/$style/6/51/29.png"
+            file tile.png | grep -q 'PNG image data, 256 x 256'
+            test "$(stat -c %s tile.png)" -gt 10000
+          done
+      - name: Logs
+        if: failure()
+        run: docker logs map
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images-${{ matrix.name }}
+          path: images/*.png
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: map-${{ matrix.name }}
+          path: upload
+          compression-level: 0
+          retention-days: 7
+
+  draft:
+    needs: map
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: map-*
+          path: files
+          merge-multiple: true
+      - name: Check the files
+        run: cd files && ls -l && sha256sum -c ./*.sha256
+      - name: Draft release
+        run: |
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Vietnam basemap $VERSION" \
+            --notes "Built from commit $GITHUB_SHA. To be completed before publishing." files/*
