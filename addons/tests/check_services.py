@@ -5,6 +5,7 @@
     python check_services.py routing [http://localhost:8082]
     python check_services.py gis     [http://localhost:8083 http://localhost:8084]
     python check_services.py terrain [http://localhost:8085]
+    python check_services.py wms     [http://localhost:8087/mapproxy]
 
 Every add-on that knows about places must put Hoang Sa and Truong Sa in Vietnam.
 """
@@ -12,11 +13,14 @@ import json
 import math
 import os
 import re
+import struct
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
+import zlib
 
 LABELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "build", "sovereignty-labels.geojson")
 FOREIGN_SCRIPT = re.compile(r"[぀-ヿ㐀-䶿一-鿿가-힯฀-๿]")
@@ -186,8 +190,89 @@ def check_terrain(base="http://localhost:8085"):
     check(status == 200 and b"contour" in body and b"major" in body, f"contours at Fansipan: HTTP {status}, {len(body)} bytes")
 
 
+def colours(png):
+    """Set of pixel values of a PNG with 8 bits per channel."""
+    width, _, depth, kind = struct.unpack(">IIBB", png[16:26])
+    n = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[kind]
+    if depth != 8:
+        raise ValueError(f"PNG with {depth} bits")
+    data, at = b"", 8
+    while at < len(png):
+        size, name = struct.unpack(">I4s", png[at:at + 8])
+        data += png[at + 8:at + 8 + size] if name == b"IDAT" else b""
+        at += size + 12
+    data, step = zlib.decompress(data), width * n + 1
+    above, found = bytearray(n + width * n), set()
+    for start in range(0, len(data), step):
+        mode, row = data[start], bytearray(n) + data[start + 1:start + step]
+        for i in range(n, len(row)):
+            a, b, c = row[i - n], above[i], above[i - n]
+            if mode == 1:
+                row[i] = (row[i] + a) & 255
+            elif mode == 2:
+                row[i] = (row[i] + b) & 255
+            elif mode == 3:
+                row[i] = (row[i] + (a + b) // 2) & 255
+            elif mode == 4:
+                row[i] = (row[i] + min((a, b, c), key=lambda v: abs(a + b - c - v))) & 255
+        found.update(bytes(row[i:i + n]) for i in range(n, len(row), n))
+        above = row
+    return found
+
+
+def check_wms(base="http://localhost:8087/mapproxy"):
+    """Run a second time with the map stopped, this shows that every answer comes from the cache."""
+    def capabilities(service, version):
+        status, _, body = get(f"{base}/service", SERVICE=service, REQUEST="GetCapabilities", VERSION=version)
+        root = ET.fromstring(body) if status == 200 else ET.Element("none")
+        for e in root.iter():
+            e.tag = e.tag.split("}")[-1]
+        check(root.get("version") == version, f"{service} {version}: HTTP {status}")
+        check("chronical" in (root.findtext(".//AccessConstraints") or ""), f"{service} {version}: attribution")
+        return root
+
+    layers = {"vn", "vn-dark"}
+    for version in ("1.1.1", "1.3.0"):
+        root = capabilities("WMS", version)
+        check(layers <= {e.text for e in root.iterfind(".//Layer/Name")}, f"WMS {version}: layers")
+    # The coverage in VN-2000, computed apart from PROJ. Without the datum shift it would be 200 m off.
+    box = next((e for e in root.iterfind(".//Layer/BoundingBox") if e.get("CRS") == "EPSG:3406"), {})
+    wanted = {"minx": -728808, "miny": 442414, "maxx": 1368333, "maxy": 2754618}
+    check(all(abs(float(box.get(k, "inf")) - v) < 10 for k, v in wanted.items()), f"VN-2000: {dict(box.items())}")
+    root = capabilities("WMTS", "1.0.0")
+    check(layers <= {e.text for e in root.iterfind(".//Layer/Identifier")}, "WMTS: layers")
+    check({e.text for e in root.iterfind(".//TileMatrixSetLink/TileMatrixSet")} == {"webmercator", "geodetic"},
+          "WMTS: Web Mercator and WGS 84")
+    check(get(f"{base}/demo/")[0] == 404, "no demo page, it would show a foreign base map")
+
+    def picture(name, url, **params):
+        status, kind, body = get(url, **params)
+        if not check(status == 200 and kind.startswith("image/png"), f"{name}: HTTP {status}, {kind}, {len(body)} bytes"):
+            return print("    ", body[:300])
+        # Bare sea has a few colours at most. Smooth lettering has many.
+        n = len(colours(body))
+        check(n > 20, f"{name}: {n} colours")
+        check(get(url, **params)[2] == body, f"{name}: same picture again")
+
+    for label, _, lon, lat in labels("archipelago"):
+        label = label.replace("\n", " ")
+        west, south, east, north = lon - 1.5, lat - 1.5, lon + 1.5, lat + 1.5
+        # Not vn-dark: the map has it only in releases after 2026.1222.1811.
+        picture(f"WMS, {label}", f"{base}/service", SERVICE="WMS", REQUEST="GetMap", VERSION="1.3.0", LAYERS="vn", STYLES="",
+                CRS="EPSG:4326", BBOX=f"{south},{west},{north},{east}", WIDTH=600, HEIGHT=600, FORMAT="image/png")
+        z, x, y = tile_of(lon, lat, 6).split("/")
+        picture(f"WMTS, Web Mercator, {label}", f"{base}/wmts/vn/webmercator/{z}/{x}/{y}.png")
+        size = 360 / 2 ** 6   # level 5 of the WGS 84 grid, two tiles wide at level 0
+        picture(f"WMTS, WGS 84, {label}", f"{base}/wmts/vn/geodetic/5/{int((lon + 180) / size)}/{int((90 - lat) / size)}.png")
+    # Around Trường Sa Lớn and Phú Lâm, 200 km wide.
+    for x, y in ((601029, 955842), (642470, 1861790)):
+        picture(f"WMS, VN-2000, {x} {y}", f"{base}/service", SERVICE="WMS", REQUEST="GetMap", VERSION="1.1.1", LAYERS="vn", STYLES="",
+                SRS="EPSG:3406", BBOX=f"{x - 1e5},{y - 1e5},{x + 1e5},{y + 1e5}", WIDTH=600, HEIGHT=600, FORMAT="image/png")
+
+
 if __name__ == "__main__":
-    checks = {"search": check_search, "routing": check_routing, "gis": check_gis, "terrain": check_terrain}
+    checks = {"search": check_search, "routing": check_routing, "gis": check_gis, "terrain": check_terrain,
+              "wms": check_wms}
     if len(sys.argv) < 2 or sys.argv[1] not in checks:
         sys.exit(__doc__)
     checks[sys.argv[1]](*sys.argv[2:])

@@ -32,6 +32,8 @@ jobs:
           key: addon-region-${{ hashFiles('scripts/download-region.sh') }}
       - name: Prepare and check
         run: docker compose -f addons/data/compose.yml run --rm prepare
+      - name: QGIS project
+        run: python3 addons/tests/check_qgis_project.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: addon-data
@@ -50,6 +52,7 @@ jobs:
           - {name: routing, wait: --wait --wait-timeout 6600}
           - {name: gis}
           - {name: terrain}
+          - {name: wms}
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -66,6 +69,11 @@ jobs:
           path: addons/data/out
       - name: Start
         run: docker compose up -d ${{ matrix.wait }}
+      - name: Start the map that wms draws
+        if: matrix.name == 'wms'
+        run: |
+          docker compose -f compose.vietnam.yml up -d
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
       - name: Check
         run: python3 addons/tests/check_services.py ${{ matrix.name }}
       - name: VN-2000 by EPSG code
@@ -84,6 +92,11 @@ jobs:
         run: |
           docker compose -f addons/mcp/compose.yml up -d --wait
           python3 addons/tests/check_mcp.py search || { docker compose -f addons/mcp/compose.yml logs; exit 1; }
+      - name: Answer from the cache
+        if: matrix.name == 'wms'
+        run: |
+          docker compose -f compose.vietnam.yml stop tileserver
+          python3 addons/tests/check_services.py wms
       - name: Load a layer of one's own
         if: matrix.name == 'gis'
         run: |
