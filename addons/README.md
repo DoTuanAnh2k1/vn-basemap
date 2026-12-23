@@ -133,6 +133,91 @@ Mở http://localhost:8083 bằng trình duyệt thì có trang xem thử, dùng
 API và tile chỉ đọc, nhưng không có đăng nhập: ai truy cập được cổng thì xem được mọi bảng.
 Đưa lên máy chủ thì xem [`gateway`](#đưa-lên-máy-chủ-gateway).
 
+### Dân số (tuỳ chọn)
+
+Ước tính số người sống trong từng ô khoảng 100 m, ngày 1/1/2025, của
+[WorldPop R2025A](https://hub.worldpop.org/geodata/summary?id=75407). `up` không tải phần này. Tải 75 MB, chiếm khoảng
+100 MB trong PostGIS, sau đó không cần Internet. Đứt mạng thì chạy lại lệnh đầu, phần đã tải được giữ:
+
+```
+docker compose -f addons/gis/compose.yml run --rm population
+docker compose -f addons/gis/compose.yml restart features tiles
+```
+
+```
+http://localhost:8083/functions/population/items.json?lon=108.2022&lat=16.0544&radius=2000
+http://localhost:8083/functions/population/items.json?area={"type":"Polygon","coordinates":[[[108.2,16.05],[108.22,16.05],[108.22,16.07],[108.2,16.05]]]}
+http://localhost:8083/collections/vn.communes_population/items.json?province=Thành phố Đà Nẵng&limit=200
+```
+
+`radius` tính bằng mét, tối đa 50 km. `area` là hình GeoJSON. Tổng theo tỉnh và xã nằm trong `vn.provinces_population` và
+`vn.communes_population`, có cả vector tile. Ô bị cắt ngang được tính theo tỉ lệ diện tích nằm trong vùng, như thể dân
+sống đều trong ô, nên cộng các vùng kề nhau không bị trùng.
+
+| Trong câu trả lời | Nghĩa |
+|---|---|
+| `people` | Số người ước tính. `null` là **không có dữ liệu**, không phải không có người |
+| `no_data` | Phần diện tích không có dữ liệu, từ 0 đến 1 |
+| `note` | Nơi không có dữ liệu |
+
+**Hoàng Sa, Trường Sa, Thổ Châu không có dữ liệu.** File của WorldPop dừng ở kinh độ 109,47°Đ, và tài liệu của họ xếp Trường
+Sa vào nhóm lãnh thổ không lập mô hình. Thổ Châu có trong file nhưng gần như trống. Đó là thiếu sót của nguồn, không phải số
+dân: hai quần đảo thuộc Việt Nam và có người sinh sống. Tổng của Đà Nẵng, Khánh Hòa, An Giang vì vậy chưa gồm các đặc khu này.
+
+**Đây là mô hình, không phải số đếm.** WorldPop lấy số dân cấp huyện của Tổng điều tra 2019, kéo về tổng quốc gia do Liên Hợp Quốc
+ước tính, rồi chia xuống từng ô theo nhà cửa, ánh sáng đêm, đường sá. Bản này còn được ghi là alpha.
+
+- So với dân số trung bình năm 2025 trong [Niên giám thống kê tóm tắt 2025](https://www.nso.gov.vn/default/2026/09/nien-giam-thong-ke-tom-tat-2025/)
+  của Cục Thống kê: cả nước 101,3 so với 102,3 triệu (-1,0%, một phần do khác thời điểm).
+- Từng tỉnh lệch trung bình 2,2%, từ -6,5% (Bắc Ninh) đến +4,0% (Đồng Tháp). Hà Nội -4,3%, TP. Hồ Chí Minh -4,1%, Đà Nẵng
+  -3,0%, Khánh Hòa +1,0%. Các tỉnh, thành đông và nhiều khu công nghiệp thường bị tính thiếu, Đồng bằng sông Cửu Long bị tính thừa.
+- Số của xã, và của vùng nhỏ hơn 1 km, chưa có gì để đối chiếu và có thể sai nhiều. Không dùng thay số liệu chính thức để lập kế
+  hoạch, phân bổ ngân sách, bầu cử hay cứu hộ.
+- Là nơi cư trú, không phải nơi có mặt ban ngày. Khi công bố phải ghi nguồn WorldPop (CC BY 4.0).
+
+Có raster riêng (WGS 84, số người mỗi ô) thì chép vào `addons/gis/import/` rồi chạy
+`run --rm population file.tif 2026`.
+
+### Công trình (tuỳ chọn)
+
+Đường viền nhà cửa do máy nhận ra trên ảnh vệ tinh, của [Google Open Buildings v3](https://sites.research.google/gr/open-buildings/)
+(2023). Không có tên, số nhà hay loại nhà. Nạp theo tỉnh, hoặc `all` cho cả nước:
+
+```
+docker compose -f addons/gis/compose.yml run --rm buildings Huế
+docker compose -f addons/gis/compose.yml restart tiles
+```
+
+| | Tải về | Trong PostGIS |
+|---|---|---|
+| Huế | 0,3 GB | khoảng 0,2 GB |
+| Đà Nẵng | 0,6 GB | khoảng 0,5 GB |
+| Hà Nội | 1,4 GB | khoảng 0,8 GB |
+| Cả nước, khoảng 66 triệu công trình | 7,0 GB | khoảng 14 GB |
+
+Google chia file theo ô khoảng 160 km, nên tỉnh nhỏ cũng phải tải cả ô, và tỉnh bên cạnh phải tải lại. File tải về được xoá sau khi nạp.
+Đứt giữa chừng thì chạy lại, phần đã nạp được giữ. Cột phải là ước tính từ mẫu 279 nghìn công trình; khi nạp cả nước hãy để trống
+gấp đôi.
+
+```js
+map.addSource('buildings', { type: 'vector', url: 'http://localhost:8084/buildings' })   // từ zoom 15
+map.addLayer({ id: 'google-buildings', type: 'fill', source: 'buildings', 'source-layer': 'buildings',
+  filter: ['>=', ['get', 'confidence'], 0.75], paint: { 'fill-color': '#c9b8a6', 'fill-opacity': 0.6 } })
+```
+
+- `confidence` từ 0,65 đến 1 là độ chắc chắn của máy, đặt ngưỡng cao hơn thì ít nhầm hơn nhưng sót nhiều hơn. `area_m2` là diện tích.
+- **Trùng với OpenStreetMap:** nhà đã vẽ trên OSM thường cũng có ở đây, lệch vài mét, nên chồng hai lớp sẽ thấy viền đôi và đếm
+  chung sẽ thừa. Dữ liệu được giữ nguyên, không tự gộp. Chỉ lấy nhà mà OSM chưa có:
+
+```sql
+SELECT g.* FROM vn.google_buildings g WHERE NOT EXISTS (
+  SELECT 1 FROM osm.multipolygons o WHERE o.building IS NOT NULL AND ST_Intersects(o.geom, g.geom));
+```
+
+- **Hoàng Sa, Trường Sa không có dữ liệu**: Google không có file nào ở Hoàng Sa, và các file chạm vào Trường Sa không có công trình
+  nào ở đó. Đó là thiếu dữ liệu, không phải không có công trình.
+- Bảng `vn.google_buildings` chỉ đọc được bằng tài khoản `gis`, không phát qua API GeoJSON. Khi hiển thị phải ghi nguồn Google.
+
 ## Địa hình (`terrain`)
 
 Tile độ cao [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) của vùng phủ, tải một lần. Trong MapLibre:
@@ -232,6 +317,9 @@ Cần bản đồ đang chạy. Trang tự nhận tiện ích nào đang bật v
 `search` thì trang dùng tìm kiếm có sẵn của bản đồ. Đo, vẽ, nhập và xuất
 GeoJSON không cần tiện ích nào.
 
+Bật `routing` và đã nạp [dân số](#dân-số-tuỳ-chọn) vào `gis` thì mục "Vùng đi tới được" cho biết ước tính số người sống trong
+vùng đó, làm tròn hai chữ số.
+
 Mục "Đổi địa chỉ cũ sang mới" cần `address`. Nút "Xem trên bản đồ" tìm bằng `search` hoặc tìm kiếm có sẵn của bản đồ, và nói
 rõ đó là vị trí số nhà, chỉ là tuyến đường, hay chỉ là vị trí chung của xã, phường. Không có kết quả nào khớp xã và tỉnh thì
 không chỉ vị trí.
@@ -272,6 +360,7 @@ bốn tiện ích dưới đây, không gọi dịch vụ bản đồ nào trên
 |---|---|---|
 | `search_place`, `reverse_geocode` | Tìm địa danh, từ toạ độ ra địa chỉ | `search` |
 | `locate`, `nearby` | Xã, tỉnh của toạ độ; điểm OSM quanh đó | `gis` |
+| `population` | Ước tính số người sống trong bán kính cho trước | `gis`, đã nạp [dân số](#dân-số-tuỳ-chọn) |
 | `route`, `isochrone` | Chỉ đường, vùng đi tới được trong số phút cho trước | `routing` |
 | `convert_address` | Đổi địa chỉ trước 1/7/2025 sang đơn vị hiện nay | `address` |
 
@@ -403,7 +492,7 @@ cần `down -v` rồi `up -d`.
 ## Kiểm tra
 
 ```
-python3 addons/tests/check_services.py search      # hoặc routing, gis, terrain, wms, address
+python3 addons/tests/check_services.py search      # hoặc routing, gis, population, buildings, terrain, wms, address
 docker compose -f addons/data/compose.yml run --rm prepare python3 -B -m unittest discover -s addons/tests   # các script, trên dữ liệu mẫu
 python3 addons/tests/check_mcp.py search,gis,routing,address    # các tiện ích đang chạy
 node addons/tests/check_demo.mjs http://localhost:8090 images routing,terrain,address     # các tiện ích đang bật

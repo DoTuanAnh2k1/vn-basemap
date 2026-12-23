@@ -190,6 +190,28 @@ class Gis(McpTest):
             self.fails("must be", self.services.locate, lat, lon)
         self.assertEqual(self.server.asked, [])
 
+    def test_population(self):
+        self.answer(features({"people": 123456, "year": 2025, "area_km2": 3.13, "no_data": 0, "note": None}))
+        self.assertEqual(self.services.population(*DA_NANG), {
+            "people": 120000, "year": 2025, "area_km2": 3.13, "share_without_data": 0, "note": None})
+        self.assertEqual(self.asked(), ("/functions/population/items.json", {"lon": "108.2022", "lat": "16.0544", "radius": "1000"}))
+        for people, shown in ((0, 0), (7, 7), (995, 1000)):
+            self.answer(features({"people": people, "year": 2025, "area_km2": 1, "no_data": 0, "note": None}))
+            self.assertEqual(self.services.population(*DA_NANG)["people"], shown)
+        self.fails("must be", self.services.population, *DA_NANG, radius_m=50001)
+
+    def test_no_population_data_is_not_zero(self):
+        note = "Không có dữ liệu dân số cho vùng này (Đặc khu Hoàng Sa, Thành phố Đà Nẵng, Việt Nam)"
+        self.answer(features({"people": None, "year": 2025, "area_km2": 3.13, "no_data": 1, "note": note}))
+        found = self.services.population(16.534, 111.608)
+        self.assertEqual((found["people"], found["share_without_data"], found["note"]), (None, 1, note))
+
+    def test_population_not_loaded(self):
+        self.answer(b"Function not found: postgisftw.population", 404)
+        self.fails("run --rm population", self.services.population, *DA_NANG)
+        self.answer(b"", 500)
+        self.fails("HTTP 500", self.services.population, *DA_NANG)
+
 
 class Routing(McpTest):
     def test_route(self):

@@ -19,8 +19,8 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from services import (
-    EAST, LANGUAGES, MAX_MINUTES, MAX_NEARBY, MAX_PLACES, MAX_QUERY, MAX_RADIUS, MODES, NORTH, SOUTH, WEST,
-    ServiceError, Services,
+    EAST, LANGUAGES, MAX_MINUTES, MAX_NEARBY, MAX_PLACES, MAX_POPULATION_RADIUS, MAX_QUERY, MAX_RADIUS, MODES, NORTH,
+    SOUTH, WEST, ServiceError, Services,
 )
 
 INSTRUCTIONS = """Maps of Viet Nam, from services on the user's own computer. Coordinates are WGS 84 degrees.
@@ -102,6 +102,17 @@ def nearby(
     """List points with an OpenStreetMap tag around a coordinate, nearest first. `more` is true when there are others.
     Objects drawn as an outline, such as large hospitals, schools and parks, are not included: try search_place."""
     return ask(services.nearby, lat, lon, tag, value, radius_m, limit)
+
+
+@tool("Population around a coordinate")
+def population(
+    lat: Lat, lon: Lon,
+    radius_m: Annotated[int, Field(ge=1, le=MAX_POPULATION_RADIUS, description="Metres")] = 1000,
+) -> dict[str, Any]:
+    """Estimate how many people live within a distance of a coordinate. The number comes from a model (WorldPop, on a
+    100 m grid), not from a count: call it an estimate, give its `year`, and expect it to be far off below 1 km.
+    `people` is null where there is no data, as in Hoàng Sa and Trường Sa. That is not zero: pass on `note`."""
+    return ask(services.population, lat, lon, radius_m)
 
 
 @tool("Directions")

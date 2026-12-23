@@ -111,6 +111,13 @@ jobs:
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8083/collections/public.my_layer/items.json | grep '"test"'
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8083/collections/public.shops/items.json | grep '108.2'
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8084/my_layer
+      - name: Load the buildings of Con Dao
+        if: matrix.name == 'gis'
+        run: |
+          docker compose run --rm buildings 3199
+          docker compose run --rm buildings 3199 | grep "^0 files"
+          docker compose restart tiles
+          python3 addons/tests/check_services.py buildings
       - name: Start again
         run: docker compose up -d ${{ matrix.wait }}
       - name: Logs
@@ -133,12 +140,17 @@ jobs:
           for a in gis terrain address demo; do docker compose -f addons/$a/compose.yml up -d; done
           docker compose -f addons/routing/compose.yml up -d --wait --wait-timeout 3000
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
+      - name: Load the population
+        run: |
+          docker compose -f addons/gis/compose.yml run --rm population
+          docker compose -f addons/gis/compose.yml restart features tiles
+          python3 addons/tests/check_services.py population
       - name: Use the page
-        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images routing,features,tiles,terrain,address
+        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images routing,features,population,tiles,terrain,address
       - name: Use the add-ons through MCP
         run: |
           docker compose -f addons/mcp/compose.yml up -d --wait
-          python3 addons/tests/check_mcp.py gis,routing,address || { docker compose -f addons/mcp/compose.yml logs; exit 1; }
+          python3 addons/tests/check_mcp.py gis,population,routing,address || { docker compose -f addons/mcp/compose.yml logs; exit 1; }
       # As addons/README.md says: containers can reach this address, other computers cannot.
       - name: Close every port but those of the gateway
         run: |
@@ -161,9 +173,9 @@ jobs:
             done
           done
       - name: Use the page through the gateway
-        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8091/demo images/gateway routing,features,tiles,terrain,address
+        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8091/demo images/gateway routing,features,population,tiles,terrain,address
       - name: The add-ons still find each other
-        run: python3 addons/tests/check_mcp.py gis,routing,address || { docker compose -f addons/mcp/compose.yml logs; exit 1; }
+        run: python3 addons/tests/check_mcp.py gis,population,routing,address || { docker compose -f addons/mcp/compose.yml logs; exit 1; }
       - name: Logs of the gateway
         if: always()
         run: docker compose -f addons/gateway/compose.yml logs --tail 100

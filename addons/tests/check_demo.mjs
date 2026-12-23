@@ -4,7 +4,7 @@
 //   CHROME=/path/to/chrome node addons/tests/check_demo.mjs http://localhost:8090 <image directory> [services]
 //
 // services: which add-ons must be detected, for example "search,routing". Add "places" when the map has
-// the offline search (files/vn-places.js). Exits with 1 on failure.
+// the offline search (files/vn-places.js), and "population" when it is loaded into gis. Exits with 1 on failure.
 import { check, finish, sleep, startChrome } from './chrome.mjs'
 
 const [url, images, services = ''] = process.argv.slice(2)
@@ -14,6 +14,11 @@ let chrome
 try {
   chrome = await startChrome(images)
   const { choose, click, convert, errors, open, pick, press, run, shot, status, until } = chrome
+  /** Pictures only once everything is drawn: the machines of GitHub are slow at it. */
+  const drawn = async name => {
+    await sleep(500)
+    check(await until('map.loaded() && !map.isMoving()', 90), `${name} drawn`)
+  }
   // Around Da Nang, where roads exist on both sides of the clicks below.
   await open(`${url}/#11/16.03/108.18`)
   check(await until('document.body?.dataset.ready === "true"'), 'page is ready')
@@ -58,14 +63,18 @@ try {
     await click(600, 400)
     await click(800, 600)
     check(await until('document.querySelectorAll("#steps li").length > 0', 20), `route: ${await status()}`)
-    await sleep(3000)
+    await drawn('route')
     await shot('route')
     await run(`location.hash = '#11/16.03/108.18'`)
     await sleep(1000)
     await pick('reach')
     await click(700, 400)
     check(await until('document.getElementById("status").textContent.startsWith("Vùng")', 20), `reach: ${await status()}`)
-    await sleep(3000)
+    await drawn('reach')
+    // Without the data the page must not mention people at all.
+    if (expected.includes('population')) await until('document.getElementById("status").textContent.includes("người")', 20)
+    else await sleep(3000)
+    check(/ người sinh sống ở đó \(ước tính 20\d\d\)/.test(await status()) === expected.includes('population'), `people there: ${await status()}`)
     await shot('reach')
     await pick('info')
   }
@@ -77,7 +86,7 @@ try {
     // Not a street: many cities have one called Hoàng Sa.
     check(/^(Quần đảo|Đặc khu|Đảo) Hoàng Sa.*Việt Nam$/.test(first), `first result: ${first}`)
     await run('document.querySelector("#results button").click()')
-    await sleep(4000)
+    await drawn('search result')
     await shot('search')
   }
   if (expected.includes('address')) {
@@ -127,7 +136,7 @@ try {
     if (!expected.includes(service)) continue
     await run(`location.hash = '#9/16.03/107.9'`)
     for (const layer of layers) await run(`document.querySelector('[data-layer=${layer}]').click()`)
-    await sleep(6000)
+    await drawn(`layers of ${service}`)
     await shot(service)
   }
   check(!errors.length, `no script error ${errors.join('\n')}`)

@@ -199,6 +199,27 @@ try {
       check(/^Không (tìm|tính) được/.test(said) && !/[Pp]ath|edges|[Ff]ailed/.test(said), `${mode}, ${what}: ${said}`)
     }
   }
+
+  const population = answer => ({ pathname }) => pathname === '/functions/population/items.json' ? answer : null
+  await start('#9/16.5/112')
+  await pick('reach')
+  await click(700, 400)
+  await until(`document.getElementById('status').textContent.includes('.')`, 5)
+  check(/phút\. Không có dữ liệu dân số .*Hoàng Sa.*Việt Nam/.test(await status()) && !/[0-9] người|Dưới/.test(await status()), `Hoàng Sa has no data, not zero people: ${await status()}`)
+  await shot('population-hoang-sa')
+  await start()
+  await pick('reach')
+  replace.features = population({ status: 500, text: 'Error' })
+  await click(700, 400)
+  await until(`document.getElementById('status').textContent.includes('.')`, 5)
+  check(await status() === 'Vùng đi tới được trong 20 phút. Không tính được số người sinh sống', `population broken: ${await status()}`)
+  replace.features = population({ delay: 1500 })
+  await click(720, 400)
+  await sleep(500)
+  check(await status() === 'Vùng đi tới được trong 20 phút', `the area does not wait for its population: ${await status()}`)
+  await pick('info')
+  await sleep(2000)
+  check(!await status(), 'a late population is dropped')
   await start('#9/16.03/108.18')
   await pick('route')
   await click(350, 400)

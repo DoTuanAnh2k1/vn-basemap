@@ -58,6 +58,48 @@ export function formatDuration (seconds) {
   return minutes < 60 ? `${minutes} phút` : `${Math.floor(minutes / 60)} giờ ${minutes % 60} phút`
 }
 
+/** What the population function of the gis add-on answered, in words. */
+export function formatPeople ({ people, year, note }) {
+  if (people === null) return note
+  const size = 10 ** Math.floor(Math.log10(people) - 1) // two digits, the estimate is not good for more
+  const text = people < 100 ? 'Dưới 100' : `Khoảng ${number(Math.round(people / size) * size, 0)}`
+  return `${text} người sinh sống ở đó (ước tính ${year})${note ? `. ${note}` : ''}`
+}
+
+/** Points of a closed ring, without those less than `tolerance` degrees off the line between the others. */
+function thin (ring, tolerance) {
+  const keep = new Set([0, ring.length - 1])
+  const open = [[0, ring.length - 1]]
+  while (open.length) {
+    const [from, to] = open.pop()
+    const [[ax, ay], [bx, by]] = [ring[from], ring[to]]
+    const size = (bx - ax) ** 2 + (by - ay) ** 2
+    let [farthest, index] = [tolerance, 0]
+    for (let i = from + 1; i < to; i++) {
+      const [x, y] = ring[i]
+      const t = size ? Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / size)) : 0
+      const distance = Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))
+      if (distance > farthest) [farthest, index] = [distance, i]
+    }
+    if (index) {
+      keep.add(index)
+      open.push([from, index], [index, to])
+    }
+  }
+  return ring.filter((_, i) => keep.has(i)).map(([x, y]) => [Number(x.toFixed(5)), Number(y.toFixed(5))])
+}
+
+/** A Polygon or MultiPolygon as a parameter of a URL, simplified as little as it takes to fit in `limit` characters. */
+export function polygonParameter ({ type, coordinates }, limit = 7000) {
+  const polygons = type === 'Polygon' ? [coordinates] : coordinates
+  for (let tolerance = 0.00005; ; tolerance *= 2) {
+    const simple = polygons.map(rings => rings.map(ring => thin(ring, tolerance))).filter(([outer]) => outer.length > 3)
+      .map(rings => rings.filter(ring => ring.length > 3))
+    const text = encodeURIComponent(JSON.stringify({ type: 'MultiPolygon', coordinates: simple }))
+    if (text.length <= limit) return text
+  }
+}
+
 /** "lat, lon" to [lon, lat], null if the text is something else. Swapped values are recognised in Vietnam. */
 export function parseCoordinates (text) {
   const match = text.trim().match(/^(-?\d+(?:\.\d+)?)(?:\s*,\s*|\s+)(-?\d+(?:\.\d+)?)$/)
