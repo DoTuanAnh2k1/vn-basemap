@@ -469,6 +469,19 @@ class Http(unittest.TestCase):
         c.endheaders()
         self.assertEqual(c.getresponse().status, 411)
 
+    def test_client_that_leaves(self):
+        left, errors = threading.Event(), []
+        self.server.handle_error = lambda *args: errors.append(sys.exc_info()[1])
+        self.server.shutdown_request = lambda request: (type(self.server).shutdown_request(self.server, request), left.set())
+        self.addCleanup(self.server.__dict__.pop, "handle_error")
+        self.addCleanup(self.server.__dict__.pop, "shutdown_request")
+        c = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=60)
+        c.request("POST", "/batch", ("Địa chỉ\n" + '"Phường Bến Nghé, Quận 1, TP.HCM"\n' * 100000).encode())
+        c.getresponse().close()
+        c.close()
+        self.assertTrue(left.wait(10), "the conversion went on")
+        self.assertEqual(errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()

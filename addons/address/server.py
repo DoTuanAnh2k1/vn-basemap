@@ -91,6 +91,10 @@ def handler(converter, locator):
                     # Too late for an error status: an unfinished answer tells the client.
                     self.log_error("%s", e)
                     self.close_connection = True
+                except OSError:
+                    self.close_connection = True  # the client has left
+                finally:
+                    pieces.close()  # while the file is still open
             return None
 
         def chunk(self, data):
