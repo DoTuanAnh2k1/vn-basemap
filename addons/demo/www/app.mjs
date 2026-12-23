@@ -91,6 +91,13 @@ function showPopup (at, text) {
   return popup
 }
 
+/** Moves to [[west, south], [east, north]], in the part of the map that the panel does not cover. */
+function fit (box, maxZoom = 16) {
+  const { right, bottom } = $('panel').getBoundingClientRect()
+  const phone = window.matchMedia('(max-width: 600px)').matches
+  map.fitBounds(box, { maxZoom, padding: { top: phone ? bottom + 60 : 60, left: phone ? 60 : right + 60, right: 60, bottom: 60 } })
+}
+
 const coordinateText = ([lon, lat]) => `${lat.toFixed(6)}, ${lon.toFixed(6)}`
 
 async function addressOf ([lon, lat]) {
@@ -138,7 +145,7 @@ async function search (event) {
   if (!query) return
   const at = parseCoordinates(query)
   if (at) {
-    map.flyTo({ center: at, zoom: Math.max(map.getZoom(), 9) })
+    fit([at, at], Math.max(map.getZoom(), 9))
     return showPosition(at)
   }
   if (!running.search && !places) return say('Tìm theo tên cần bật tiện ích search.')
@@ -150,7 +157,7 @@ async function search (event) {
     for (const place of found) {
       const button = Object.assign(document.createElement('button'), { type: 'button', textContent: place.text })
       button.onclick = () => {
-        map.fitBounds(place.box, { maxZoom: 16, padding: 60 })
+        fit(place.box)
         showPopup([place.lon, place.lat], place.text)
       }
       const item = document.createElement('li')
@@ -178,11 +185,11 @@ async function showRoute () {
     if (id !== request) return
     const features = toFeatures({ type: 'MultiLineString', coordinates: trip.legs.map(leg => decodePolyline(leg.shape)) })
     map.getSource('route').setData({ type: 'FeatureCollection', features })
-    map.fitBounds(bounds(features), { padding: 80 })
     say(`${formatLength(trip.summary.length * 1000)}, ${formatDuration(trip.summary.time)}`)
     $('steps').replaceChildren(...trip.legs.flatMap(leg => leg.maneuvers).map(step =>
       Object.assign(document.createElement('li'), { textContent: step.instruction })))
     $('steps').hidden = false
+    fit(bounds(features))
   } catch (error) {
     if (id === request) say(`Không tìm được đường: ${error.message}`)
   }
@@ -197,7 +204,7 @@ async function showReach () {
     })
     if (id !== request) return
     map.getSource('reach').setData(found)
-    map.fitBounds(bounds(found.features), { padding: 60 })
+    fit(bounds(found.features))
     say(`Vùng đi tới được trong ${$('minutes').value} phút`)
   } catch (error) {
     if (id === request) say(`Không tính được: ${error.message}`)
@@ -271,7 +278,7 @@ async function importFile () {
     if (!box) throw new Error('empty')
     drawings = drawings.concat(features)
     showDrawings()
-    map.fitBounds(box, { padding: 60, maxZoom: 16 })
+    fit(box)
     say(`Đã nhập ${features.length} hình từ ${file.name}`)
   } catch {
     say(`${file.name} không phải GeoJSON hợp lệ (kinh vĩ độ WGS 84), hoặc không có hình nào.`)

@@ -5,7 +5,7 @@ body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: var(--ink) }
 #map { position: absolute; inset: 0 }
 #panel {
   position: absolute; top: 10px; left: 10px; width: 290px; max-height: calc(100% - 50px); overflow: auto;
-  display: grid; gap: 12px; padding: 12px; background: #fff; border-radius: 6px; box-shadow: 0 1px 6px rgb(0 0 0 / 30%)
+  display: grid; gap: 12px; padding: 12px; overflow-wrap: anywhere; background: #fff; border-radius: 6px; box-shadow: 0 1px 6px rgb(0 0 0 / 30%)
 }
 form, .row { display: flex; gap: 6px }
 #query { flex: 1; min-width: 0 }
@@ -30,4 +30,8 @@ ul, ol { margin: 0; padding: 0; list-style: none }
 #vn2000 select, #vn2000 input { width: 100%; min-width: 0 }
 #vn2000 small { color: var(--muted) }
 .maplibregl-popup-content { white-space: pre-line; padding-right: 22px }
-@media (max-width: 600px) { #panel { right: 10px; width: auto; max-height: 45% } }
+@media (max-width: 600px) {
+  #panel { right: 10px; width: auto; max-height: 45% }
+  /* The panel is where the buttons of the map were. */
+  #map .maplibregl-ctrl-top-right { top: auto; bottom: 90px }
+}
