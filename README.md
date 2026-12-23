@@ -189,6 +189,7 @@ chạy trên máy của bạn và không ảnh hưởng tới bản đồ:
 | `imagery` | Ảnh vệ tinh và lớp phủ mặt đất năm 2021, chi tiết tới 10 m |
 | `address` | Đổi địa chỉ trước 1/7/2025 sang 34 tỉnh, thành mới, cả file CSV |
 | `wms` | WMS và WMTS cho phần mềm GIS, CAD, có hệ toạ độ VN-2000 |
+| `api` | Một API chung, ổn định cho search, gis, routing, address: OpenAPI 3.1, có trang thử, đổi toạ độ VN-2000, danh sách tỉnh, xã |
 | `demo` | Trang web dùng thử các phần trên, kèm đo đạc, vẽ, nhập và xuất GeoJSON, đổi toạ độ VN-2000, đổi địa chỉ cũ |
 | `gateway` | Đưa lên máy chủ: một địa chỉ HTTPS chung, chọn phần nào mở, phần nào cần token |
 | `mcp` | Cho trợ lý AI tìm địa điểm, tra xã, tìm đường, đổi địa chỉ cũ bằng các tiện ích đang chạy |
