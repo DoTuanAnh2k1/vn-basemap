@@ -1,5 +1,5 @@
 import {
-  area, bounds, decodePolyline, formatArea, formatDuration, formatLength, length, parseCoordinates, toFeatures
+  area, bounds, decodePolyline, formatArea, formatDuration, formatLength, formatPeople, length, parseCoordinates, polygonParameter, toFeatures
 } from './geometry.mjs'
 import { startAddress } from './address-panel.mjs'
 import { startVn2000, vn2000Text } from './vn2000-panel.mjs'
@@ -58,6 +58,8 @@ async function detectServices () {
       running[name] = false
     }
   }))
+  // The population is loaded into the gis add-on on its own.
+  running.population = running.features && await fetch(`${services.features}/functions/population.json`, { signal: AbortSignal.timeout(5000) }).then(r => r.ok, () => false)
   for (const element of document.querySelectorAll('[data-needs]')) element.hidden = !running[element.dataset.needs]
   $('layers').hidden = !running.tiles && !running.terrain
   if (!running.search) {
@@ -216,7 +218,12 @@ async function showReach () {
     if (id !== request) return
     map.getSource('reach').setData(found)
     fit(bounds(found.features))
-    say(`Vùng đi tới được trong ${$('minutes').value} phút`)
+    const text = `Vùng đi tới được trong ${$('minutes').value} phút`
+    say(text)
+    if (!running.population) return
+    const people = await getJson(`${services.features}/functions/population/items.json?area=${polygonParameter(found.features[0].geometry)}`)
+      .then(answer => formatPeople(answer.features[0].properties), () => 'Không tính được số người sinh sống')
+    if (id === request) say(`${text}. ${people}`)
   } catch (error) {
     if (id === request) say(`Không tính được: ${error.message}`)
   }

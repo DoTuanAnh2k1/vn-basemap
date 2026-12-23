@@ -89,7 +89,11 @@ const answers = {
     const [[x, y]] = points
     return { json: collection([feature({ type: 'Polygon', coordinates: [[[x - 0.1, y - 0.1], [x + 0.1, y - 0.1], [x, y + 0.1], [x - 0.1, y - 0.1]]] })]) }
   },
-  features: () => ({ json: { collections: [], features: [feature(null, { commune: 'Đặc khu Hoàng Sa', province: 'Thành phố Đà Nẵng', country: 'Việt Nam' })] } }),
+  features: ({ pathname, searchParams }) => pathname === '/functions/population/items.json'
+    ? { json: collection([feature(null, JSON.parse(searchParams.get('area')).coordinates[0][0][0][0] > 110
+        ? { people: null, year: 2025, area_km2: 400, no_data: 1, note: `Không có dữ liệu dân số cho vùng này (${HOANG_SA}), không có nghĩa là không có người ở` }
+        : { people: 123456, year: 2025, area_km2: 400, no_data: 0, note: null })]) }
+    : { json: { collections: [], features: [feature(null, { commune: 'Đặc khu Hoàng Sa', province: 'Thành phố Đà Nẵng', country: 'Việt Nam' })] } },
   tiles: request => tileJson(request, request.pathname.split('/')[1]),
   terrain: request => tileJson(request, request.pathname.startsWith('/contours') && 'contour'),
   address ({ pathname, searchParams, body }) {

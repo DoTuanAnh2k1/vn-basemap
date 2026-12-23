@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  area, bounds, decodePolyline, formatArea, formatDuration, formatLength, length, parseCoordinates, toFeatures
+  area, bounds, decodePolyline, formatArea, formatDuration, formatLength, formatPeople, length, parseCoordinates, polygonParameter, toFeatures
 } from '../demo/www/geometry.mjs'
 
 const near = (actual, expected, share) => assert.ok(Math.abs(actual - expected) <= expected * share, `${actual} is not ${expected}`)
@@ -25,6 +25,31 @@ test('formats', () => {
   assert.equal(formatDuration(50), '1 phút')
   assert.equal(formatDuration(3700), '1 giờ 2 phút')
   assert.equal(formatDuration(7170), '2 giờ 0 phút')
+})
+test('people are rounded, called an estimate and dated', () => {
+  assert.equal(formatPeople({ people: 123456, year: 2025, note: null }), 'Khoảng 120.000 người sinh sống ở đó (ước tính 2025)')
+  assert.equal(formatPeople({ people: 996, year: 2025, note: null }), 'Khoảng 1.000 người sinh sống ở đó (ước tính 2025)')
+  assert.equal(formatPeople({ people: 0, year: 2025, note: null }), 'Dưới 100 người sinh sống ở đó (ước tính 2025)')
+  assert.equal(formatPeople({ people: 5000, year: 2025, note: 'Chưa gồm biển' }), 'Khoảng 5.000 người sinh sống ở đó (ước tính 2025). Chưa gồm biển')
+})
+test('no data is not zero people', () =>
+  assert.equal(formatPeople({ people: null, year: 2025, note: 'Không có dữ liệu dân số cho vùng này' }), 'Không có dữ liệu dân số cho vùng này'))
+test('an outline fits in a URL and keeps its area', () => {
+  const circle = (x, y, r, points) => Array.from({ length: points + 1 }, (_, i) => [x + r * Math.cos(i / points * 2 * Math.PI), y + r * Math.sin(i / points * 2 * Math.PI)])
+  const read = text => JSON.parse(decodeURIComponent(text))
+  const text = polygonParameter({ type: 'Polygon', coordinates: [circle(108, 16, 0.2, 4000), circle(108, 16, 0.1, 2000)] })
+  assert.ok(text.length <= 7000)
+  const { type, coordinates: [[outer, hole], ...others] } = read(text)
+  assert.equal(type, 'MultiPolygon')
+  assert.equal(others.length, 0)
+  for (const ring of [outer, hole]) assert.deepEqual(ring[0], ring.at(-1))
+  near(area(outer), area(circle(108, 16, 0.2, 4000)), 0.01)
+  near(area(hole), area(circle(108, 16, 0.1, 2000)), 0.02)
+  // What gets too small disappears, and never leaves its hole behind.
+  const small = read(polygonParameter({ type: 'MultiPolygon', coordinates: [[circle(108, 16, 0.2, 4000)], [circle(109, 16, 0.00004, 40), circle(109, 16, 0.00002, 40)]] }))
+  assert.equal(small.coordinates.length, 1)
+  const square = [[108, 16], [108.1, 16], [108.1, 16.1], [108, 16.1], [108, 16]]
+  assert.deepEqual(read(polygonParameter({ type: 'Polygon', coordinates: [square] })).coordinates, [[square]])
 })
 test('coordinates typed in the search box: latitude first, like map sites', () => {
   assert.deepEqual(parseCoordinates('16.534, 111.608'), [111.608, 16.534])

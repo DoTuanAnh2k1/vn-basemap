@@ -4,7 +4,7 @@
 //   CHROME=/path/to/chrome node addons/tests/check_demo.mjs http://localhost:8090 <image directory> [services]
 //
 // services: which add-ons must be detected, for example "search,routing". Add "places" when the map has
-// the offline search (files/vn-places.js). Exits with 1 on failure.
+// the offline search (files/vn-places.js), and "population" when it is loaded into gis. Exits with 1 on failure.
 import { check, finish, sleep, startChrome } from './chrome.mjs'
 
 const [url, images, services = ''] = process.argv.slice(2)
@@ -71,6 +71,10 @@ try {
     await click(700, 400)
     check(await until('document.getElementById("status").textContent.startsWith("Vùng")', 20), `reach: ${await status()}`)
     await drawn('reach')
+    // Without the data the page must not mention people at all.
+    if (expected.includes('population')) await until('document.getElementById("status").textContent.includes("người")', 20)
+    else await sleep(3000)
+    check(/ người sinh sống ở đó \(ước tính 20\d\d\)/.test(await status()) === expected.includes('population'), `people there: ${await status()}`)
     await shot('reach')
     await pick('info')
   }
