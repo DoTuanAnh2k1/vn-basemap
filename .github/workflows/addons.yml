@@ -163,21 +163,22 @@ jobs:
           echo "ROUTING_PORT=$ip:8082" > addons/routing/.env
           printf "GIS_FEATURES_PORT=$ip:8083\nGIS_TILES_PORT=$ip:8084\n" > addons/gis/.env
           echo "TERRAIN_PORT=$ip:8085" > addons/terrain/.env
+          printf "IMAGERY_PORT=$ip:8089\nSATELLITE_MAX_ZOOM=10\nLANDCOVER_MAX_ZOOM=10\n" > addons/imagery/.env
           echo "ADDRESS_PORT=$ip:8086" > addons/address/.env
           docker compose -f compose.vietnam.yml up -d
-          for a in gis terrain address; do docker compose -f addons/$a/compose.yml up -d; done
+          for a in gis terrain address imagery; do docker compose -f addons/$a/compose.yml up -d; done
           docker compose -f addons/routing/compose.yml up -d --wait --wait-timeout 600
-          HTTP_PORT=8091 HTTPS_PORT=8443 OPEN="routing features tiles terrain address demo" docker compose -f addons/gateway/compose.yml up -d --wait
-          for path in health features/collections.json tiles/catalog terrain/catalog address/health routing/status; do
+          HTTP_PORT=8091 HTTPS_PORT=8443 OPEN="routing features tiles terrain address imagery demo" docker compose -f addons/gateway/compose.yml up -d --wait
+          for path in health features/collections.json tiles/catalog terrain/catalog imagery/catalog address/health routing/status; do
             curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8091/$path
           done
-          for port in 8080 8082 8083 8084 8085 8086; do
+          for port in 8080 8082 8083 8084 8085 8086 8089; do
             for host in 127.0.0.1 "$(hostname -I | cut -d' ' -f1)"; do
               if curl -s -m 5 -o /dev/null "http://$host:$port"; then echo "$host:$port is still open"; exit 1; fi
             done
           done
       - name: Use the page through the gateway
-        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8091/demo images/gateway routing,features,population,tiles,terrain,address
+        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8091/demo images/gateway routing,features,population,tiles,terrain,address,imagery
       - name: The add-ons still find each other
         run: python3 addons/tests/check_mcp.py gis,population,routing,address || { docker compose -f addons/mcp/compose.yml logs; exit 1; }
       - name: Logs of the gateway

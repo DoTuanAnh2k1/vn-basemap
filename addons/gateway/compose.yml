@@ -5,7 +5,7 @@
 # Everything is set in addons/gateway/.env, for example
 #
 #   DOMAIN=map.example.vn        certificate from Let's Encrypt. Needs ports 80 and 443, and the name pointing here
-#   OPEN=search demo             for everyone. Choose from search routing features tiles terrain wms address demo
+#   OPEN=search demo             for everyone. Choose from search routing features tiles terrain imagery wms address demo
 #   PROTECTED=routing wms        only with one of
 #   TOKENS=...                   20 characters or more each
 #
@@ -38,6 +38,7 @@ services:
       GIS_FEATURES_PORT: ${GIS_FEATURES_PORT:-8083}
       GIS_TILES_PORT: ${GIS_TILES_PORT:-8084}
       TERRAIN_PORT: ${TERRAIN_PORT:-8085}
+      IMAGERY_PORT: ${IMAGERY_PORT:-8089}
       ADDRESS_PORT: ${ADDRESS_PORT:-8086}
       WMS_PORT: ${WMS_PORT:-8087}
     extra_hosts:

@@ -475,6 +475,7 @@ Dùng nginx vì image chính thức có đủ các phần đó cho cả amd64 v�
 | `routing` | `/routing/route?json=...` |
 | `features`, `tiles` (hai phần của `gis`) | `/features/collections/vn.communes/items.json`, `/tiles/provinces` |
 | `terrain` | `/terrain/elevation`, `/terrain/contours` |
+| `imagery` | `/imagery/satellite`, `/imagery/landcover` |
 | `wms` | `/wms/service?SERVICE=WMS&REQUEST=GetCapabilities` |
 | `address` | `/address/convert?q=...` |
 | `demo` | `/demo/` |
@@ -490,7 +491,7 @@ Dùng nginx vì image chính thức có đủ các phần đó cho cả amd64 v�
   ```
 
 - **Trang demo** trong `OPEN` chỉ hiện công cụ của các dịch vụ `OPEN`. Trong `PROTECTED` thì hỏi mật khẩu một lần, rồi dùng được cả hai loại.
-- **Giới hạn** cho mỗi IP, mỗi dịch vụ: mỗi giây 5 yêu cầu, riêng `tiles` và `wms` là 30, `terrain` và tile bản đồ không giới hạn; mỗi phút 10 file
+- **Giới hạn** cho mỗi IP, mỗi dịch vụ: mỗi giây 5 yêu cầu, riêng `tiles` và `wms` là 30, `terrain`, `imagery` và tile bản đồ không giới hạn; mỗi phút 10 file
   CSV. Có cho dồn thêm một ít, quá nữa thì báo lỗi 429. File CSV tối đa 100 MB, đổi bằng `ADDRESS_MAX_MB`. Khách dùng IPv6, và mọi khách nếu
   chạy bằng Docker Desktop, bị tính chung là một IP: chưa cần IPv6 thì đừng tạo bản ghi AAAA.
 - **Cập nhật bản đồ xong thì xoá tile đã lưu**, không thì có thể thấy tile cũ tới một ngày. Dung lượng tối đa là `CACHE_GB`, mặc định 5:
@@ -522,6 +523,7 @@ docker network inspect bridge --format "{{(index .IPAM.Config 0).Gateway}}"
 | `addons/routing/.env` | `ROUTING_PORT=172.17.0.1:8082` |
 | `addons/gis/.env` | `GIS_FEATURES_PORT=172.17.0.1:8083`, dòng sau `GIS_TILES_PORT=172.17.0.1:8084` |
 | `addons/terrain/.env` | `TERRAIN_PORT=172.17.0.1:8085` |
+| `addons/imagery/.env` | `IMAGERY_PORT=172.17.0.1:8089` |
 | `addons/address/.env` | `ADDRESS_PORT=172.17.0.1:8086` |
 | `addons/wms/.env` | `WMS_PORT=172.17.0.1:8087` |
 | `addons/demo/.env` | `DEMO_PORT=172.17.0.1:8090`, nếu có chạy |
