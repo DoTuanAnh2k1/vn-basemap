@@ -171,6 +171,22 @@ await places.locate(106.698, 10.7725)
 Tên và vị trí lấy từ OpenStreetMap nên có nơi còn thiếu, và chưa tìm được theo số nhà. Ranh giới xã chỉ để
 tham khảo, không thay cho hồ sơ địa giới.
 
+## Tiện ích GIS tuỳ chọn
+
+Bản phát hành chỉ gồm bản đồ tĩnh ở trên. Cần thêm thì tự bật từng phần trong [`addons/`](addons/README.md),
+chạy trên máy của bạn và không ảnh hưởng tới bản đồ:
+
+| Tiện ích | Làm được gì |
+|---|---|
+| `data` | Ranh giới 34 tỉnh/thành, cấp xã, đảo dạng GeoPackage và GeoJSON, mở bằng QGIS |
+| `search` | API tìm kiếm chuẩn Nominatim, có cả số nhà, và từ toạ độ ra địa chỉ đầy đủ |
+| `routing` | Tìm đường ô tô, xe máy, xe đạp, đi bộ, vùng đi tới được trong X phút |
+| `gis` | PostGIS, API GeoJSON có lọc, vector tile, nạp lớp dữ liệu riêng |
+| `terrain` | Độ cao, đổ bóng, địa hình 3D, đường đồng mức |
+| `demo` | Trang web dùng thử các phần trên, kèm đo đạc, vẽ, nhập và xuất GeoJSON |
+
+Mọi tiện ích đều trả về Hoàng Sa thuộc thành phố Đà Nẵng, Trường Sa thuộc tỉnh Khánh Hòa, Việt Nam.
+
 ## Tự dựng bản đồ
 
 Chỉ cần khi muốn dữ liệu OSM mới hơn, đổi style hoặc vùng phủ.
@@ -214,6 +230,7 @@ web/                   trang bản đồ, tìm địa điểm
 scripts/               dựng, tải planet và font/sprite, đóng gói, chụp thử offline
 tests/                 kiểm bản đồ sau khi dựng
 docker/                image công cụ (osmium, pyosmium, test)
+addons/                tiện ích GIS tuỳ chọn, không nằm trong bản phát hành
 ```
 
 ## Đóng góp

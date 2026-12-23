@@ -1,0 +1,109 @@
+name: Add-ons
+
+# Prepares the data once, then starts each add-on on it and checks the answers, above all for
+# Hoang Sa and Truong Sa.
+on:
+  pull_request:
+    paths: [addons/**, build/**, scripts/**, .github/workflows/addons.yml]
+  push:
+    branches: [main]
+    paths: [addons/**, build/**, scripts/**, .github/workflows/addons.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: addons-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  data:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Cache source data
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: region/region.osm.pbf
+          key: addon-region-${{ hashFiles('scripts/download-region.sh') }}
+      - name: Prepare and check
+        run: docker compose -f addons/data/compose.yml run --rm prepare
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: addon-data
+          path: addons/data/out
+          compression-level: 0
+          retention-days: 3
+
+  service:
+    needs: data
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # `up` alone already waits for the one-off loaders of the other two.
+          - {name: search, wait: --wait --wait-timeout 6600}
+          - {name: routing, wait: --wait --wait-timeout 6600}
+          - {name: gis}
+          - {name: terrain}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      COMPOSE_FILE: addons/${{ matrix.name }}/compose.yml
+      # Everything these checks need, in a fraction of the time of the full import.
+      SEARCH_STYLE: street
+      TERRAIN_MAX_ZOOM: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: addon-data
+          path: addons/data/out
+      - name: Start
+        run: docker compose up -d ${{ matrix.wait }}
+      - name: Check
+        run: |
+          sleep 5
+          python3 addons/tests/check_services.py ${{ matrix.name }}
+      - name: Load a layer of one's own
+        if: matrix.name == 'gis'
+        run: |
+          echo '{"type":"Feature","properties":{"note":"test"},"geometry":{"type":"Point","coordinates":[111.6,16.53]}}' > addons/gis/import/mine.geojson
+          docker compose run --rm load mine.geojson my_layer
+          docker compose restart features tiles
+          sleep 5
+          curl -fsS http://localhost:8083/collections/public.my_layer/items.json | grep '"test"'
+          curl -fsS -o /dev/null http://localhost:8084/my_layer
+      - name: Start again
+        run: docker compose up -d ${{ matrix.wait }}
+      - name: Logs
+        if: always()
+        run: docker compose logs --tail 100
+
+  demo:
+    needs: data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: addon-data
+          path: addons/data/out
+      - name: Start the map and the add-ons
+        run: |
+          docker compose -f compose.vietnam.yml up -d
+          for a in gis terrain demo; do docker compose -f addons/$a/compose.yml up -d; done
+          docker compose -f addons/routing/compose.yml up -d --wait --wait-timeout 3000
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
+      - name: Use the page
+        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images routing,features,tiles,terrain
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: demo-images
+          path: images/*.png
+          retention-days: 14

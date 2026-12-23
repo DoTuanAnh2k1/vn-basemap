@@ -1,0 +1,27 @@
+:root { --ink: #22313a; --muted: #5b6b75; --line: #d5dde1; --accent: #17607a }
+* { box-sizing: border-box }
+body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: var(--ink) }
+[hidden] { display: none !important }
+#map { position: absolute; inset: 0 }
+#panel {
+  position: absolute; top: 10px; left: 10px; width: 290px; max-height: calc(100% - 50px); overflow: auto;
+  display: grid; gap: 12px; padding: 12px; background: #fff; border-radius: 6px; box-shadow: 0 1px 6px rgb(0 0 0 / 30%)
+}
+form, .row { display: flex; gap: 6px }
+#query { flex: 1; min-width: 0 }
+input[type=search], select { font: inherit; color: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff }
+button { font: inherit; color: var(--accent); padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer }
+button:hover:enabled { border-color: var(--accent) }
+button:disabled { color: var(--muted); cursor: default; opacity: .6 }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+fieldset { display: grid; gap: 4px; margin: 0; padding: 0; border: 0 }
+legend { padding: 0 0 4px; font-weight: 600 }
+#travel { display: grid; gap: 6px }
+ul, ol { margin: 0; padding: 0; list-style: none }
+#steps { max-height: 200px; overflow: auto; padding-left: 22px; list-style: decimal }
+#results button { width: 100%; text-align: left; color: inherit; border-width: 0 0 1px; border-radius: 0 }
+#drawings li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-bottom: 6px }
+#status { margin: 0; color: var(--muted) }
+#status:empty { display: none }
+.maplibregl-popup-content { white-space: pre-line; padding-right: 22px }
+@media (max-width: 600px) { #panel { right: 10px; width: auto; max-height: 45% } }

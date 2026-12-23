@@ -1,0 +1,95 @@
+// Calculations of the demo page. No dependency on the browser: tested by addons/tests/geometry.test.mjs.
+const RADIUS = 6371008.8
+const rad = d => d * Math.PI / 180
+
+/** Length in metres of a list of [lon, lat]. */
+export function length (coords) {
+  let sum = 0
+  for (let i = 1; i < coords.length; i++) {
+    const [lon1, lat1] = coords[i - 1].map(rad)
+    const [lon2, lat2] = coords[i].map(rad)
+    const h = Math.sin((lat2 - lat1) / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2) ** 2
+    sum += 2 * RADIUS * Math.asin(Math.sqrt(h))
+  }
+  return sum
+}
+
+/** Area in square metres of a ring of [lon, lat], closed or not. */
+export function area (ring) {
+  let sum = 0
+  for (let i = 0; i < ring.length; i++) {
+    const [lon1, lat1] = ring[i].map(rad)
+    const [lon2, lat2] = ring[(i + 1) % ring.length].map(rad)
+    sum += (lon2 - lon1) * (2 + Math.sin(lat1) + Math.sin(lat2))
+  }
+  return Math.abs(sum * RADIUS * RADIUS / 2)
+}
+
+/** Encoded polyline to [lon, lat]. Valhalla uses six decimals. */
+export function decodePolyline (text, decimals = 6) {
+  const coords = []
+  const previous = [0, 0]
+  let i = 0
+  while (i < text.length) {
+    for (const axis of [0, 1]) {
+      let value = 0
+      let shift = 0
+      let byte
+      do {
+        byte = text.charCodeAt(i++) - 63
+        value |= (byte & 31) << shift
+        shift += 5
+      } while (byte >= 32)
+      previous[axis] += value & 1 ? ~(value >> 1) : value >> 1
+    }
+    coords.push([previous[1] / 10 ** decimals, previous[0] / 10 ** decimals])
+  }
+  return coords
+}
+
+const number = (value, digits) => value.toLocaleString('vi-VN', { maximumFractionDigits: digits })
+
+export const formatLength = m => m < 1000 ? `${number(m, 0)} m` : `${number(m / 1000, 2)} km`
+
+export const formatArea = m2 => m2 < 1e6 ? `${number(m2, 0)} m²` : `${number(m2 / 1e6, 2)} km²`
+
+export function formatDuration (seconds) {
+  const minutes = Math.max(1, Math.round(seconds / 60))
+  return minutes < 60 ? `${minutes} phút` : `${Math.floor(minutes / 60)} giờ ${minutes % 60} phút`
+}
+
+/** "lat, lon" to [lon, lat], null if the text is something else. Swapped values are recognised in Vietnam. */
+export function parseCoordinates (text) {
+  const match = text.trim().match(/^(-?\d+(?:\.\d+)?)(?:\s*,\s*|\s+)(-?\d+(?:\.\d+)?)$/)
+  if (!match) return null
+  let [lat, lon] = [Number(match[1]), Number(match[2])]
+  if (Math.abs(lat) > 90) [lat, lon] = [lon, lat]
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lon, lat] : null
+}
+
+const GEOMETRIES = ['Point', 'MultiPoint', 'LineString', 'MultiLineString', 'Polygon', 'MultiPolygon', 'GeometryCollection']
+
+/** Any GeoJSON object to a list of features with a geometry. */
+export function toFeatures (json) {
+  if (json?.type === 'FeatureCollection' && Array.isArray(json.features)) return json.features.flatMap(toFeatures)
+  if (json?.type === 'Feature') {
+    return json.geometry ? [{ type: 'Feature', properties: json.properties ?? {}, geometry: json.geometry }] : []
+  }
+  if (GEOMETRIES.includes(json?.type)) return [{ type: 'Feature', properties: {}, geometry: json }]
+  throw new Error('Not GeoJSON')
+}
+
+/** [[west, south], [east, north]] of a list of features, null when empty. */
+export function bounds (features) {
+  const box = [[Infinity, Infinity], [-Infinity, -Infinity]]
+  const visit = c => {
+    if (typeof c[0] !== 'number') return c.forEach(visit)
+    for (const i of [0, 1]) {
+      box[0][i] = Math.min(box[0][i], c[i])
+      box[1][i] = Math.max(box[1][i], c[i])
+    }
+  }
+  const visitGeometry = g => g.type === 'GeometryCollection' ? g.geometries.forEach(visitGeometry) : visit(g.coordinates)
+  features.forEach(f => visitGeometry(f.geometry))
+  return box[0][0] === Infinity ? null : box
+}

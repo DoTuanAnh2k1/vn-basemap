@@ -1,0 +1,14 @@
+# Data shared by the other add-ons. Run once, and again to update:
+#
+#   docker compose -f addons/data/compose.yml run --rm prepare
+#
+# Result in addons/data/out/. See addons/README.md.
+name: vn-basemap-data
+
+services:
+  prepare:
+    build: .
+    image: vn-basemap-addon-tools
+    volumes:
+      - ../..:/w
+    command: ["bash", "addons/data/prepare.sh"]

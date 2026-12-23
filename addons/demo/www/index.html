@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bản đồ Việt Nam và công cụ GIS</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <div id="map"></div>
+  <aside id="panel" aria-label="Công cụ bản đồ">
+    <form id="search" role="search">
+      <input id="query" type="search" placeholder="Toạ độ, ví dụ 16.534, 111.608" aria-label="Tìm kiếm" autocomplete="off">
+      <button>Tìm</button>
+    </form>
+    <ul id="results" hidden></ul>
+
+    <fieldset id="modes">
+      <legend>Bấm lên bản đồ để</legend>
+      <label><input type="radio" name="mode" value="info" checked> Xem vị trí</label>
+      <label data-needs="routing" hidden><input type="radio" name="mode" value="route"> Tìm đường</label>
+      <label data-needs="routing" hidden><input type="radio" name="mode" value="reach"> Vùng đi tới được</label>
+      <label><input type="radio" name="mode" value="Point"> Vẽ điểm</label>
+      <label><input type="radio" name="mode" value="LineString"> Đo, vẽ đường</label>
+      <label><input type="radio" name="mode" value="Polygon"> Đo, vẽ vùng</label>
+    </fieldset>
+
+    <div id="travel" hidden>
+      <label>Đi bằng
+        <select id="costing">
+          <option value="motor_scooter">Xe máy</option>
+          <option value="auto">Ô tô</option>
+          <option value="bicycle">Xe đạp</option>
+          <option value="pedestrian">Đi bộ</option>
+        </select>
+      </label>
+      <label id="minutes-label" hidden>Trong
+        <select id="minutes"><option>10</option><option selected>20</option><option>30</option><option>60</option></select> phút
+      </label>
+    </div>
+    <p id="status" role="status"></p>
+    <button id="finish" type="button" hidden>Xong</button>
+    <ol id="steps" hidden></ol>
+
+    <fieldset id="layers" hidden>
+      <legend>Lớp bản đồ</legend>
+      <label data-needs="tiles" hidden><input type="checkbox" data-layer="boundaries"> Ranh giới tỉnh, xã</label>
+      <label data-needs="terrain" hidden><input type="checkbox" data-layer="hillshade"> Đổ bóng địa hình</label>
+      <label data-needs="terrain" hidden><input type="checkbox" data-layer="contours"> Đường đồng mức</label>
+      <label data-needs="terrain" hidden><input type="checkbox" data-layer="relief"> Địa hình 3D</label>
+    </fieldset>
+
+    <section aria-label="Hình đã vẽ">
+      <ul id="drawings"></ul>
+      <div class="row">
+        <button id="import" type="button">Nhập GeoJSON</button>
+        <button id="export" type="button" disabled>Xuất</button>
+        <button id="clear" type="button" disabled>Xoá hết</button>
+        <input id="file" type="file" accept=".geojson,.json,application/geo+json" hidden>
+      </div>
+    </section>
+  </aside>
+</body>
+</html>

@@ -1,0 +1,38 @@
+# Elevation tiles for hillshade and 3D terrain, and contour lines (Martin).
+#
+#   docker compose -f addons/data/compose.yml run --rm prepare      once
+#   docker compose -f addons/terrain/compose.yml up -d
+#
+#   http://localhost:8085/elevation    raster-dem, terrarium encoding
+#   http://localhost:8085/contours     vector, layer `contour`
+#
+# The first start downloads elevation tiles (Terrain Tiles on AWS). Later starts need no Internet.
+name: vn-basemap-terrain
+
+services:
+  download:
+    build: ../data
+    image: vn-basemap-addon-tools
+    environment:
+      # 11 is about 70 m per pixel. Each level more takes about four times the space, 14 at most.
+      MAX_ZOOM: ${TERRAIN_MAX_ZOOM:-11}
+    volumes:
+      - tiles:/tiles
+      - ../data/out:/data:ro
+      - ./download.py:/download.py:ro
+    command: ["python3", "/download.py", "/data/coverage.geojson", "/tiles"]
+
+  tiles:
+    image: ghcr.io/maplibre/martin:2.1.0
+    depends_on:
+      download: {condition: service_completed_successfully}
+    command: ["--config", "/martin.yml"]
+    ports:
+      - "${TERRAIN_PORT:-8085}:3000"
+    volumes:
+      - tiles:/tiles:ro
+      - ./martin.yml:/martin.yml:ro
+    restart: unless-stopped
+
+volumes:
+  tiles:

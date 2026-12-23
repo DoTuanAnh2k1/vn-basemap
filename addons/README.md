@@ -1,0 +1,149 @@
+# Tiện ích GIS
+
+Các phần tuỳ chọn chạy thêm bên cạnh bản đồ. Mỗi thư mục độc lập: bật cái nào dùng cái đó, tắt đi không
+ảnh hưởng tới bản đồ. Chỉ cần Docker, chạy được trên Windows, macOS và Linux.
+
+## Chủ quyền
+
+Hoàng Sa thuộc thành phố Đà Nẵng, Trường Sa thuộc tỉnh Khánh Hòa, Việt Nam. Phần mềm và dữ liệu có sẵn
+thường không thể hiện đúng như vậy, nên các tiện ích sửa lại từ gốc:
+
+- Dữ liệu OSM thô có tên nước ngoài ở hai quần đảo. Các tiện ích chỉ dùng dữ liệu đã làm sạch, cùng quy tắc
+  với bản đồ.
+- Ranh giới trong OSM thiếu Đặc khu Hoàng Sa, và ranh giới Việt Nam, Đà Nẵng, Khánh Hòa không phủ đủ hai quần
+  đảo. `data` bổ sung các phần thiếu, cùng tên tiếng Việt của từng đảo, đá.
+- Nominatim kèm sẵn một bảng quốc gia gán Hoàng Sa và một phần Trường Sa cho nước khác. `search` thay bảng này.
+
+`addons/tests/` kiểm từng đảo và cả vùng biển giữa các đảo trên mọi tiện ích. Nâng phiên bản image thì chạy lại.
+
+Phần ranh giới bổ sung là vùng dự án dùng để vẽ hai quần đảo, không phải đường cơ sở hay ranh giới pháp lý.
+
+## Bắt đầu
+
+Chuẩn bị dữ liệu một lần. Lần đầu tải khoảng 920 MB dữ liệu OSM đã cắt sẵn:
+
+```
+docker compose -f addons/data/compose.yml run --rm prepare
+```
+
+Rồi bật phần cần dùng:
+
+```
+docker compose -f addons/search/compose.yml up -d
+docker compose -f addons/routing/compose.yml up -d
+docker compose -f addons/gis/compose.yml up -d
+docker compose -f addons/terrain/compose.yml up -d
+docker compose -f addons/demo/compose.yml up -d
+```
+
+| Tiện ích | Địa chỉ | Đổi cổng trong `.env` |
+|---|---|---|
+| Bản đồ (`docker compose up -d`) | http://localhost:8080 | `PORT` |
+| `search` | http://localhost:8081 | `SEARCH_PORT` |
+| `routing` | http://localhost:8082 | `ROUTING_PORT` |
+| `gis`: API GeoJSON | http://localhost:8083 | `GIS_FEATURES_PORT` |
+| `gis`: vector tile | http://localhost:8084 | `GIS_TILES_PORT` |
+| `gis`: PostGIS | localhost:5433, chỉ từ máy này | `GIS_DB_PORT` |
+| `terrain` | http://localhost:8085 | `TERRAIN_PORT` |
+| `demo` | http://localhost:8090 | `DEMO_PORT` |
+
+File `.env` đặt trong thư mục của tiện ích, ví dụ `addons/search/.env`. Đổi cổng thì sửa cả
+`addons/demo/www/config.js` để trang demo tìm thấy.
+
+`search` và `routing` xử lý dữ liệu ở lần chạy đầu nên phải chờ. Xem tiến độ bằng `logs -f`, ví dụ
+`docker compose -f addons/search/compose.yml logs -f`. Tắt bằng `down`, xoá cả dữ liệu bằng `down -v`.
+
+Sau khi tải ảnh Docker và dữ liệu, mọi tiện ích chạy không cần Internet.
+
+## Dữ liệu (`data`)
+
+Kết quả nằm trong `addons/data/out/`:
+
+| File | Nội dung |
+|---|---|
+| `vietnam-admin.gpkg` | 4 lớp `country`, `provinces`, `communes`, `islands`. Kéo thẳng vào QGIS |
+| `country.geojson`, `provinces.geojson`, `communes.geojson`, `islands.geojson` | Cùng các lớp đó, mỗi lớp một file |
+| `vietnam.osm.pbf` | OSM Việt Nam đã làm sạch, dùng được với các công cụ OSM khác |
+
+Ranh giới tỉnh ven biển trong OSM gồm cả vùng biển, đừng dùng để tính diện tích đất liền.
+
+## Tìm kiếm (`search`)
+
+[Nominatim](https://nominatim.org/release-docs/latest/api/Overview/). Tìm theo tên, và từ toạ độ ra địa chỉ:
+
+```
+http://localhost:8081/search?q=Đảo Song Tử Tây&format=jsonv2
+http://localhost:8081/reverse?lat=16.534&lon=111.608&format=jsonv2
+```
+
+Bản đồ đã có sẵn tìm địa điểm offline (`vn-places.js`), nhẹ hơn và gợi ý khi đang gõ. Cần `search` khi muốn tìm
+theo số nhà, muốn API cho backend, hoặc dùng thư viện đã hỗ trợ Nominatim. Máy yếu thì đặt `SEARCH_STYLE=street` (chỉ địa danh và
+đường) hoặc `address` trong `addons/search/.env` trước lần chạy đầu.
+
+## Tìm đường (`routing`)
+
+[Valhalla](https://valhalla.github.io/valhalla/api/). `costing` nhận `auto` (ô tô), `motor_scooter` (xe máy),
+`bicycle`, `pedestrian`:
+
+```
+http://localhost:8082/route?json={"locations":[{"lat":16.0544,"lon":108.2022},{"lat":16.061,"lon":108.2478}],"costing":"motor_scooter","language":"vi-VN"}
+http://localhost:8082/isochrone?json={"locations":[{"lat":16.0544,"lon":108.2022}],"costing":"motor_scooter","contours":[{"time":15}],"polygons":true}
+```
+
+Còn có bảng khoảng cách nhiều điểm (`sources_to_targets`), sắp thứ tự điểm giao hàng (`optimized_route`) và
+khớp vệt GPS vào đường (`trace_route`).
+
+## PostGIS và API (`gis`)
+
+Lớp có sẵn: `vn.country`, `vn.provinces`, `vn.communes`, `vn.islands`, và OSM trong `osm.points`, `osm.lines`,
+`osm.multipolygons`. Bảng mới có cột hình học sẽ tự được phát.
+
+```
+http://localhost:8083/collections/vn.communes/items.json?province=Thành phố Đà Nẵng&limit=200
+http://localhost:8083/functions/locate/items.json?lon=111.92&lat=8.645
+http://localhost:8083/functions/nearby/items.json?lon=105.8525&lat=21.0288&radius=500&tag=amenity&value=cafe
+http://localhost:8084/provinces
+```
+
+`locate` cho biết xã, tỉnh của một toạ độ. `nearby` tìm điểm OSM theo bán kính mét. Địa chỉ cuối là TileJSON,
+dán vào MapLibre hoặc QGIS.
+
+Nạp lớp của bạn (GeoJSON, GeoPackage, Shapefile nén `.zip`, KML, CSV có cột toạ độ...): chép file vào
+`addons/gis/import/`, rồi
+
+```
+docker compose -f addons/gis/compose.yml run --rm load cua-hang.geojson cua_hang
+docker compose -f addons/gis/compose.yml restart features tiles
+```
+
+Kết nối QGIS: máy chủ `localhost`, cổng `5433`, cơ sở dữ liệu, tài khoản và mật khẩu đều là `gis`. Trước khi mở
+cho máy khác truy cập, đặt `GIS_PASSWORD` và `GIS_READER_PASSWORD` trong `addons/gis/.env` trước lần chạy đầu.
+API và tile chỉ đọc, nhưng không có đăng nhập: ai truy cập được cổng thì xem được mọi bảng.
+
+## Địa hình (`terrain`)
+
+Tile độ cao [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) của vùng phủ, tải một lần. Trong MapLibre:
+
+```js
+map.addSource('elevation', { type: 'raster-dem', url: 'http://localhost:8085/elevation', encoding: 'terrarium', tileSize: 256 })
+map.addSource('contours', { type: 'vector', url: 'http://localhost:8085/contours' })   // lớp `contour`: ele, major
+```
+
+Mặc định tới zoom 11. Muốn chi tiết hơn thì đặt `TERRAIN_MAX_ZOOM=12` trong `addons/terrain/.env`.
+
+## Trang demo (`demo`)
+
+Cần bản đồ đang chạy. Trang tự nhận tiện ích nào đang bật và chỉ hiện công cụ tương ứng. Chưa bật
+`search` thì trang dùng tìm kiếm có sẵn của bản đồ. Đo, vẽ, nhập và xuất
+GeoJSON không cần tiện ích nào. Hình vẽ không được lưu trên máy chủ, nhớ xuất ra file trước khi đóng trang.
+
+## Cập nhật dữ liệu
+
+Xoá `region/region.osm.pbf`, `git pull`, chạy lại `prepare`. `gis` tự nạp lại khi `up -d`. `search` và `routing`
+cần `down -v` rồi `up -d`.
+
+## Kiểm tra
+
+```
+python3 addons/tests/check_services.py search      # hoặc routing, gis, terrain
+```

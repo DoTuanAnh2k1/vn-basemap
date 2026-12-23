@@ -15,15 +15,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Shell scripts
-        run: shellcheck --severity=warning scripts/*.sh
+        run: shellcheck --severity=warning scripts/*.sh addons/*/*.sh addons/gis/sql/*.sh
       - name: Python
-        run: pipx run ruff==0.14.0 check --select E9,F build tests
+        run: pipx run ruff==0.14.0 check --select E9,F build tests addons
       - name: JavaScript
-        run: for f in web/files/*.js tests/*.mjs; do node --check --input-type=module < "$f"; done
+        run: |
+          for f in web/files/*.js tests/*.mjs addons/demo/www/*.mjs addons/tests/*.mjs; do node --check --input-type=module < "$f"; done
+          node --test addons/tests/geometry.test.mjs
       - name: Compose files
         run: |
           docker compose config --quiet
           docker compose -f compose.vietnam.yml config --quiet
+          for f in addons/*/compose.yml; do docker compose -f "$f" config --quiet; done
       - name: JSON data
         run: |
           for f in build/*.json build/*.geojson; do

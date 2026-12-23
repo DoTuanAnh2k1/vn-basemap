@@ -14,6 +14,7 @@ Thank you for helping. Issues and pull requests are welcome in Vietnamese or Eng
 | Foreign name elsewhere in the East Sea | `build/clean_sea.py`, area in `build/east-sea.geojson` |
 | Search results, commune lookup | `build/place_index.py`, `web/files/vn-places.js`, checked by `tests/check_places.mjs` |
 | Map page, dark colours | `web/`, `build/dark_style.py` |
+| Search API, routing, PostGIS, terrain, demo page | `addons/`, see [addons/README.md](addons/README.md) |
 | Installation | `compose.yml`, `compose.vietnam.yml`, `README.md` |
 
 Not sure? Open an issue first. Please also do so before starting a large change.
@@ -61,10 +62,23 @@ labels compete for space, so a style change elsewhere can hide one of them.
 Changed the coverage area? The ready-cut region does not extend past it, so run
 `scripts/build.sh` without `--from-region`.
 
+## Add-ons
+
+Each directory in `addons/` runs on its own and must not change the released map. They all read
+`addons/data/out/`, never the raw `region/region.osm.pbf`. An add-on that returns places needs checks in
+`addons/tests/` showing that Hoang Sa and Truong Sa are in Vietnam: third-party software often ships its own
+country data that says otherwise.
+
+```bash
+docker compose -f addons/data/compose.yml run --rm prepare
+docker compose -f addons/gis/compose.yml up -d
+python3 addons/tests/check_services.py gis
+```
+
 ## Pull requests
 
 GitHub Actions checks every pull request: linting always, a Vietnam-only build with
-`tests/check_basemap.py` when the map changes, and a real installation when a compose file changes. The
+`tests/check_basemap.py` when the map changes, a real installation when a compose file changes, and every add-on when `addons/` or the data steps change. The
 rendered images are attached to the build run as `map-images`. On your first pull request the
 maintainer has to approve the run.
 
