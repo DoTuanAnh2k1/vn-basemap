@@ -24,7 +24,7 @@ try {
   check(await until('document.body?.dataset.ready === "true"'), 'page is ready')
 
   const shown = name => run(`[...document.querySelectorAll('[data-needs=${name}]')].some(e => !e.hidden)`)
-  for (const name of ['routing', 'tiles', 'terrain', 'address']) check(await shown(name) === expected.includes(name), `tools of ${name}: ${expected.includes(name) ? 'shown' : 'hidden'}`)
+  for (const name of ['routing', 'tiles', 'terrain', 'address', 'imagery']) check(await shown(name) === expected.includes(name), `tools of ${name}: ${expected.includes(name) ? 'shown' : 'hidden'}`)
 
   await pick('LineString')
   await click(600, 300)
@@ -138,6 +138,21 @@ try {
     for (const layer of layers) await run(`document.querySelector('[data-layer=${layer}]').click()`)
     await drawn(`layers of ${service}`)
     await shot(service)
+  }
+  if (expected.includes('imagery')) {
+    // Hoang Sa, then An Bang, which has no picture.
+    for (const [name, at] of [['hoang-sa', '#11/16.5/111.65'], ['an-bang', '#11/7.892/112.921']]) {
+      await run(`location.hash = '${at}'`)
+      for (const layer of ['satellite', 'landcover']) {
+        await run(`document.querySelector('[data-layer=${layer}]').click()`)
+        await sleep(4000)
+        await shot(`imagery-${name}-${layer}`)
+      }
+      await click(900, 300, 2000)
+      const told = await run('document.getElementById("landcover-status").textContent')
+      check(/^Điểm vừa bấm/.test(told), `land cover near ${name}: ${told}`)
+      for (const layer of ['satellite', 'landcover']) await run(`document.querySelector('[data-layer=${layer}]').click()`)
+    }
   }
   check(!errors.length, `no script error ${errors.join('\n')}`)
 } catch (error) {

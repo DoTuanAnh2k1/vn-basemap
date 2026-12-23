@@ -7,5 +7,6 @@ window.SERVICES = {
   features: at(8083),
   tiles: at(8084),
   terrain: at(8085),
-  address: at(8086)
+  address: at(8086),
+  imagery: at(8089)
 }

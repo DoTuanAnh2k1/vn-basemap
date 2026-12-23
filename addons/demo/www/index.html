@@ -46,11 +46,21 @@
 
     <fieldset id="layers" hidden>
       <legend>Lớp bản đồ</legend>
+      <label data-needs="imagery" hidden><input type="checkbox" data-layer="satellite"> Ảnh vệ tinh 2021</label>
+      <label data-needs="imagery" hidden><input type="checkbox" data-layer="landcover"> Lớp phủ mặt đất 2021</label>
       <label data-needs="tiles" hidden><input type="checkbox" data-layer="boundaries"> Ranh giới tỉnh, xã</label>
       <label data-needs="terrain" hidden><input type="checkbox" data-layer="hillshade"> Đổ bóng địa hình</label>
       <label data-needs="terrain" hidden><input type="checkbox" data-layer="contours"> Đường đồng mức</label>
       <label data-needs="terrain" hidden><input type="checkbox" data-layer="relief"> Địa hình 3D</label>
     </fieldset>
+
+    <section id="landcover" aria-label="Chú giải lớp phủ mặt đất" hidden>
+      <p id="landcover-status" role="status"></p>
+      <ul id="landcover-classes"></ul>
+      <small>Bấm lên bản đồ để xem loại lớp phủ, vẽ vùng để xem tỉ lệ. Máy phân loại từ ảnh vệ tinh, có chỗ sai.
+        <a href="https://esa-worldcover.org/en/data-access">© ESA WorldCover project 2021</a> / Contains modified Copernicus Sentinel data (2021)
+        processed by ESA WorldCover consortium, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
+    </section>
 
     <details id="address" data-needs="address" hidden>
       <summary>Đổi địa chỉ cũ sang mới</summary>

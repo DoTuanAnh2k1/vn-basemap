@@ -54,6 +54,7 @@ jobs:
           - {name: terrain}
           - {name: wms}
           - {name: address, wait: --wait --wait-timeout 120}
+          - {name: imagery}
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -62,6 +63,8 @@ jobs:
       # Everything these checks need, in a fraction of the time of the full import.
       SEARCH_STYLE: street
       TERRAIN_MAX_ZOOM: 10
+      SATELLITE_MAX_ZOOM: 10
+      LANDCOVER_MAX_ZOOM: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -137,7 +140,8 @@ jobs:
       - name: Start the map and the add-ons
         run: |
           docker compose -f compose.vietnam.yml up -d
-          for a in gis terrain address demo; do docker compose -f addons/$a/compose.yml up -d; done
+          export SATELLITE_MAX_ZOOM=10 LANDCOVER_MAX_ZOOM=10
+          for a in gis terrain address imagery demo; do docker compose -f addons/$a/compose.yml up -d; done
           docker compose -f addons/routing/compose.yml up -d --wait --wait-timeout 3000
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
       - name: Load the population
@@ -146,7 +150,7 @@ jobs:
           docker compose -f addons/gis/compose.yml restart features tiles
           python3 addons/tests/check_services.py population
       - name: Use the page
-        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images routing,features,population,tiles,terrain,address
+        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images routing,features,population,tiles,terrain,address,imagery
       - name: Use the add-ons through MCP
         run: |
           docker compose -f addons/mcp/compose.yml up -d --wait
