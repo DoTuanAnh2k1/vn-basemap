@@ -33,6 +33,8 @@ def main(src, directory):
     country, provinces, communes = [], [], []
     for f in read_features(src):
         p = f["properties"]
+        if p.get("boundary") != "administrative":  # boundary=historic: the provinces before July 2025
+            continue
         level, full = p.get("admin_level"), vn_name(p)
         if level == "2" and (p.get("ISO3166-1") == "VN" or p.get("name") == "Việt Nam"):
             country.append(({"name": "Việt Nam", "iso_code": "VN"}, shape(f["geometry"])))

@@ -99,7 +99,8 @@ def main(admin_path, pbf_path, osc_path):
     boundaries = {}
     for f in read_features(admin_path):
         k = key(f["properties"])
-        if k in wanted:
+        # Former provinces are in the file too, as boundary=historic.
+        if k in wanted and f["properties"].get("boundary") == "administrative":
             boundaries[k] = shape(f["geometry"])
 
     out = Additions()

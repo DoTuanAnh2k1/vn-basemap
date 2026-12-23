@@ -51,7 +51,7 @@ class Osm:
         return self.way([(west, south), (east, south), (east, north), (west, north), (west, south)])
 
     def boundary(self, level, name, outer, inner=(), **tags):
-        self.relations.append(([(w, "outer") for w in outer] + [(w, "inner") for w in inner],
+        self.relations.append(([("way", w, "outer") for w in outer] + [("way", w, "inner") for w in inner],
                                {"type": "boundary", "boundary": "administrative", "admin_level": level,
                                 "name": name, **{k.replace("_", ":"): v for k, v in tags.items()}}))
 
@@ -67,7 +67,7 @@ class Osm:
             for i, refs in enumerate(self.ways, 1):
                 f.write(f'<way id="{i}" {meta}>{"".join(f"""<nd ref="{r}"/>""" for r in refs)}</way>\n')
             for i, (members, tags) in enumerate(self.relations, 1):
-                members = "".join(f'<member type="way" ref="{r}" role="{role}"/>' for r, role in members)
+                members = "".join(f'<member type="{kind}" ref="{r}" role="{role}"/>' for kind, r, role in members)
                 f.write(f'<relation id="{i}" {meta}>{members}{tag(tags)}</relation>\n')
             f.write("</osm>\n")
 
@@ -105,6 +105,11 @@ def country(coast=109.02):
     osm.boundary("6", "Đặc khu Trường Sa", reefs)
 
     # What has to disappear
+    # Former provinces. Being members of the country, they come along when its boundary is filtered out.
+    for name, west in (("Tỉnh An Giang cũ", 105), ("Tỉnh Khánh Hòa", 107)):
+        osm.boundary("4", name, [osm.box(west + 0.01, 12.01, west + 1, 12.4)])
+        osm.relations[-1][1]["boundary"] = "historic"
+        osm.relations[0][0].append(("relation", len(osm.relations), "subarea"))
     osm.boundary("2", "ລາວ", [osm.box(103, 16, 104.99, 17)], **{"ISO3166-1": "LA"})
     osm.boundary("4", "ແຂວງວຽງຈັນ", [osm.box(103, 16, 104.99, 16.5)], name_vi="Tỉnh Viêng Chăn")
     osm.boundary("5", "三沙市", [osm.box(111, 15.6, 113, 17.2)], name_vi="Tam Sa")
@@ -184,7 +189,8 @@ class Prepare(unittest.TestCase):
 
     def test_osmium_builds_every_boundary(self):
         """osmium export leaves out an invalid relation without a word."""
-        found = list(read_features(os.path.join(self.dir, "region", "addon-admin.geojsonseq")))
+        found = [f for f in read_features(os.path.join(self.dir, "region", "addon-admin.geojsonseq"))
+                 if f["properties"]["boundary"] == "administrative"]
         self.assertEqual(len(found), 1 + 34 + 34 * COMMUNES + 2)
         for f in found:
             self.assertTrue(shape(f["geometry"]).is_valid, f["properties"])
