@@ -226,8 +226,10 @@ class Prepare(unittest.TestCase):
         found = run(self.out, "ogrinfo", "-ro", "-so", "-al", "vietnam-admin.gpkg")
         counts = dict(zip(re.findall(r"^Layer name: (\w+)", found, re.M), re.findall(r"^Feature Count: (\d+)", found, re.M)))
         self.assertEqual(counts, {k: str(len(v)) for k, v in self.layers.items()})
-        # The columns used by addons/gis/sql/functions.sql
-        found = run(self.out, "ogrinfo", "-ro", "vietnam.osm.pbf", "points")
+        # The columns used by addons/gis/sql/functions.sql. GDAL refuses blocks compressed over 100 times, which
+        # real data never reaches but thousands of nearly identical communes do.
+        run(self.dir, "osmium", "cat", self.osm_path(), "-f", "pbf,pbf_compression=none", "-o", "region/plain.osm.pbf")
+        found = run(self.dir, "ogrinfo", "-ro", "region/plain.osm.pbf", "points")
         for column in ("osm_id", "name", "place", "highway", "barrier", "man_made", "ref", "other_tags"):
             self.assertRegex(found, rf"(?m)^{column}: String")
         self.assertIn('"amenity"=>"cafe"', found)
