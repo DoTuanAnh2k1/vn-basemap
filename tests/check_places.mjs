@@ -1,0 +1,53 @@
+// Runs web/files/vn-places.js on freshly built data:  node tests/check_places.mjs <files-dir>
+import { readFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const dir = resolve(process.argv[2])
+const { VnPlaces } = await import(pathToFileURL(resolve('web/files/vn-places.js')))
+const places = new VnPlaces('', async url => JSON.parse(await readFile(join(dir, url), 'utf8')))
+let failed = 0
+function check (ok, what, got) {
+  if (!ok) failed++
+  console.log(ok ? 'ok  ' : 'FAIL', what, ok ? '' : JSON.stringify(got))
+}
+
+// [query, name expected among the first n results, n]
+for (const [query, name, n] of [
+  ['Đà Nẵng', 'Thành phố Đà Nẵng', 1],
+  ['da nang', 'Thành phố Đà Nẵng', 1],
+  ['khanh ho', 'Tỉnh Khánh Hòa', 1],
+  ['hoang sa', 'Quần đảo Hoàng Sa', 2],
+  ['truong sa', 'Quần đảo Trường Sa', 2],
+  ['dac khu hoang sa', 'Đặc khu Hoàng Sa', 1],
+  ['đảo song tử tây', 'Đảo Song Tử Tây', 1],
+  ['phuong ben thanh', 'Phường Bến Thành', 1],
+  ['ho hoan kiem', 'Hồ Hoàn Kiếm', 3],
+  ['sân bay nội bài', 'Sân bay Quốc tế Nội Bài', 5]
+]) {
+  const found = await places.search(query)
+  check(found.slice(0, n).some(p => p.name === name), `search "${query}" -> ${name}`, found.map(p => p.name))
+}
+const streets = await places.search('nguyen hue ho chi minh')
+check(streets.slice(0, 3).some(p => /Nguyễn Huệ$/.test(p.name) && p.province === 'Thành phố Hồ Chí Minh'),
+  'street with its province', streets)
+check((await places.search('zzqx')).length === 0, 'nonsense finds nothing')
+
+for (const [what, lon, lat, commune, province] of [
+  ['Hoan Kiem lake', 105.8524, 21.0288, 'Phường Hoàn Kiếm', 'Thành phố Hà Nội'],
+  ['Ben Thanh market', 106.698, 10.7725, 'Phường Bến Thành', 'Thành phố Hồ Chí Minh'],
+  ['Phu Lam island', 112.335, 16.835, 'Đặc khu Hoàng Sa', 'Thành phố Đà Nẵng'],
+  ['Truong Sa island', 111.92, 8.645, 'Đặc khu Trường Sa', 'Tỉnh Khánh Hòa']
+]) {
+  const r = await places.locate(lon, lat)
+  check(r?.commune === commune && r?.province === province, `locate ${what} -> ${commune}, ${province}`,
+    r && [r.commune, r.province])
+}
+check(await places.locate(102.6, 17.96) === null, 'Vientiane is outside')
+
+// Administrative units
+const index = await places.load('search/index.json')
+check(new Set(index.admin.map(a => a[1])).size === 34, '34 provinces')
+check(index.admin.length > 3200, 'communes', index.admin.length)
+console.log(failed ? `\n${failed} CHECKS FAILED` : '\nALL CHECKS PASSED')
+process.exit(failed ? 1 : 0)

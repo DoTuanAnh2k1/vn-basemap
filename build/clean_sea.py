@@ -8,12 +8,17 @@ Rules, for objects inside the area (east-sea.geojson, open water only):
   - An object with name:vi keeps that name and no other: the sea is "Biển Đông".
   - Objects with a value in a foreign script, and straits without name:vi, lose their name and
     administrative tags. (Seamounts are tagged natural=strait in OSM.)
+  - Objects with an address lose all tags: a house in the open sea is a mapping mistake.
   - Vietnamese administrative boundaries are left untouched.
   - A relation is only edited when all its known members are inside, so that provinces or countries
     whose waters reach into the area keep their names on land.
 
+Outside the area, seas, bays and straits whose name holds the Vietnamese name next to a foreign one
+("北部湾 Vịnh Bắc Bộ") keep the Vietnamese name only.
+
     osmium extract -s complete_ways -p east-sea.geojson region.osm.pbf -o sea.osm.pbf
-    python clean_sea.py east-sea.geojson sea.osm.pbf sea.osc
+    osmium tags-filter -R region.osm.pbf nwr/place=sea,ocean nwr/natural=bay,strait -o waters.osm.pbf
+    python clean_sea.py east-sea.geojson sea.osm.pbf waters.osm.pbf sea.osc
 """
 import json
 import sys
@@ -29,22 +34,37 @@ def is_name(k):
     return any(k == p or k.startswith((p + ":", p + "_")) for p in NAME_KEYS)
 
 
+def vietnamese_only(tags):
+    new = {k: v for k, v in tags.items() if not is_name(k) and not FOREIGN_SCRIPT.search(v)}
+    new["name"] = new["name:vi"] = tags["name:vi"]
+    return new
+
+
 def clean(tags):
+    if any(k.startswith("addr:") for k in tags):
+        return {}
     if tags.get("name:vi"):
-        new = {k: v for k, v in tags.items() if not is_name(k) and not FOREIGN_SCRIPT.search(v)}
-        new["name"] = new["name:vi"] = tags["name:vi"]
-        return new
+        return vietnamese_only(tags)
     if tags.get("natural") == "strait" or any(FOREIGN_SCRIPT.search(v) for v in tags.values()):
         return {k: v for k, v in tags.items() if not should_drop(k, v)}
     return tags
 
 
-def main(area_path, sea_path, osc_path):
+def main(area_path, sea_path, waters_path, osc_path):
     with open(area_path, encoding="utf-8") as f:
         area = prep(shape(json.load(f)["features"][0]["geometry"]))
 
-    nodes, ways = set(), set()
+    nodes, ways, done = set(), set(), set()
     w = osmium.SimpleWriter(osc_path, overwrite=True)
+
+    def write(o, old, new):
+        kind = "node" if o.is_node() else "way" if o.is_way() else "relation"
+        if new == old or (kind, o.id) in done:
+            return
+        done.add((kind, o.id))
+        getattr(w, f"add_{kind}")(o.replace(tags=new, version=o.version + 1))
+        print(f"{kind} {o.id}: {old.get('name', '(no name)')} -> {new.get('name', '(removed)')}")
+
     for o in osmium.FileProcessor(sea_path).with_locations():
         if o.is_node():
             if not (o.location.valid() and area.contains(Point(o.location.lon, o.location.lat))):
@@ -61,15 +81,15 @@ def main(area_path, sea_path, osc_path):
         old = dict(o.tags)
         if not old or is_vn_boundary(old):
             continue
-        new = clean(old)
-        if new == old:
-            continue
-        edited = o.replace(tags=new, version=o.version + 1)
-        (w.add_node if o.is_node() else w.add_way if o.is_way() else w.add_relation)(edited)
-        kind = "node" if o.is_node() else "way" if o.is_way() else "relation"
-        print(f"{kind} {o.id}: {old.get('name', '(no name)')} -> {new.get('name', '(removed)')}")
+        write(o, old, clean(old))
+
+    for o in osmium.FileProcessor(waters_path):
+        old = dict(o.tags)
+        name, vi = old.get("name", ""), old.get("name:vi")
+        if vi and vi in name and FOREIGN_SCRIPT.search(name):
+            write(o, old, vietnamese_only(old))
     w.close()
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])

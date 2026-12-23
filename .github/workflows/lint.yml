@@ -18,6 +18,8 @@ jobs:
         run: shellcheck --severity=warning scripts/*.sh
       - name: Python
         run: pipx run ruff==0.14.0 check --select E9,F build tests
+      - name: JavaScript
+        run: for f in web/files/*.js tests/*.mjs; do node --check --input-type=module < "$f"; done
       - name: Compose files
         run: |
           docker compose config --quiet

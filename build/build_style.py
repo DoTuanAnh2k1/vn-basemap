@@ -2,7 +2,7 @@
 """Build the self-hosted basemap style from the base style (OpenFreeMap's OSM Bright, patched to
 prefer name:vi).
 
-    python3 build_style.py <base-style.json> <sovereignty-labels.geojson> <admin-labels.geojson> <out.json>
+    python3 build_style.py <base-style.json> <sovereignty-labels.geojson> <admin-labels.geojson> <out.json> <out-dark.json>
 
 What it does:
   0. Removes every Internet URL: self-hosted fonts and sprite, unused ne2_shaded source dropped.
@@ -20,11 +20,13 @@ What it does:
 import json
 import sys
 
+from dark_style import make_dark
+
 # Shown by map libraries instead of the text stored in the tiles. Naming OpenMapTiles and
 # OpenStreetMap, with these links, is a condition of their licenses.
-ATTRIBUTION = ('© <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> '
-               '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> '
-               '© <a href="https://github.com/DoTuanAnh2k1/vn-basemap" target="_blank">chronical</a> contributors')
+ATTRIBUTION = ('© <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a>, '
+               '<a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>, '
+               '<a href="https://github.com/DoTuanAnh2k1/vn-basemap" target="_blank">chronical</a>')
 MASKED_LAYERS = ("place", "water_name")
 REEF_FILL = "#c3e5e8"
 REEF_LINE = "#86c3cc"
@@ -50,7 +52,7 @@ def _strings(x):
             yield from _strings(v)
 
 
-def main(base_path, sovereignty_path, admin_path, out_path):
+def main(base_path, sovereignty_path, admin_path, out_path, dark_path):
     style = load(base_path)
     g = load(sovereignty_path)
     masks = [f for f in g["features"] if f["properties"].get("kind") == "mask"]
@@ -196,8 +198,9 @@ def main(base_path, sovereignty_path, admin_path, out_path):
     external = [u for u in _strings(style) if u.startswith(("http://", "https://"))]
     if external:
         sys.exit(f"style still points outside: {external[:5]}")
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(style, f, ensure_ascii=False)
+    for path, s in ((out_path, style), (dark_path, make_dark(style))):
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(s, f, ensure_ascii=False)
     provinces = sum(1 for f in admin["features"] if f["properties"]["kind"] == "province")
     print(f"style: {len(layers)} layers, {swapped} now prefer the original name, OSM labels masked in "
           f"{masked}, {len(labels)} sovereignty labels, {provinces} provinces, "
@@ -205,4 +208,4 @@ def main(base_path, sovereignty_path, admin_path, out_path):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:6])
