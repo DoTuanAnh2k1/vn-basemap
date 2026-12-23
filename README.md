@@ -25,7 +25,10 @@ July 2025. Output is PMTiles plus a MapLibre style, served by tileserver-gl.*
 - **Biển Đông** chỉ mang tên tiếng Việt. Tên tiếng Trung của núi ngầm, bãi ngầm trên biển được bỏ.
 - **Rạn san hô, bãi cạn** có lớp tile riêng, vì schema OpenMapTiles không có.
 - **Hành chính hiện hành**: nhãn 34 tỉnh/thành và cấp xã sinh từ ranh OSM, bỏ nhãn tỉnh cũ.
-- **Offline**: tile, font, sprite đều nằm trong một gói.
+- **Tìm địa điểm và tra xã, tỉnh** ngay trên máy: khoảng 265.000 địa điểm, gõ có dấu hay không dấu đều
+  được, bấm lên bản đồ để biết điểm đó thuộc xã, phường nào.
+- **Nền sáng và nền tối**, cùng một bộ tile.
+- **Offline**: tile, font, sprite, dữ liệu tìm kiếm đều nằm trong một gói.
 
 Vùng phủ là hình chữ nhật 100-118,8°Đ, 4-24,5°B, zoom 0-14. Ngoài khung này bản đồ trống, nên giới
 hạn vùng xem ở phía web như ví dụ bên dưới.
@@ -124,6 +127,8 @@ docker run -d --name vn-basemap --restart unless-stopped -p 8080:8080 -v "${PWD}
 |---|---|
 | Tile ảnh (Leaflet, OpenLayers, QGIS...) | `http://localhost:8080/styles/vn/{z}/{x}/{y}.png` |
 | Style vector (MapLibre GL) | `http://localhost:8080/styles/vn/style.json` |
+| Nền tối | thay `vn` bằng `vn-dark` trong hai địa chỉ trên |
+| Tìm địa điểm, tra xã và tỉnh | `http://localhost:8080/files/vn-places.js` |
 
 Leaflet:
 
@@ -151,6 +156,21 @@ new maplibregl.Map({
 })
 ```
 
+Tìm địa điểm và tra xã, tỉnh theo tọa độ, dùng được với mọi thư viện bản đồ:
+
+```js
+import { VnPlaces } from 'http://localhost:8080/files/vn-places.js'
+const places = new VnPlaces('http://localhost:8080/files/')
+
+await places.search('nguyen hue da nang')
+// [{ name: 'Đường Nguyễn Huệ', type: 'Đường', lon, lat, commune: 'Phường Hội An', province: 'Thành phố Đà Nẵng' }, ...]
+await places.locate(106.698, 10.7725)
+// { commune: 'Phường Bến Thành', province: 'Thành phố Hồ Chí Minh', geometry }
+```
+
+Tên và vị trí lấy từ OpenStreetMap nên có nơi còn thiếu, và chưa tìm được theo số nhà. Ranh giới xã chỉ để
+tham khảo, không thay cho hồ sơ địa giới.
+
 ## Tự dựng bản đồ
 
 Chỉ cần khi muốn dữ liệu OSM mới hơn, đổi style hoặc vùng phủ.
@@ -175,6 +195,9 @@ Bản chỉ Việt Nam: thêm `--vietnam-only` khi dựng, kết quả ở `out-
 |---|---|
 | Tên, vị trí nhãn đảo và quần đảo | `build/sovereignty-labels.geojson` |
 | Màu sắc, cỡ chữ, thứ tự lớp | `build/build_style.py`, `build/base-style.json` |
+| Màu nền tối | `build/dark_style.py` |
+| Địa điểm nào tìm được, thứ tự ưu tiên | `build/place_index.py`, `web/files/vn-places.js` |
+| Trang bản đồ | `web/` |
 | Vùng phủ (phải dựng đầy đủ lại) | cả `build/coverage.geojson` và `build/coverage.poly` |
 
 Cuối mỗi lần dựng, `tests/check_basemap.py` báo lỗi nếu tile còn tên hoặc chữ nước ngoài trong vùng
@@ -187,6 +210,7 @@ hai quần đảo, thiếu nhãn chủ quyền, sai danh sách 34 tỉnh/thành,
 compose.yml            chạy bản đầy đủ
 compose.vietnam.yml    chạy bản chỉ Việt Nam
 build/                 làm sạch dữ liệu, nhãn hành chính, style, vùng phủ, lớp rạn
+web/                   trang bản đồ, tìm địa điểm
 scripts/               dựng, tải planet và font/sprite, đóng gói, chụp thử offline
 tests/                 kiểm bản đồ sau khi dựng
 docker/                image công cụ (osmium, pyosmium, test)

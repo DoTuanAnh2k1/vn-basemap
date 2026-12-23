@@ -12,6 +12,8 @@ Thank you for helping. Issues and pull requests are welcome in Vietnamese or Eng
 | Colours, fonts, label sizes, what shows at which zoom | `build/build_style.py` |
 | Foreign name or boundary still visible in Hoang Sa or Truong Sa | `build/clean_osm.py`, and add a check to `tests/check_basemap.py` |
 | Foreign name elsewhere in the East Sea | `build/clean_sea.py`, area in `build/east-sea.geojson` |
+| Search results, commune lookup | `build/place_index.py`, `web/files/vn-places.js`, checked by `tests/check_places.mjs` |
+| Map page, dark colours | `web/`, `build/dark_style.py` |
 | Installation | `compose.yml`, `compose.vietnam.yml`, `README.md` |
 
 Not sure? Open an issue first. Please also do so before starting a large change.

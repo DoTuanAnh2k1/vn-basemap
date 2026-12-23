@@ -64,7 +64,7 @@ function drawOutline (geometry) {
 }
 map.on('style.load', () => drawOutline(outline))
 
-const popup = new maplibregl.Popup({ maxWidth: '280px' })
+const popup = new maplibregl.Popup({ maxWidth: '280px', focusAfterOpen: false })
 function showPopup (lngLat, title, lines) {
   const box = document.createElement('div')
   const strong = document.createElement('strong')
@@ -117,7 +117,10 @@ function select (i) {
 }
 
 const area = p => [p.commune, p.province].filter(x => x && x !== p.name).join(', ')
+const isCommune = p => p.type === 'Xã, phường, đặc khu'
 const isProvince = p => p.type === 'Tỉnh, thành phố'
+// The name of a commune or province already says what it is.
+const details = p => [isCommune(p) || isProvince(p) ? '' : p.type, isProvince(p) ? '' : area(p)].filter(Boolean)
 
 function showResults (found) {
   closeResults()
@@ -127,7 +130,7 @@ function showResults (found) {
     li.id = `result-${i}`
     li.setAttribute('role', 'option')
     const small = document.createElement('small')
-    small.textContent = [p.type, isProvince(p) ? '' : area(p)].filter(Boolean).join(' · ')
+    small.textContent = details(p).join(' · ')
     li.append(p.name, small)
     li.onclick = () => open(p)
     return li
@@ -149,9 +152,9 @@ async function open (p) {
   input.value = p.name
   input.blur()
   const at = new maplibregl.LngLat(p.lon, p.lat)
-  showPopup(at, p.name, [p.type, isProvince(p) ? '' : area(p), coordinates(at)])
+  showPopup(at, p.name, [...details(p), coordinates(at)])
   drawOutline(null)
-  if (p.type === 'Xã, phường, đặc khu') {
+  if (isCommune(p)) {
     const unit = await places.locate(p.lon, p.lat).catch(() => null)
     if (id !== request) return
     if (unit?.geometry && unit.commune === p.name) {
