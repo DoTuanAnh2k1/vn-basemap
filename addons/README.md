@@ -180,7 +180,14 @@ Bản đồ ở cổng hoặc máy khác thì đặt `WMS_MAP_URL` trong `addons
 ## Đổi địa chỉ cũ sang mới (`address`)
 
 Đổi địa chỉ trước 1/7/2025 (tỉnh, huyện, xã) sang đơn vị hiện nay (34 tỉnh, thành phố, không còn cấp huyện).
-Nhận địa chỉ có dấu hoặc không dấu, viết tắt (`P.`, `Q1`, `TX.`, `TT.`, `TPHCM`), thiếu quận, huyện:
+Nhận địa chỉ có dấu hoặc không dấu, viết tắt (`P.`, `Q1`, `TX.`, `TT.`, `TPHCM`), thiếu quận, huyện.
+
+**Trên trang web:** bật bản đồ và `demo`, mở http://localhost:8090, chọn "Đổi địa chỉ cũ sang mới". Đổi được từng địa chỉ,
+hoặc cả file CSV (trong Excel chọn Lưu thành, CSV UTF-8): chọn file, chọn cột nếu trang không tự nhận ra, rồi tải kết quả
+về. File chỉ được gửi tới tiện ích `address` của bạn. Mỗi giây đổi vài nghìn dòng, giữ trang mở tới khi xong. Trợ lý AI
+đổi được từng địa chỉ qua [`mcp`](#trợ-lý-ai-mcp).
+
+**Gọi từ phần mềm:**
 
 ```
 http://localhost:8086/convert?q=12 Lê Lợi, P. Bến Nghé, Q1, TP.HCM
@@ -196,7 +203,7 @@ http://localhost:8086/convert?q=12 Lê Lợi, P. Bến Nghé, Q1, TP.HCM
 
 Kết quả không bao giờ tự chọn giữa các khả năng: `note` cho biết lý do và điều cần kiểm lại.
 
-Với bảng tính, lưu thành CSV UTF-8 rồi gửi cả file. Kết quả giữ nguyên các cột cũ, thêm `trang_thai`, `dia_chi_moi`,
+Với bảng tính, gửi cả file CSV UTF-8. Kết quả giữ nguyên các cột cũ, thêm `trang_thai`, `dia_chi_moi`,
 `xa_moi`, `ma_xa`, `tinh_moi`, `ma_tinh`, `kha_nang`, `ghi_chu`, và mở được ngay bằng Excel:
 
 ```
@@ -204,7 +211,8 @@ curl --data-binary @khach-hang.csv "http://localhost:8086/batch" -o ket-qua.csv
 ```
 
 Cột địa chỉ tên là "Địa chỉ" hoặc "address" thì tự nhận, tên khác thì thêm `?column=T%C3%AAn%20c%E1%BB%99t`. Địa chỉ nằm ở
-nhiều cột thì lặp lại `column` theo thứ tự từ số nhà đến tỉnh. Thêm `geocode=1` để dùng bản đồ, chậm hơn nhiều. Không có
+nhiều cột thì lặp lại `column` theo thứ tự từ số nhà đến tỉnh. Không rõ cột nào thì API báo
+lỗi 400 kèm danh sách `columns`. Thêm `geocode=1` để dùng bản đồ, chậm hơn nhiều. Không có
 Docker thì dùng Python: `python3 addons/address/batch.py khach-hang.csv ket-qua.csv --column "Tên cột"`. Excel bỏ số 0 ở đầu
 mã xã khi mở CSV, cần mã thì nhập bằng Data, From Text và chọn kiểu Text.
 
@@ -217,7 +225,13 @@ Kết quả để tham khảo, không thay giấy xác nhận của cơ quan nh�
 
 Cần bản đồ đang chạy. Trang tự nhận tiện ích nào đang bật và chỉ hiện công cụ tương ứng. Chưa bật
 `search` thì trang dùng tìm kiếm có sẵn của bản đồ. Đo, vẽ, nhập và xuất
-GeoJSON không cần tiện ích nào. Hình vẽ không được lưu trên máy chủ, nhớ xuất ra file trước khi đóng trang.
+GeoJSON không cần tiện ích nào.
+
+Mục "Đổi địa chỉ cũ sang mới" cần `address`. Nút "Xem trên bản đồ" tìm bằng `search` hoặc tìm kiếm có sẵn của bản đồ, và nói
+rõ đó là vị trí số nhà, chỉ là tuyến đường, hay chỉ là vị trí chung của xã, phường. Không có kết quả nào khớp xã và tỉnh thì
+không chỉ vị trí.
+
+Hình vẽ không được lưu trên máy chủ, nhớ xuất ra file trước khi đóng trang.
 
 ## Toạ độ VN-2000
 
@@ -247,14 +261,16 @@ http://localhost:8083/functions/from_vn2000/items.json?x=957952.94&y=903962.41&m
 ## Trợ lý AI (`mcp`)
 
 Máy chủ [MCP](https://modelcontextprotocol.io) để trợ lý AI dùng các tiện ích đang chạy trên máy bạn. Chỉ đọc, chỉ gọi
-ba tiện ích dưới đây, không gọi dịch vụ bản đồ nào trên Internet.
+bốn tiện ích dưới đây, không gọi dịch vụ bản đồ nào trên Internet.
 
 | Công cụ | Việc | Cần bật |
 |---|---|---|
 | `search_place`, `reverse_geocode` | Tìm địa danh, từ toạ độ ra địa chỉ | `search` |
 | `locate`, `nearby` | Xã, tỉnh của toạ độ; điểm OSM quanh đó | `gis` |
 | `route`, `isochrone` | Chỉ đường, vùng đi tới được trong số phút cho trước | `routing` |
+| `convert_address` | Đổi địa chỉ trước 1/7/2025 sang đơn vị hiện nay | `address` |
 
+Địa chỉ có nhiều khả năng thì `convert_address` trả về tất cả và dặn trợ lý hỏi lại bạn, không tự chọn.
 Tiện ích chưa bật thì công cụ trả lời cần chạy lệnh nào. Hình vẽ trong câu trả lời đã rút gọn, chỉ để hình dung; cần
 hình đầy đủ thì gọi thẳng API ở trên. Câu hỏi và kết quả vẫn được gửi tới nhà cung cấp của trợ lý bạn dùng.
 
@@ -285,7 +301,7 @@ trước. Không tìm thấy `docker` thì ghi đường dẫn đầy đủ, xem
   "compose", "-f", "/duong/dan/vn-basemap/addons/mcp/compose.yml", "run", "--rm", "-T", "mcp", "--stdio"]}}}
 ```
 
-Tiện ích chạy ở cổng khác: đặt `SEARCH_URL`, `ROUTING_URL`, `GIS_URL` trong `addons/mcp/.env`, ví dụ
+Tiện ích chạy ở cổng khác: đặt `SEARCH_URL`, `ROUTING_URL`, `GIS_URL`, `ADDRESS_URL` trong `addons/mcp/.env`, ví dụ
 `GIS_URL=http://host.docker.internal:9083`. Không có đăng nhập, đừng mở cổng này cho máy khác.
 
 ## Cập nhật dữ liệu
@@ -298,8 +314,8 @@ cần `down -v` rồi `up -d`.
 ```
 python3 addons/tests/check_services.py search      # hoặc routing, gis, terrain, wms, address
 docker compose -f addons/data/compose.yml run --rm prepare python3 -B -m unittest discover -s addons/tests   # các script, trên dữ liệu mẫu
-python3 addons/tests/check_mcp.py search,gis,routing    # các tiện ích đang chạy
-node addons/tests/check_demo.mjs http://localhost:8090 images routing,terrain     # các tiện ích đang bật
+python3 addons/tests/check_mcp.py search,gis,routing,address    # các tiện ích đang chạy
+node addons/tests/check_demo.mjs http://localhost:8090 images routing,terrain,address     # các tiện ích đang bật
 python3 addons/tests/check_qgis_project.py         # dự án QGIS, không cần QGIS
 python3 -m unittest addons/tests/test_address.py   # không cần Docker
 ```
