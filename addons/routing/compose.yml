@@ -14,6 +14,8 @@ services:
       # Both would be downloaded from the Internet, and time zones are not needed: Vietnam has only one.
       build_time_zones: "False"
       use_default_speeds_config: "False"
+      # Build again after an interrupted build. By default the image serves whatever was built so far.
+      use_tiles_ignore_pbf: "False"
     ports:
       - "${ROUTING_PORT:-8082}:8002"
     volumes:
