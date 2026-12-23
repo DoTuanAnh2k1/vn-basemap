@@ -53,11 +53,26 @@ jobs:
           node addons/tests/fake_services.mjs maplibre &
           curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8090
           node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images search,routing,features,tiles,terrain,address
+      - name: Use it through the gateway
+        run: |
+          HTTP_PORT=8091 HTTPS_PORT=8443 OPEN="search routing features tiles address demo" docker compose -f addons/gateway/compose.yml up -d --wait
+          node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8091/demo images/gateway search,routing,features,tiles,address
       - name: Use it where things go wrong
         run: node --experimental-websocket addons/tests/check_demo_faults.mjs maplibre images
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: demo-page-images
-          path: images/*.png
+          path: images/**/*.png
           retention-days: 14
+
+  # In front of stand-ins too. addons.yml has the real services.
+  gateway:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Who gets in, limits, cache, addresses
+        run: node addons/tests/check_gateway.mjs
+      - name: Certificate from an authority
+        run: node addons/tests/check_gateway.mjs acme
