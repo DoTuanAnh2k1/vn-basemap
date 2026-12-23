@@ -1,0 +1,131 @@
+<!DOCTYPE qgis-layer-definition>
+<!-- Layers of addons/gis, to add to vn-basemap.qgs: Layer, Add from Layer Definition File. Kept out of the
+     project because QGIS connects at once: without the database every opening would ask for a password. -->
+<qlr>
+  <layer-tree-group>
+    <layer-tree-group name="OpenStreetMap trong PostGIS (cần tiện ích gis)" checked="Qt::Checked" expanded="1">
+      <layer-tree-layer id="osm_points_vn_basemap_01" name="Địa điểm có tên" source="dbname='gis' host=localhost port=5433 user='reader' sslmode=disable key='gid' estimatedmetadata=true srid=4326 type=Point checkPrimaryKeyUnicity='0' table=&quot;osm&quot;.&quot;points&quot; (geom) sql=&quot;name&quot; IS NOT NULL" providerKey="postgres" checked="Qt::Checked" expanded="0"/>
+      <layer-tree-layer id="osm_lines_vn_basemap_02" name="Đường" source="dbname='gis' host=localhost port=5433 user='reader' sslmode=disable key='gid' estimatedmetadata=true srid=4326 type=LineString checkPrimaryKeyUnicity='0' table=&quot;osm&quot;.&quot;lines&quot; (geom) sql=&quot;highway&quot; IS NOT NULL" providerKey="postgres" checked="Qt::Checked" expanded="0"/>
+      <layer-tree-layer id="osm_buildings_vn_basemap_03" name="Nhà" source="dbname='gis' host=localhost port=5433 user='reader' sslmode=disable key='gid' estimatedmetadata=true srid=4326 type=MultiPolygon checkPrimaryKeyUnicity='0' table=&quot;osm&quot;.&quot;multipolygons&quot; (geom) sql=&quot;building&quot; IS NOT NULL" providerKey="postgres" checked="Qt::Checked" expanded="0"/>
+    </layer-tree-group>
+  </layer-tree-group>
+  <maplayers>
+    <maplayer type="vector" geometry="Point" wkbType="Point" labelsEnabled="1" hasScaleBasedVisibilityFlag="1" minScale="25000" maxScale="0">
+      <id>osm_points_vn_basemap_01</id>
+      <datasource>dbname='gis' host=localhost port=5433 user='reader' sslmode=disable key='gid' estimatedmetadata=true srid=4326 type=Point checkPrimaryKeyUnicity='0' table="osm"."points" (geom) sql="name" IS NOT NULL</datasource>
+      <layername>Địa điểm có tên</layername>
+      <srs>
+        <spatialrefsys>
+          <proj4>+proj=longlat +datum=WGS84 +no_defs</proj4>
+          <srsid>3452</srsid>
+          <srid>4326</srid>
+          <authid>EPSG:4326</authid>
+          <description>WGS 84</description>
+          <projectionacronym>longlat</projectionacronym>
+          <ellipsoidacronym>EPSG:7030</ellipsoidacronym>
+          <geographicflag>true</geographicflag>
+        </spatialrefsys>
+      </srs>
+      <attribution href="https://www.openstreetmap.org/copyright">© OpenStreetMap, chronical</attribution>
+      <provider>postgres</provider>
+      <renderer-v2 type="singleSymbol" symbollevels="0" enableorderby="0" forceraster="0">
+        <symbols>
+          <symbol name="0" type="marker" alpha="1" clip_to_extent="1" force_rhr="0">
+            <layer class="SimpleMarker" enabled="1" locked="0" pass="0">
+              <Option type="Map">
+                <Option name="name" type="QString" value="circle"/>
+                <Option name="color" type="QString" value="60,60,60,255"/>
+                <Option name="size" type="QString" value="1.2"/>
+                <Option name="size_unit" type="QString" value="MM"/>
+                <Option name="outline_style" type="QString" value="no"/>
+              </Option>
+            </layer>
+          </symbol>
+        </symbols>
+      </renderer-v2>
+      <labeling type="simple">
+        <settings calloutType="simple">
+          <text-style fieldName="name" isExpression="0" fontSize="8" fontSizeUnit="Point" fontWeight="50" fontItalic="0" textColor="60,60,60,255" textOpacity="1">
+            <text-buffer bufferDraw="1" bufferSize="0.8" bufferSizeUnits="MM" bufferColor="255,255,255,255" bufferOpacity="1"/>
+          </text-style>
+          <text-format multilineAlign="1"/>
+          <placement placement="6" offsetType="1" dist="0.8" distUnits="MM" priority="3"/>
+          <rendering drawLabels="1" obstacle="1"/>
+        </settings>
+      </labeling>
+      <previewExpression>"name"</previewExpression>
+    </maplayer>
+    <maplayer type="vector" geometry="Line" wkbType="LineString" labelsEnabled="0" hasScaleBasedVisibilityFlag="1" minScale="50000" maxScale="0">
+      <id>osm_lines_vn_basemap_02</id>
+      <datasource>dbname='gis' host=localhost port=5433 user='reader' sslmode=disable key='gid' estimatedmetadata=true srid=4326 type=LineString checkPrimaryKeyUnicity='0' table="osm"."lines" (geom) sql="highway" IS NOT NULL</datasource>
+      <layername>Đường</layername>
+      <srs>
+        <spatialrefsys>
+          <proj4>+proj=longlat +datum=WGS84 +no_defs</proj4>
+          <srsid>3452</srsid>
+          <srid>4326</srid>
+          <authid>EPSG:4326</authid>
+          <description>WGS 84</description>
+          <projectionacronym>longlat</projectionacronym>
+          <ellipsoidacronym>EPSG:7030</ellipsoidacronym>
+          <geographicflag>true</geographicflag>
+        </spatialrefsys>
+      </srs>
+      <attribution href="https://www.openstreetmap.org/copyright">© OpenStreetMap, chronical</attribution>
+      <provider>postgres</provider>
+      <renderer-v2 type="singleSymbol" symbollevels="0" enableorderby="0" forceraster="0">
+        <symbols>
+          <symbol name="0" type="line" alpha="1" clip_to_extent="1" force_rhr="0">
+            <layer class="SimpleLine" enabled="1" locked="0" pass="0">
+              <Option type="Map">
+                <Option name="line_color" type="QString" value="200,110,30,255"/>
+                <Option name="line_style" type="QString" value="solid"/>
+                <Option name="line_width" type="QString" value="0.4"/>
+                <Option name="line_width_unit" type="QString" value="MM"/>
+                <Option name="capstyle" type="QString" value="round"/>
+                <Option name="joinstyle" type="QString" value="round"/>
+              </Option>
+            </layer>
+          </symbol>
+        </symbols>
+      </renderer-v2>
+      <previewExpression>"name"</previewExpression>
+    </maplayer>
+    <maplayer type="vector" geometry="Polygon" wkbType="MultiPolygon" labelsEnabled="0" hasScaleBasedVisibilityFlag="1" minScale="25000" maxScale="0">
+      <id>osm_buildings_vn_basemap_03</id>
+      <datasource>dbname='gis' host=localhost port=5433 user='reader' sslmode=disable key='gid' estimatedmetadata=true srid=4326 type=MultiPolygon checkPrimaryKeyUnicity='0' table="osm"."multipolygons" (geom) sql="building" IS NOT NULL</datasource>
+      <layername>Nhà</layername>
+      <srs>
+        <spatialrefsys>
+          <proj4>+proj=longlat +datum=WGS84 +no_defs</proj4>
+          <srsid>3452</srsid>
+          <srid>4326</srid>
+          <authid>EPSG:4326</authid>
+          <description>WGS 84</description>
+          <projectionacronym>longlat</projectionacronym>
+          <ellipsoidacronym>EPSG:7030</ellipsoidacronym>
+          <geographicflag>true</geographicflag>
+        </spatialrefsys>
+      </srs>
+      <attribution href="https://www.openstreetmap.org/copyright">© OpenStreetMap, chronical</attribution>
+      <provider>postgres</provider>
+      <renderer-v2 type="singleSymbol" symbollevels="0" enableorderby="0" forceraster="0">
+        <symbols>
+          <symbol name="0" type="fill" alpha="1" clip_to_extent="1" force_rhr="0">
+            <layer class="SimpleFill" enabled="1" locked="0" pass="0">
+              <Option type="Map">
+                <Option name="color" type="QString" value="190,170,150,160"/>
+                <Option name="style" type="QString" value="solid"/>
+                <Option name="outline_color" type="QString" value="130,110,90,255"/>
+                <Option name="outline_style" type="QString" value="solid"/>
+                <Option name="outline_width" type="QString" value="0.1"/>
+                <Option name="outline_width_unit" type="QString" value="MM"/>
+              </Option>
+            </layer>
+          </symbol>
+        </symbols>
+      </renderer-v2>
+      <previewExpression>"name"</previewExpression>
+    </maplayer>
+  </maplayers>
+</qlr>
