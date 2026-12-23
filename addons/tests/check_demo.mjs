@@ -90,6 +90,23 @@ try {
   check(await run('document.querySelectorAll("#drawings li").length') === 2, 'two drawings kept')
   await shot('drawing')
 
+  // Phu Lam, reference values of vn2000.test.mjs. The point is far from the meridian of Da Nang.
+  await pick('info')
+  const typeVn2000 = (x, y) => run(`document.getElementById('vn2000').open = true
+    document.getElementById('vn2000-zone').value = '107.75,3'
+    document.getElementById('vn2000-x').value = '${x}'
+    document.getElementById('vn2000-y').value = '${y}'
+    document.querySelector('#vn2000 button').click()`)
+  await typeVn2000('989285,32', '1867548,55')
+  check(await run('document.getElementById("vn2000-status").textContent.includes("ngoài Việt Nam")'), 'VN-2000 with X and Y swapped is refused')
+  await typeVn2000('1.867.548,55', '989285.32')
+  await sleep(4000)
+  const popup = await run('document.querySelector(".maplibregl-popup-content")?.textContent') ?? ''
+  check(popup.includes('16.834000, 112.339000') && popup.includes('X 1867548.55, Y 989285.32'), `VN-2000 of Phú Lâm: ${popup.replaceAll('\n', ' | ')}`)
+  await shot('vn2000')
+  await run(`document.getElementById('vn2000').open = false; document.getElementById('vn2000-zone').value = ''; location.hash = '#11/16.03/108.18'`)
+  await sleep(1000)
+
   if (expected.includes('routing')) {
     await run('document.getElementById("clear").click()')
     await pick('route')

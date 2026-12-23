@@ -1,6 +1,7 @@
 import {
   area, bounds, decodePolyline, formatArea, formatDuration, formatLength, length, parseCoordinates, toFeatures
 } from './geometry.mjs'
+import { startVn2000, vn2000Text } from './vn2000-panel.mjs'
 
 const services = window.SERVICES
 const running = {}
@@ -104,9 +105,9 @@ async function addressOf ([lon, lat]) {
 
 async function showPosition (at) {
   const id = ++request
-  showPopup(at, coordinateText(at))
+  showPopup(at, coordinateText(at) + vn2000Text(at, ''))
   const address = await addressOf(at).catch(() => '')
-  if (address && id === request) showPopup(at, `${address}\n${coordinateText(at)}`)
+  if (address && id === request) showPopup(at, `${address}\n${coordinateText(at)}${vn2000Text(at, address)}`)
 }
 
 /** [{ text, lon, lat, box }], box being [[west, south], [east, north]] */
@@ -368,6 +369,10 @@ async function start () {
 
   map.on('click', onClick)
   $('search').onsubmit = search
+  startVn2000(at => {
+    map.flyTo({ center: at, zoom: Math.max(map.getZoom(), 14) })
+    showPosition(at)
+  }, () => { if (popup?.isOpen()) showPosition(popup.getLngLat().toArray()) })
   $('modes').onchange = event => setMode(event.target.value)
   $('layers').onchange = event => toggleLayer(event.target.dataset.layer, event.target.checked)
   $('travel').onchange = () => {

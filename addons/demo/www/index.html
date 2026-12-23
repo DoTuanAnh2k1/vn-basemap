@@ -52,6 +52,20 @@
       <label data-needs="terrain" hidden><input type="checkbox" data-layer="relief"> Địa hình 3D</label>
     </fieldset>
 
+    <details id="vn2000">
+      <summary>Toạ độ VN-2000</summary>
+      <form id="vn2000-form">
+        <label>Kinh tuyến trục
+          <select id="vn2000-zone"><option value="">Tự động theo tỉnh của điểm bấm</option></select>
+        </label>
+        <label>X (Bắc) <input id="vn2000-x" inputmode="decimal" placeholder="1775651,16" autocomplete="off"></label>
+        <label>Y (Đông) <input id="vn2000-y" inputmode="decimal" placeholder="548188,30" autocomplete="off"></label>
+        <button>Xem trên bản đồ</button>
+        <p id="vn2000-status" role="status"></p>
+        <small>Chỉ để tham khảo, lệch khoảng 1 m. Không thay thế hồ sơ đo đạc.</small>
+      </form>
+    </details>
+
     <section aria-label="Hình đã vẽ">
       <ul id="drawings"></ul>
       <div class="row">
