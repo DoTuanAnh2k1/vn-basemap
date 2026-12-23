@@ -40,7 +40,8 @@ def check(ok, text):
 def get(url, **params):
     """(status, content type, body). Waits up to a minute for a service that is still starting."""
     if params:
-        url += "?" + urllib.parse.urlencode(params)
+        # Spaces as %20: Valhalla does not read a plus sign as one.
+        url += "?" + urllib.parse.urlencode(params, quote_via=urllib.parse.quote)
     for attempt in range(30):
         try:
             with urllib.request.urlopen(url, timeout=60) as r:

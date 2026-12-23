@@ -170,7 +170,8 @@ class Services:
 
     def get(self, addon, path, **params):
         """Parsed JSON answer."""
-        url = f"{self.urls[addon]}{path}?{urllib.parse.urlencode(params)}"
+        # Spaces as %20: Valhalla does not read a plus sign as one.
+        url = f"{self.urls[addon]}{path}?{urllib.parse.urlencode(params, quote_via=urllib.parse.quote)}"
         deadline = time.monotonic() + self.timeout
         try:
             with OPENER.open(url, timeout=self.timeout) as r:

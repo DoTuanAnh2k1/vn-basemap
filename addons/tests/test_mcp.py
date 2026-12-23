@@ -67,7 +67,9 @@ def features(*found):
 class StandIn(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
-        self.server.asked.append((url.path, dict(parse_qsl(url.query, keep_blank_values=True))))
+        # Like Valhalla: a plus sign is a plus sign, not a space.
+        query = url.query.replace("+", "%2B")
+        self.server.asked.append((url.path, dict(parse_qsl(query, keep_blank_values=True))))
         answer = self.server.answer
         if callable(answer):
             return answer(self)
