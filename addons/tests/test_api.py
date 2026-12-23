@@ -723,6 +723,7 @@ class Http(ApiTest):
     def test_head_and_one_connection(self):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         self.addCleanup(c.close)
+        length = 0
         for method, body in (("GET", None), ("HEAD", None), ("POST", json.dumps({"addresses": ["Huế"]})), ("GET", None)):
             path = "/v1/convert-address" if body else "/v1/provinces?limit=1"
             c.request(method, path, body, {"Content-Type": "application/json"} if body else {})
