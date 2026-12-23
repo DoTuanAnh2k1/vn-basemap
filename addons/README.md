@@ -93,7 +93,8 @@ http://localhost:8082/isochrone?json={"locations":[{"lat":16.0544,"lon":108.2022
 ```
 
 Còn có bảng khoảng cách nhiều điểm (`sources_to_targets`), sắp thứ tự điểm giao hàng (`optimized_route`) và
-khớp vệt GPS vào đường (`trace_route`).
+khớp vệt GPS vào đường (`trace_route`). Hai điểm cách nhau tối đa 500 km theo đường chim bay với xe máy và xe đạp,
+250 km với đi bộ, 5.000 km với ô tô.
 
 ## PostGIS và API (`gis`)
 
@@ -219,4 +220,5 @@ cần `down -v` rồi `up -d`.
 python3 addons/tests/check_services.py search      # hoặc routing, gis, terrain
 docker compose -f addons/data/compose.yml run --rm prepare python3 -B -m unittest discover -s addons/tests   # các script, trên dữ liệu mẫu
 python3 addons/tests/check_mcp.py search,gis,routing    # các tiện ích đang chạy
+node addons/tests/check_demo.mjs http://localhost:8090 images routing,terrain     # các tiện ích đang bật
 ```

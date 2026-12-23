@@ -34,3 +34,28 @@ jobs:
           for f in build/*.json build/*.geojson; do
             python3 -m json.tool "$f" > /dev/null || { echo "Invalid JSON: $f"; exit 1; }
           done
+
+  # With stand-ins for the map and the add-ons. addons.yml opens the page on the real ones.
+  demo-page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download MapLibre
+        run: |
+          mkdir maplibre && cd maplibre
+          for f in maplibre-gl.js maplibre-gl.css; do curl -fsSLO --retry 5 https://cdn.jsdelivr.net/npm/maplibre-gl@5.22.0/dist/$f; done
+          echo "2e3fc89bc9bbbe9fedc6f4bebbdfca31114474b7641db3064324a89a1dfaffc9  maplibre-gl.js" | sha256sum -c
+      - name: Use the page
+        run: |
+          node addons/tests/fake_services.mjs maplibre &
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8090
+          node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images search,routing,features,tiles,terrain
+      - name: Use it where things go wrong
+        run: node --experimental-websocket addons/tests/check_demo_faults.mjs maplibre images
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: demo-page-images
+          path: images/*.png
+          retention-days: 14
