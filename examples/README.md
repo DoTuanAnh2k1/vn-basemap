@@ -79,9 +79,11 @@ style vector, đặt được lớp dưới nhãn, nhưng trên điện thoại 
   }
   ```
 
+  Tiện ích [`gateway`](../addons/README.md#đưa-lên-máy-chủ-gateway) làm sẵn việc này, tự xin chứng chỉ, dùng được cho cả các tiện ích khác.
+
 - **CORS**: máy chủ bản đồ cho phép mọi trang web, không cần cấu hình. Đừng để proxy thêm `Access-Control-Allow-Origin` lần nữa, trình duyệt
   sẽ từ chối khi có hai dòng. Muốn chỉ trang của bạn dùng được thì chặn theo `Referer` ở proxy.
-- **Tiện ích** không có đăng nhập. Chỉ mở những cổng thật sự cần, cũng qua proxy.
+- **Tiện ích** không có đăng nhập. Chỉ mở những cổng thật sự cần, cũng qua proxy hoặc `gateway`.
 - **Ghi nguồn**: mọi bản đồ phải hiện `© OpenMapTiles, OpenStreetMap, chronical` kèm link, chỉ được thu vào nút "i" sau 5 giây hoặc khi
   người xem di chuyển bản đồ. Ảnh chụp, bản in cũng phải ghi. Chi tiết ở [NOTICE.md](../NOTICE.md).
 - **Vùng xem**: giữ giới hạn 100-118,8°Đ, 4-24,5°B như trong ví dụ, ngoài khung này bản đồ trống.
