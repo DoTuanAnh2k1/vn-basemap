@@ -34,6 +34,7 @@ docker compose -f addons/routing/compose.yml up -d
 docker compose -f addons/gis/compose.yml up -d
 docker compose -f addons/terrain/compose.yml up -d
 docker compose -f addons/wms/compose.yml up -d
+docker compose -f addons/address/compose.yml up -d      # không cần bước chuẩn bị dữ liệu
 docker compose -f addons/demo/compose.yml up -d
 docker compose -f addons/mcp/compose.yml up -d
 ```
@@ -48,6 +49,7 @@ docker compose -f addons/mcp/compose.yml up -d
 | `gis`: PostGIS | localhost:5433, chỉ từ máy này | `GIS_DB_PORT` |
 | `terrain` | http://localhost:8085 | `TERRAIN_PORT` |
 | `wms` | http://localhost:8087/mapproxy/service | `WMS_PORT` |
+| `address` | http://localhost:8086 | `ADDRESS_PORT` |
 | `demo` | http://localhost:8090 | `DEMO_PORT` |
 | `mcp` | http://localhost:8088/mcp, chỉ từ máy này | `MCP_PORT` |
 
@@ -175,6 +177,42 @@ docker compose -f addons/wms/compose.yml up -d
 Bản đồ ở cổng hoặc máy khác thì đặt `WMS_MAP_URL` trong `addons/wms/.env`, ví dụ
 `WMS_MAP_URL=http://host.docker.internal:9000`. Khi hiển thị vẫn phải ghi nguồn như [bản đồ](../README.md#giấy-phép).
 
+## Đổi địa chỉ cũ sang mới (`address`)
+
+Đổi địa chỉ trước 1/7/2025 (tỉnh, huyện, xã) sang đơn vị hiện nay (34 tỉnh, thành phố, không còn cấp huyện).
+Nhận địa chỉ có dấu hoặc không dấu, viết tắt (`P.`, `Q1`, `TX.`, `TT.`, `TPHCM`), thiếu quận, huyện:
+
+```
+http://localhost:8086/convert?q=12 Lê Lợi, P. Bến Nghé, Q1, TP.HCM
+```
+
+| `status` | Nghĩa |
+|---|---|
+| `exact` | Chỉ có một đơn vị mới, xem `address` |
+| `ambiguous` | Có nhiều khả năng, xem `candidates`. 441 xã, phường cũ bị chia cho nhiều đơn vị mới; có khi địa chỉ thiếu hoặc sai quận, huyện |
+| `geocoded` | Như trên, nhưng tuyến đường chỉ có ở một đơn vị trên bản đồ. Cần `search` và `gis` đang chạy, nên kiểm lại |
+| `already_new` | Đã là địa chỉ mới |
+| `not_found` | Không nhận ra |
+
+Kết quả không bao giờ tự chọn giữa các khả năng: `note` cho biết lý do và điều cần kiểm lại.
+
+Với bảng tính, lưu thành CSV UTF-8 rồi gửi cả file. Kết quả giữ nguyên các cột cũ, thêm `trang_thai`, `dia_chi_moi`,
+`xa_moi`, `ma_xa`, `tinh_moi`, `ma_tinh`, `kha_nang`, `ghi_chu`, và mở được ngay bằng Excel:
+
+```
+curl --data-binary @khach-hang.csv "http://localhost:8086/batch" -o ket-qua.csv
+```
+
+Cột địa chỉ tên là "Địa chỉ" hoặc "address" thì tự nhận, tên khác thì thêm `?column=T%C3%AAn%20c%E1%BB%99t`. Địa chỉ nằm ở
+nhiều cột thì lặp lại `column` theo thứ tự từ số nhà đến tỉnh. Thêm `geocode=1` để dùng bản đồ, chậm hơn nhiều. Không có
+Docker thì dùng Python: `python3 addons/address/batch.py khach-hang.csv ket-qua.csv --column "Tên cột"`. Excel bỏ số 0 ở đầu
+mã xã khi mở CSV, cần mã thì nhập bằng Data, From Text và chọn kiểu Text.
+
+Nguồn là bảng chuyển đổi của Cục Thống kê, đã đối chiếu với toàn văn 34 nghị quyết ngày 16/6/2025 của Ủy ban Thường vụ
+Quốc hội. Thay đổi sau đó, như xã lên phường, nằm trong `addons/address/changes.tsv`: thêm một dòng rồi chạy lại
+`docker compose -f addons/address/compose.yml restart`. Quận, huyện đã sáp nhập trước 1/7/2025 có thể không nhận ra.
+Kết quả để tham khảo, không thay giấy xác nhận của cơ quan nhà nước.
+
 ## Trang demo (`demo`)
 
 Cần bản đồ đang chạy. Trang tự nhận tiện ích nào đang bật và chỉ hiện công cụ tương ứng. Chưa bật
@@ -258,9 +296,10 @@ cần `down -v` rồi `up -d`.
 ## Kiểm tra
 
 ```
-python3 addons/tests/check_services.py search      # hoặc routing, gis, terrain, wms
+python3 addons/tests/check_services.py search      # hoặc routing, gis, terrain, wms, address
 docker compose -f addons/data/compose.yml run --rm prepare python3 -B -m unittest discover -s addons/tests   # các script, trên dữ liệu mẫu
 python3 addons/tests/check_mcp.py search,gis,routing    # các tiện ích đang chạy
 node addons/tests/check_demo.mjs http://localhost:8090 images routing,terrain     # các tiện ích đang bật
 python3 addons/tests/check_qgis_project.py         # dự án QGIS, không cần QGIS
+python3 -m unittest addons/tests/test_address.py   # không cần Docker
 ```

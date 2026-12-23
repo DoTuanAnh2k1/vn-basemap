@@ -53,6 +53,7 @@ jobs:
           - {name: gis}
           - {name: terrain}
           - {name: wms}
+          - {name: address, wait: --wait --wait-timeout 120}
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120

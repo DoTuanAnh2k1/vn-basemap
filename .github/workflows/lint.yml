@@ -20,6 +20,8 @@ jobs:
         run: |
           pipx run ruff==0.14.0 check --select E9,F build tests addons
           python3 -m unittest addons/tests/test_mcp.py
+      - name: Address conversion
+        run: python3 -m unittest addons/tests/test_address.py
       - name: JavaScript
         run: |
           for f in web/files/*.js tests/*.mjs addons/demo/www/*.mjs addons/tests/*.mjs; do node --check --input-type=module < "$f"; done

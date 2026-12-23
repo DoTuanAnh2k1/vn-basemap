@@ -6,6 +6,7 @@
     python check_services.py gis     [http://localhost:8083 http://localhost:8084]
     python check_services.py terrain [http://localhost:8085]
     python check_services.py wms     [http://localhost:8087/mapproxy]
+    python check_services.py address [http://localhost:8086]
 
 Every add-on that knows about places must put Hoang Sa and Truong Sa in Vietnam.
 """
@@ -270,9 +271,36 @@ def check_wms(base="http://localhost:8087/mapproxy"):
                 SRS="EPSG:3406", BBOX=f"{x - 1e5},{y - 1e5},{x + 1e5},{y + 1e5}", WIDTH=600, HEIGHT=600, FORMAT="image/png")
 
 
+def check_address(base="http://localhost:8086"):
+    def convert(q):
+        return get_json(f"{base}/convert", q=q) or {}
+
+    for q, status, address in (
+            ("Huyện Hoàng Sa, Đà Nẵng", "exact", "Đặc khu Hoàng Sa, Thành phố Đà Nẵng"),
+            ("huyen Hoang Sa, TP Da Nang", "exact", "Đặc khu Hoàng Sa, Thành phố Đà Nẵng"),
+            ("Đặc khu Hoàng Sa, Đà Nẵng", "already_new", "Đặc khu Hoàng Sa, Thành phố Đà Nẵng"),
+            ("Xã Song Tử Tây, Huyện Trường Sa, Khánh Hòa", "exact", "Đặc khu Trường Sa, Tỉnh Khánh Hòa"),
+            ("Xã Sinh Tồn, Huyện Trường Sa, Khánh Hòa", "exact", "Đặc khu Trường Sa, Tỉnh Khánh Hòa"),
+            ("TT Truong Sa, H Truong Sa, Khanh Hoa", "exact", "Đặc khu Trường Sa, Tỉnh Khánh Hòa"),
+            ("12 Lê Lợi, P. Bến Nghé, Q1, TP.HCM", "exact", "12 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh"),
+            ("Phường Đa Kao, Quận 1, TP.HCM", "ambiguous", None),
+            ("Paris, France", "not_found", None)):
+        a = convert(q)
+        check((a.get("status"), a.get("address")) == (status, address), f"{q}: {a.get('status')}, {a.get('address')}")
+    a = convert("Phường Đa Kao, Quận 1, TP.HCM")
+    check({c["commune"] for c in a.get("candidates", [])} == {"Phường Sài Gòn", "Phường Tân Định"}, "both parts of Phường Đa Kao")
+    a = convert("5 Mai Thị Lựu, Phường Đa Kao, Quận 1, TP.HCM")
+    check(a.get("status") in ("ambiguous", "geocoded"), f"with a street: {a.get('status')}, {a.get('address')}")
+    rows = "Địa chỉ\n" + '"Xã Sinh Tồn, Huyện Trường Sa, Khánh Hòa"\n' * 5000
+    with urllib.request.urlopen(f"{base}/batch", rows.encode(), timeout=120) as r:
+        out = r.read()
+    check(out.startswith(b"\xef\xbb\xbf") and out.decode().count("exact,\"Đặc khu Trường Sa, Tỉnh Khánh Hòa\"") == 5000,
+          f"CSV file, {len(out)} bytes")
+
+
 if __name__ == "__main__":
     checks = {"search": check_search, "routing": check_routing, "gis": check_gis, "terrain": check_terrain,
-              "wms": check_wms}
+              "wms": check_wms, "address": check_address}
     if len(sys.argv) < 2 or sys.argv[1] not in checks:
         sys.exit(__doc__)
     checks[sys.argv[1]](*sys.argv[2:])
