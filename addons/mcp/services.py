@@ -1,6 +1,6 @@
 """Questions to the add-ons, with answers short enough for a language model. Needs Python only.
 
-Calls no address other than the three configured ones: redirects and proxy settings are ignored.
+Calls no address other than the configured ones: redirects and proxy settings are ignored.
 Names and addresses come from OpenStreetMap, where anyone can write anything. They are returned in
 fields of their own, without control or invisible characters.
 """
@@ -19,10 +19,13 @@ from contextlib import contextmanager
 
 ADDRESSES = {"search": ("SEARCH_URL", "http://host.docker.internal:8081"),
              "routing": ("ROUTING_URL", "http://host.docker.internal:8082"),
-             "gis": ("GIS_URL", "http://host.docker.internal:8083")}
+             "gis": ("GIS_URL", "http://host.docker.internal:8083"),
+             "address": ("ADDRESS_URL", "http://host.docker.internal:8086")}
 WEST, SOUTH, EAST, NORTH = 100, 4, 118.8, 24.5  # the area of the map, as in demo/www/app.mjs
 MODES = ("auto", "motor_scooter", "bicycle", "pedestrian")
 LANGUAGES = ("vi-VN", "en-US")
+SETTLED = ("exact", "geocoded", "already_new")  # statuses with one address, and those without
+OPEN = ("ambiguous", "not_found")
 
 TIMEOUT = 30  # seconds, for the whole answer
 MAX_BYTES = 8_000_000
@@ -30,6 +33,7 @@ MAX_TEXT = 300
 MAX_QUERY = 200
 MAX_PLACES = 20
 MAX_NEARBY = 50
+MAX_CANDIDATES = 40  # more than any name has today
 MAX_RADIUS = 20_000  # metres, the limit of postgisftw.nearby
 MAX_MINUTES = 120  # the limit of Valhalla
 MAX_STEPS = 30
@@ -236,6 +240,20 @@ class Services:
                 results.append({"name": clean(p["name"]), "kind": f"{tag}={clean(p['kind'], 80)}",
                                 "distance_m": round(p["distance"]), "lat": y, "lon": x})
             return {"results": results[:limit], "more": len(results) > limit}
+
+    def convert_address(self, address):
+        # A line break separates the parts of an address like a comma.
+        address = ", ".join(filter(None, (clean(line, None) for line in address.splitlines())))
+        require(0 < len(address) <= MAX_QUERY, f"address must be 1 to {MAX_QUERY} characters.")
+        found = self.get("address", "/convert", q=address)
+        with reading("address"):
+            status, candidates = found["status"], found["candidates"]
+            if status not in SETTLED + OPEN:
+                raise ValueError(status)
+            fields = ("address", "commune", "commune_code", "province", "province_code", "part", "old")
+            return {"status": status, "address": clean(found["address"]) if status in SETTLED else None,
+                    "note": clean(found["note"]), "candidates_total": len(candidates),
+                    "candidates": [{k: clean(c[k]) for k in fields} for c in candidates[:MAX_CANDIDATES]]}
 
     def ask_routing(self, action, **body):
         return self.get("routing", f"/{action}", json=json.dumps(body))

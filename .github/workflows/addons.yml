@@ -136,7 +136,7 @@ jobs:
       - name: Use the add-ons through MCP
         run: |
           docker compose -f addons/mcp/compose.yml up -d --wait
-          python3 addons/tests/check_mcp.py gis,routing || { docker compose -f addons/mcp/compose.yml logs; exit 1; }
+          python3 addons/tests/check_mcp.py gis,routing,address || { docker compose -f addons/mcp/compose.yml logs; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

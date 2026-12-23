@@ -2,7 +2,8 @@
 
     python3 -m unittest addons/tests/test_mcp.py
 
-The answers of the stand-ins have the shape of Nominatim 5.3.3, Valhalla 3.9.3 and pg_featureserv.
+The answers of the stand-ins have the shape of Nominatim 5.3.3, Valhalla 3.9.3 and pg_featureserv. Addresses are
+converted by the add-on itself.
 """
 import json
 import math
@@ -15,8 +16,10 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, urlsplit
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mcp"))
+for addon in ("address", "mcp"):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", addon))
 import services  # noqa: E402
+from convert import Converter  # noqa: E402
 from services import ServiceError, Services, shorten  # noqa: E402
 
 DA_NANG = (16.0544, 108.2022)
@@ -99,7 +102,8 @@ class McpTest(unittest.TestCase):
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
-        self.services = Services({"SEARCH_URL": self.url, "ROUTING_URL": self.url + "/", "GIS_URL": self.url})
+        self.services = Services({"SEARCH_URL": self.url, "ROUTING_URL": self.url + "/", "GIS_URL": self.url,
+                                  "ADDRESS_URL": self.url})
 
     def answer(self, body, status=200):
         self.server.answer = (status, body)
@@ -251,15 +255,73 @@ class Routing(McpTest):
         self.fails("minutes must be", self.services.isochrone, *DA_NANG, minutes=121)
 
 
+class Address(McpTest):
+    @classmethod
+    def setUpClass(cls):
+        cls.converter = Converter()
+
+    def convert(self, address):
+        self.answer(self.converter.convert(address))
+        return self.services.convert_address(address)
+
+    def test_exact(self):
+        found = self.convert("12 Lê Lợi, P. Bến Nghé, Q1, TP.HCM")
+        self.assertEqual(found, {
+            "status": "exact", "address": "12 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh", "note": "", "candidates_total": 1,
+            "candidates": [{"address": "12 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh", "commune": "Phường Sài Gòn",
+                            "commune_code": "26740", "province": "Thành phố Hồ Chí Minh", "province_code": "79",
+                            "part": "toàn bộ", "old": "Phường Bến Nghé, Quận 1, Thành phố Hồ Chí Minh"}]})
+        self.assertEqual(self.asked(), ("/convert", {"q": "12 Lê Lợi, P. Bến Nghé, Q1, TP.HCM"}))
+
+    def test_hoang_sa_and_truong_sa(self):
+        for old, new in (("Huyện Hoàng Sa, Đà Nẵng", "Đặc khu Hoàng Sa, Thành phố Đà Nẵng"),
+                         ("Xã Song Tử Tây, Huyện Trường Sa, Khánh Hòa", "Đặc khu Trường Sa, Tỉnh Khánh Hòa")):
+            found = self.convert(old)
+            self.assertEqual((found["status"], found["address"]), ("exact", new))
+
+    def test_nothing_is_chosen(self):
+        found = self.convert("Phường Đa Kao, Quận 1, TP.HCM")
+        self.assertEqual((found["status"], found["address"], found["candidates_total"]), ("ambiguous", None, 2))
+        self.assertEqual({c["commune"] for c in found["candidates"]}, {"Phường Sài Gòn", "Phường Tân Định"})
+        self.assertIn("2 đơn vị", found["note"])
+        self.answer({**self.converter.convert("Phường Đa Kao, Quận 1, TP.HCM"), "address": "Phường Sài Gòn"})
+        self.assertIsNone(self.services.convert_address("x")["address"])
+
+    def test_other_statuses(self):
+        self.assertEqual(self.convert("Phường Sài Gòn, TP.HCM")["status"], "already_new")
+        self.assertEqual(self.convert("Paris, France"), {
+            "status": "not_found", "address": None, "note": "Không nhận ra đơn vị hành chính.", "candidates_total": 0, "candidates": []})
+
+    def test_the_longest_answer(self):
+        found = self.convert("Căn hộ 1203, Tòa nhà Hoa Sen, 25/3 Đường Trần Phú, Xã Tân Thành")
+        self.assertGreater(found["candidates_total"], 30)
+        self.assertEqual(len(found["candidates"]), found["candidates_total"])
+        self.assertLess(len(json.dumps(found, ensure_ascii=False)), 12000)
+
+    def test_lines_are_kept_apart(self):
+        self.answer(self.converter.convert("x"))
+        self.services.convert_address(" 12 Lê Lợi\nPhường Bến Nghé\r\n\nTP.HCM ")
+        self.assertEqual(self.asked()[1], {"q": "12 Lê Lợi, Phường Bến Nghé, TP.HCM"})
+
+    def test_bad_input_and_answers(self):
+        for address in ("", " \n ", "a" * 201):
+            self.fails("address must be", self.services.convert_address, address)
+        self.assertEqual(self.server.asked, [])
+        for body in ({}, [], {"status": "exact"}, {"status": "new", "candidates": [], "note": ""}):
+            self.answer(body)
+            self.fails("could not be read", self.services.convert_address, "Huế")
+
+
 class Service(McpTest):
     def test_not_running(self):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             url = f"http://127.0.0.1:{s.getsockname()[1]}"
-        off = Services({"SEARCH_URL": url, "ROUTING_URL": url, "GIS_URL": url})
+        off = Services({"SEARCH_URL": url, "ROUTING_URL": url, "GIS_URL": url, "ADDRESS_URL": url})
         for addon, call in (("search", lambda: off.search_place("Huế")), ("search", lambda: off.reverse_geocode(*DA_NANG)),
                             ("gis", lambda: off.locate(*DA_NANG)), ("gis", lambda: off.nearby(*DA_NANG, tag="shop")),
-                            ("routing", lambda: off.route(*DA_NANG, *SON_TRA)), ("routing", lambda: off.isochrone(*DA_NANG))):
+                            ("routing", lambda: off.route(*DA_NANG, *SON_TRA)), ("routing", lambda: off.isochrone(*DA_NANG)),
+                            ("address", lambda: off.convert_address("Huế"))):
             self.fails(f"docker compose -f addons/{addon}/compose.yml up -d", call)
 
     def test_still_importing(self):
@@ -311,7 +373,7 @@ class Service(McpTest):
     def test_default_addresses(self):
         self.assertEqual(Services({"SEARCH_URL": ""}).urls, {
             "search": "http://host.docker.internal:8081", "routing": "http://host.docker.internal:8082",
-            "gis": "http://host.docker.internal:8083"})
+            "gis": "http://host.docker.internal:8083", "address": "http://host.docker.internal:8086"})
 
 
 class Shorten(unittest.TestCase):
