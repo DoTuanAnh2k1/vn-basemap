@@ -2,6 +2,7 @@ import {
   area, bounds, decodePolyline, formatArea, formatDuration, formatLength, formatPeople, length, parseCoordinates, polygonParameter, toFeatures
 } from './geometry.mjs'
 import { startAddress } from './address-panel.mjs'
+import { addImagery, startImagery } from './imagery-panel.mjs'
 import { startVn2000, vn2000Text } from './vn2000-panel.mjs'
 
 const services = window.SERVICES
@@ -16,6 +17,7 @@ let clicks = [] // points clicked so far in the current mode
 let drawings = []
 let popup
 let places = null // offline search that comes with the map, used when the search add-on is off
+let measureCover // shares of the land cover in an area, when the imagery add-on is on
 let request = 0 // number of the latest request: a slow answer must not replace a newer one
 
 const say = text => { $('status').textContent = text }
@@ -48,7 +50,8 @@ async function detectServices () {
     features: '/collections.json',
     tiles: '/provinces',
     terrain: '/elevation',
-    address: '/health'
+    address: '/health',
+    imagery: '/landcover'
   }
   await Promise.all(Object.entries(probes).map(async ([name, path]) => {
     if (!services[name]) return
@@ -61,7 +64,7 @@ async function detectServices () {
   // The population is loaded into the gis add-on on its own.
   running.population = running.features && await fetch(`${services.features}/functions/population.json`, { signal: AbortSignal.timeout(5000) }).then(r => r.ok, () => false)
   for (const element of document.querySelectorAll('[data-needs]')) element.hidden = !running[element.dataset.needs]
-  $('layers').hidden = !running.tiles && !running.terrain
+  $('layers').hidden = !running.tiles && !running.terrain && !running.imagery
   if (!running.search) {
     // Maps released before this search was added do not have the file.
     places = await import(`${services.map}/files/vn-places.js`).then(m => new m.VnPlaces(`${services.map}/files/`), () => null)
@@ -280,6 +283,7 @@ function showDrawings () {
 function finishDrawing () {
   if (!(mode in drawingModes) || clicks.length < drawingModes[mode]) return
   drawings.push({ type: 'Feature', properties: {}, geometry: sketchGeometry() })
+  if (mode === 'Polygon') measureCover?.(sketchGeometry())
   clicks = []
   showSketch()
   showDrawings()
@@ -356,6 +360,8 @@ const optionalLayers = {
     addLayer({ id: 'boundaries-communes', type: 'line', source: 'communes', 'source-layer': 'communes', minzoom: 9, paint: { 'line-color': '#8a2f6b', 'line-width': 0.8, 'line-opacity': 0.7 } })
     addLayer({ id: 'boundaries-provinces', type: 'line', source: 'provinces', 'source-layer': 'provinces', paint: { 'line-color': '#8a2f6b', 'line-width': 2 } })
   },
+  satellite: () => addImagery(map, services.imagery, 'satellite'),
+  landcover: () => addImagery(map, services.imagery, 'landcover'),
   hillshade () {
     addElevation('elevation-shade')
     addLayer({ id: 'hillshade', type: 'hillshade', source: 'elevation-shade', paint: { 'hillshade-exaggeration': 0.4 } })
@@ -365,7 +371,7 @@ const optionalLayers = {
     addLayer({ id: 'contours', type: 'line', source: 'contours', 'source-layer': 'contour', minzoom: 8, paint: { 'line-color': '#9a6b3c', 'line-opacity': 0.6, 'line-width': ['case', ['get', 'major'], 1.4, 0.6] } })
   }
 }
-const layerIds = { boundaries: ['boundaries-communes', 'boundaries-provinces'], hillshade: ['hillshade'], contours: ['contours'] }
+const layerIds = { satellite: ['satellite'], landcover: ['landcover'], boundaries: ['boundaries-communes', 'boundaries-provinces'], hillshade: ['hillshade'], contours: ['contours'] }
 
 function addElevation (id) {
   if (!map.getSource(id)) map.addSource(id, { type: 'raster-dem', url: `${services.terrain}/elevation`, encoding: 'terrarium', tileSize: 256 })
@@ -425,6 +431,7 @@ async function start () {
       }
     })
   }
+  if (running.imagery) measureCover = startImagery({ map, url: services.imagery, getJson })
   $('modes').onchange = event => setMode(event.target.value)
   $('layers').onchange = event => toggleLayer(event.target.dataset.layer, event.target.checked)
   $('travel').onchange = () => {

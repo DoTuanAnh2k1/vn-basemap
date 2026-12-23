@@ -9,10 +9,11 @@ import { readFile } from 'node:fs/promises'
 import http from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { crc32, deflateSync } from 'node:zlib'
 
 const WWW = fileURLToPath(new URL('../demo/www', import.meta.url))
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript' }
-const PORTS = { map: 8080, search: 8081, routing: 8082, features: 8083, tiles: 8084, terrain: 8085, address: 8086, demo: 8090 }
+const PORTS = { map: 8080, search: 8081, routing: 8082, features: 8083, tiles: 8084, terrain: 8085, address: 8086, imagery: 8089, demo: 8090 }
 
 const HOANG_SA = 'Đặc khu Hoàng Sa, Thành phố Đà Nẵng, Việt Nam'
 const collection = features => ({ type: 'FeatureCollection', features })
@@ -39,6 +40,28 @@ function encode (coordinates) {
 const tileJson = ({ pathname, headers }, layer) => /\/\d+\/\d+\/\d+$/.test(pathname)
   ? { status: 204 }
   : { json: { tilejson: '3.0.0', tiles: [`${headers['x-forwarded-proto'] ?? 'http'}://${headers['x-forwarded-host'] ?? headers.host}${(headers['x-rewrite-url'] ?? pathname).split('?')[0]}/{z}/{x}/{y}`], minzoom: 0, maxzoom: 11, vector_layers: layer ? [{ id: layer, fields: {} }] : undefined } }
+
+/** A tile of two colours, west and east. */
+function picture (west, east) {
+  const part = (name, data) => {
+    const body = Buffer.concat([Buffer.from(name), data])
+    const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)]
+    size.writeUInt32BE(data.length)
+    sum.writeUInt32BE(crc32(body))
+    return Buffer.concat([size, body, sum])
+  }
+  const header = Buffer.from([0, 0, 1, 0, 0, 0, 1, 0, 8, 2, 0, 0, 0])
+  const row = Buffer.from([0, ...Array(128).fill(west).flat(), ...Array(128).fill(east).flat()])
+  return Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), part('IHDR', header), part('IDAT', deflateSync(Buffer.concat(Array(256).fill(row)))), part('IEND', Buffer.alloc(0))])
+}
+// Land cover: trees in the west of each tile, crops in the east. No tile south of 9.6° N, as around An Bang.
+const pictures = { landcover: picture([0, 100, 0], [240, 150, 255]), satellite: picture([20, 40, 60], [20, 40, 60]) }
+function imagery (request) {
+  const { json } = tileJson(request)
+  if (json) return { json: { ...json, maxzoom: 14 } }
+  const [name, z, , y] = request.pathname.slice(1).split('/')
+  return Number(y) / 2 ** z > 0.473 ? { status: 204 } : { png: pictures[name] }
+}
 
 const unit = (commune, province, part = null, old = null) => ({ commune, commune_code: '00001', province, province_code: '01', address: `${commune}, ${province}`, part, old })
 const known = {
@@ -96,6 +119,7 @@ const answers = {
     : { json: { collections: [], features: [feature(null, { commune: 'Đặc khu Hoàng Sa', province: 'Thành phố Đà Nẵng', country: 'Việt Nam' })] } },
   tiles: request => tileJson(request, request.pathname.split('/')[1]),
   terrain: request => tileJson(request, request.pathname.startsWith('/contours') && 'contour'),
+  imagery,
   address ({ pathname, searchParams, body }) {
     if (pathname === '/health') return { json: { status: 'ok' } }
     return pathname === '/batch' ? convertFile(body, searchParams.getAll('column')) : { json: convert(searchParams.get('q')) }
@@ -127,11 +151,12 @@ export async function startServices (maplibre, { offset = 0, off = [] } = {}) {
     request.body = ''
     for await (const piece of incoming.setEncoding('utf8')) request.body += piece
     const normal = answers[name](request)
-    const { delay = 0, status = 200, hang, cut, json, text, file } = { ...normal, ...replace[name]?.(request) }
+    const { delay = 0, status = 200, hang, cut, json, text, file, png } = { ...normal, ...replace[name]?.(request) }
     await new Promise(resolve => setTimeout(resolve, delay))
     if (hang) return response.destroy()
     let body = text ?? (json === undefined ? '' : JSON.stringify(json))
     let type = 'application/json'
+    if (png) [body, type] = [png, 'image/png']
     if (file || text) type = TYPES[extname(file ?? request.pathname)] ?? 'application/octet-stream'
     if (file) body = await readFile(file).catch(() => null)
     response.writeHead(body === null ? 404 : status, { 'content-type': type, 'access-control-allow-origin': '*' })

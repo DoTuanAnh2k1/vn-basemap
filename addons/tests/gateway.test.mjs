@@ -8,7 +8,7 @@ import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const SCRIPT = fileURLToPath(new URL('../gateway/configure.sh', import.meta.url))
-const NAMES = ['search', 'routing', 'features', 'tiles', 'terrain', 'wms', 'address', 'demo']
+const NAMES = ['search', 'routing', 'features', 'tiles', 'terrain', 'imagery', 'wms', 'address', 'demo']
 const TOKEN = 'gis-team-2f6c1b9e07d4'
 const OTHER = 'partner-8a1d5c3e90b7'
 const directories = []
@@ -52,7 +52,7 @@ test('everything but the map is closed by default', () => {
 
 test('services are opened by name, to everyone or with a token', () => {
   const { files, output } = configure({ OPEN: 'search, routing demo', PROTECTED: 'wms,terrain', TOKENS: `${TOKEN} ${OTHER}` })
-  assert.deepEqual(access(files), { search: 'open', routing: 'open', features: 'closed', tiles: 'closed', terrain: 'token', wms: 'token', address: 'closed', demo: 'open' })
+  assert.deepEqual(access(files), { search: 'open', routing: 'open', features: 'closed', tiles: 'closed', terrain: 'token', imagery: 'closed', wms: 'token', address: 'closed', demo: 'open' })
   for (const text of [output, ...Object.values(files)]) assert.ok(!text.includes(TOKEN) && !text.includes(OTHER), 'no token in the configuration or the log')
 })
 

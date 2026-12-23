@@ -7,7 +7,7 @@
 set -euf
 out=$1
 certs=${CERTS:-/certs}
-all="search routing features tiles terrain wms address demo"
+all="search routing features tiles terrain imagery wms address demo"
 mkdir -p "$out"
 
 fail () { echo "gateway: $*" >&2; exit 1; }
@@ -117,7 +117,7 @@ done
 # visitor for a password. Whoever has opened a protected page has given it already.
 {
   echo "window.SERVICES = { map: location.origin }"
-  for name in search routing features tiles terrain address; do
+  for name in search routing features tiles terrain imagery address; do
     if has "$open" "$name" || { has "$protected" "$name" && has "$protected" demo; }; then
       echo "window.SERVICES.$name = location.origin + '/$name'"
     fi
@@ -148,6 +148,7 @@ routing ROUTING_PORT 8082
 features GIS_FEATURES_PORT 8083
 tiles GIS_TILES_PORT 8084
 terrain TERRAIN_PORT 8085
+imagery IMAGERY_PORT 8089
 wms WMS_PORT 8087
 address ADDRESS_PORT 8086
 END

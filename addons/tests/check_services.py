@@ -9,6 +9,7 @@
     python check_services.py address [http://localhost:8086]
     python check_services.py population [http://localhost:8083 http://localhost:8084]    after loading it into gis
     python check_services.py buildings [http://localhost:8083 http://localhost:8084]     after loading file 3199
+    python check_services.py imagery [http://localhost:8089]
 
 Every add-on that knows about places must put Hoang Sa and Truong Sa in Vietnam.
 """
@@ -375,10 +376,44 @@ def check_address(base="http://localhost:8086"):
           f"CSV file, {len(out)} bytes")
 
 
+def check_imagery(base="http://localhost:8089"):
+    zoom, kinds = {}, {"satellite": "image/webp", "landcover": "image/png"}
+    for name in kinds:
+        info = get_json(f"{base}/{name}") or {}
+        zoom[name] = info.get("maxzoom", 0)
+        check(zoom[name] >= 10, f"{name}: zoom {info.get('minzoom')}-{info.get('maxzoom')}")
+        check(all(t in info.get("attribution", "") for t in ("© ESA WorldCover project 2021", "Contains modified Copernicus Sentinel data (2021)", "CC BY 4.0")),
+              f"{name}: attribution")
+
+    def tile(name, lon, lat, z):
+        status, kind, body = get(f"{base}/{name}/{tile_of(lon, lat, z)}")
+        return body if status == 200 and kind == kinds[name] else None
+
+    # Also where the source has nothing, so that no program shows an error there.
+    places = [(n, x, y) for rank in ("island", "archipelago") for n, _, x, y in labels(rank)] + open_sea()
+    for name in kinds:
+        for z in (5, zoom[name]):
+            missing = [p[0] for p in places if not tile(name, *p[1:], z)]
+            check(not missing, f"{name}: a tile for each of {len(places)} places at sea, zoom {z} {missing[:5]}")
+        chu_thap, phu_lam = (tile(name, lon, lat, 10) or b"" for lon, lat in ((112.891, 9.551), (112.339, 16.834)))
+        check(0 < len(chu_thap) < len(phu_lam), f"{name}: a picture of Phú Lâm ({len(phu_lam)} bytes), none of Chữ Thập ({len(chu_thap)} bytes)")
+    # A pixel is the official code of its class, 0 without data.
+    def classes(*at):
+        body = tile("landcover", *at)
+        return {c[0] for c in colours(body)} if body else set()
+
+    codes = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100}
+    check(classes(112.891, 9.551, 10) == {0}, "land cover of Chữ Thập: transparent")
+    for place, lon, lat, code in (("Hà Nội", 105.8525, 21.0288, 50), ("Cà Mau", 104.85, 8.65, 95), ("Phú Lâm", 112.339, 16.834, 80)):
+        for z in (5, 10, zoom["landcover"]):
+            found = classes(lon, lat, z)
+            check(found <= codes and (z < 10 or code in found), f"land cover near {place}, zoom {z}: classes {sorted(found)}")
+
+
 if __name__ == "__main__":
     checks = {"search": check_search, "routing": check_routing, "gis": check_gis, "terrain": check_terrain,
               "wms": check_wms, "address": check_address, "population": check_population,
-              "buildings": check_buildings}
+              "buildings": check_buildings, "imagery": check_imagery}
     if len(sys.argv) < 2 or sys.argv[1] not in checks:
         sys.exit(__doc__)
     checks[sys.argv[1]](*sys.argv[2:])

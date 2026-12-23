@@ -30,6 +30,12 @@ summary { font-weight: 600; cursor: pointer }
 #vn2000-form label:first-child { grid-template-columns: 1fr }
 #vn2000 select, #vn2000 input { width: 100%; min-width: 0 }
 small { color: var(--muted) }
+#landcover { display: grid; gap: 6px }
+#landcover p { margin: 0; font-weight: 600 }
+#landcover li { display: flex; align-items: center; gap: 6px }
+#landcover i { width: 14px; height: 14px; border: 1px solid var(--line); border-radius: 2px }
+#landcover b { margin-left: auto }
+#landcover a { color: inherit }
 #address-form, #address-box, #address-answer, #address-list, #address-columns { display: grid; gap: 6px }
 #address p { margin: 0 }
 #address-box { padding-top: 6px }

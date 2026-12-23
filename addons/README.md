@@ -33,6 +33,7 @@ docker compose -f addons/search/compose.yml up -d
 docker compose -f addons/routing/compose.yml up -d
 docker compose -f addons/gis/compose.yml up -d
 docker compose -f addons/terrain/compose.yml up -d
+docker compose -f addons/imagery/compose.yml up -d      # lần đầu tải 2 GB
 docker compose -f addons/wms/compose.yml up -d
 docker compose -f addons/address/compose.yml up -d      # không cần bước chuẩn bị dữ liệu
 docker compose -f addons/demo/compose.yml up -d
@@ -49,6 +50,7 @@ docker compose -f addons/gateway/compose.yml up -d      # khi đưa lên máy ch
 | `gis`: vector tile | http://localhost:8084 | `GIS_TILES_PORT` |
 | `gis`: PostGIS | localhost:5433, chỉ từ máy này | `GIS_DB_PORT` |
 | `terrain` | http://localhost:8085 | `TERRAIN_PORT` |
+| `imagery` | http://localhost:8089 | `IMAGERY_PORT` |
 | `wms` | http://localhost:8087/mapproxy/service | `WMS_PORT` |
 | `address` | http://localhost:8086 | `ADDRESS_PORT` |
 | `demo` | http://localhost:8090 | `DEMO_PORT` |
@@ -228,6 +230,52 @@ map.addSource('contours', { type: 'vector', url: 'http://localhost:8085/contours
 ```
 
 Mặc định tới zoom 11. Muốn chi tiết hơn thì đặt `TERRAIN_MAX_ZOOM=12` trong `addons/terrain/.env`.
+
+## Ảnh vệ tinh và lớp phủ mặt đất (`imagery`)
+
+Hai lớp ảnh năm 2021 của [ESA WorldCover](https://esa-worldcover.org/en/data-access), tải một lần từ AWS, chỉ phần nằm
+trong vùng phủ:
+
+- `satellite`: ảnh Sentinel-2 màu tự nhiên, ghép từ ảnh cả năm nên ít mây.
+- `landcover`: 11 loại lớp phủ, độ phân giải 10 m. Khi thu nhỏ, mỗi điểm ảnh lấy loại chiếm đa số, không trộn màu.
+
+```js
+map.addSource('satellite', { type: 'raster', url: 'http://localhost:8089/satellite', tileSize: 256 })
+map.addSource('landcover', { type: 'raster', url: 'http://localhost:8089/landcover', tileSize: 256 })
+const label = map.getStyle().layers.find(l => l.type === 'symbol').id   // đặt dưới nhãn để tên đảo luôn hiện
+map.addLayer({ id: 'landcover', type: 'raster', source: 'landcover', paint: { 'raster-resampling': 'nearest' } }, label)
+```
+
+Phần mềm khác, như QGIS (XYZ Tiles), dùng `http://localhost:8089/satellite/{z}/{x}/{y}`. Trang demo có sẵn hai lớp này kèm chú
+giải: bấm lên bản đồ để xem loại lớp phủ, vẽ vùng để xem tỉ lệ từng loại. Muốn làm vậy trong trang của bạn thì chép
+`addons/demo/www/landcover.mjs`.
+
+Chọn độ chi tiết trong `addons/imagery/.env`. Lượng tải tính từ kích thước thật của các file nguồn:
+
+| Đặt trong `.env` | Một điểm ảnh | Tải về | Còn lại trên đĩa | Tải ở 50 Mbps |
+|---|---|---|---|---|
+| `LANDCOVER_MAX_ZOOM=14` (mặc định) | 10 m | 0,24 GB | 0,4 GB | 1 phút |
+| `SATELLITE_MAX_ZOOM=12` (mặc định) | 38 m | 1,8 GB | 0,08 GB | 5 phút |
+| `SATELLITE_MAX_ZOOM=13` | 19 m | 5,6 GB | khoảng 0,25 GB | 15 phút |
+| `SATELLITE_MAX_ZOOM=14` | 10 m | 16 GB | khoảng 0,6 GB | 45 phút |
+
+Vừa tải vừa cắt ảnh, nên máy yếu sẽ lâu hơn. Chạy thử mức mặc định mất 19 phút trên một máy đang bận việc khác. Trong lúc làm cần
+trống thêm khoảng 1 GB, mức 14 khoảng 3 GB. Bị ngắt giữa chừng thì chạy lại `up -d`, phần đã tải không tải lại. Đổi mức sau khi
+xong thì lớp đó tải lại từ đầu.
+
+**Hoàng Sa, Trường Sa:** nguồn không có ảnh cho mọi đảo. Chỗ thiếu thì trong suốt, vẫn thấy bản đồ và nhãn bên dưới.
+
+- Không có cả hai lớp: đảo An Bang, đảo Bến Lạc, đá Bông Bay, đá Chữ Thập, đá Núi Le, đá Tiên Nữ.
+- Chỉ thiếu ảnh vệ tinh: đá Đông, đá En Ca, đá Lát, đá Lồi, đá Lớn, đá Su Bi, đá Tốc Tan.
+- Ở bảy đá vừa kể và đá Thuyền Chài, lớp phủ chỉ ghi mặt nước. Điều đó không có nghĩa là ở đó không có gì.
+
+Lớp phủ do máy phân loại, đúng khoảng 77% trên toàn cầu và 82% ở châu Á theo
+[tài liệu của ESA](https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/docs/WorldCover_PUM_V2.0.pdf). Cây lâu năm như cao su
+tính là cây thân gỗ hoặc cây bụi, không phải đất trồng. Đừng dùng thay số liệu kiểm kê đất đai. Ảnh vệ tinh có vài điểm trống ở chỗ rất sáng như bãi cát, mái nhà.
+
+Hiển thị thì phải ghi nguồn (giấy phép [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), MapLibre tự hiện dòng này:
+
+> © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
 
 ## QGIS và phần mềm GIS khác
 
@@ -427,6 +475,7 @@ Dùng nginx vì image chính thức có đủ các phần đó cho cả amd64 v�
 | `routing` | `/routing/route?json=...` |
 | `features`, `tiles` (hai phần của `gis`) | `/features/collections/vn.communes/items.json`, `/tiles/provinces` |
 | `terrain` | `/terrain/elevation`, `/terrain/contours` |
+| `imagery` | `/imagery/satellite`, `/imagery/landcover` |
 | `wms` | `/wms/service?SERVICE=WMS&REQUEST=GetCapabilities` |
 | `address` | `/address/convert?q=...` |
 | `demo` | `/demo/` |
@@ -442,7 +491,7 @@ Dùng nginx vì image chính thức có đủ các phần đó cho cả amd64 v�
   ```
 
 - **Trang demo** trong `OPEN` chỉ hiện công cụ của các dịch vụ `OPEN`. Trong `PROTECTED` thì hỏi mật khẩu một lần, rồi dùng được cả hai loại.
-- **Giới hạn** cho mỗi IP, mỗi dịch vụ: mỗi giây 5 yêu cầu, riêng `tiles` và `wms` là 30, `terrain` và tile bản đồ không giới hạn; mỗi phút 10 file
+- **Giới hạn** cho mỗi IP, mỗi dịch vụ: mỗi giây 5 yêu cầu, riêng `tiles` và `wms` là 30, `terrain`, `imagery` và tile bản đồ không giới hạn; mỗi phút 10 file
   CSV. Có cho dồn thêm một ít, quá nữa thì báo lỗi 429. File CSV tối đa 100 MB, đổi bằng `ADDRESS_MAX_MB`. Khách dùng IPv6, và mọi khách nếu
   chạy bằng Docker Desktop, bị tính chung là một IP: chưa cần IPv6 thì đừng tạo bản ghi AAAA.
 - **Cập nhật bản đồ xong thì xoá tile đã lưu**, không thì có thể thấy tile cũ tới một ngày. Dung lượng tối đa là `CACHE_GB`, mặc định 5:
@@ -474,6 +523,7 @@ docker network inspect bridge --format "{{(index .IPAM.Config 0).Gateway}}"
 | `addons/routing/.env` | `ROUTING_PORT=172.17.0.1:8082` |
 | `addons/gis/.env` | `GIS_FEATURES_PORT=172.17.0.1:8083`, dòng sau `GIS_TILES_PORT=172.17.0.1:8084` |
 | `addons/terrain/.env` | `TERRAIN_PORT=172.17.0.1:8085` |
+| `addons/imagery/.env` | `IMAGERY_PORT=172.17.0.1:8089` |
 | `addons/address/.env` | `ADDRESS_PORT=172.17.0.1:8086` |
 | `addons/wms/.env` | `WMS_PORT=172.17.0.1:8087` |
 | `addons/demo/.env` | `DEMO_PORT=172.17.0.1:8090`, nếu có chạy |
@@ -492,7 +542,7 @@ cần `down -v` rồi `up -d`.
 ## Kiểm tra
 
 ```
-python3 addons/tests/check_services.py search      # hoặc routing, gis, population, buildings, terrain, wms, address
+python3 addons/tests/check_services.py search      # hoặc routing, gis, population, buildings, terrain, wms, address, imagery
 docker compose -f addons/data/compose.yml run --rm prepare python3 -B -m unittest discover -s addons/tests   # các script, trên dữ liệu mẫu
 python3 addons/tests/check_mcp.py search,gis,routing,address    # các tiện ích đang chạy
 node addons/tests/check_demo.mjs http://localhost:8090 images routing,terrain,address     # các tiện ích đang bật

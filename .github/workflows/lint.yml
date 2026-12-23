@@ -52,7 +52,7 @@ jobs:
         run: |
           node addons/tests/fake_services.mjs maplibre &
           curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8090
-          node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images search,routing,features,population,tiles,terrain,address
+          node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images search,routing,features,population,tiles,terrain,address,imagery
       - name: Use it through the gateway
         run: |
           HTTP_PORT=8091 HTTPS_PORT=8443 OPEN="search routing features tiles address demo" docker compose -f addons/gateway/compose.yml up -d --wait

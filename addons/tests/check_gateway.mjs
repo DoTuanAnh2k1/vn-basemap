@@ -4,7 +4,7 @@
 //   node addons/tests/check_gateway.mjs                     in front of stand-ins: who gets in, limits, cache, addresses
 //   node addons/tests/check_gateway.mjs acme                a certificate from a test authority (Pebble)
 //   node addons/tests/check_gateway.mjs real map,search     in front of these services, already running on this computer:
-//                                                           map, search, routing, gis, terrain, wms, address
+//                                                           map, search, routing, gis, terrain, imagery, wms, address
 //
 // Uses a Compose project and ports of its own, and reads no .env.
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -24,7 +24,7 @@ const HTTPS_PORT = 18443
 const DOMAIN = 'map.example.test'
 const TOKEN = 'check-first-2f6c1b9e07d4'
 const OTHER = 'check-Second-8a1d5c3e90b7'
-const ADD_ONS = ['search', 'routing', 'features', 'tiles', 'terrain', 'wms', 'address', 'demo']
+const ADD_ONS = ['search', 'routing', 'features', 'tiles', 'terrain', 'imagery', 'wms', 'address', 'demo']
 const directory = mkdtempSync(join(tmpdir(), 'gateway-'))
 const override = join(directory, 'compose.json')
 const bearer = token => ({ authorization: `Bearer ${token}` })
@@ -346,10 +346,11 @@ async function checkReal () {
     features: [['/features/collections.json', '/features', /vn\.communes$/], ['/features/', '/features', /collections$/]],
     tiles: [['/tiles/provinces', '/tiles/provinces', /\{z\}/]],
     terrain: [['/terrain/elevation', '/terrain/elevation', /\{z\}/]],
+    imagery: [['/imagery/landcover', '/imagery/landcover', /\{z\}/]],
     wms: [['/wms/wmts/1.0.0/WMTSCapabilities.xml', '/wms/wmts', /vn\/\{TileMatrixSet\}/], ['/wms/service?SERVICE=WMS&REQUEST=GetCapabilities', '/wms/service']]
   }
   const simple = {
-    map: '/', search: '/search/status', features: '/features/collections/vn.provinces/items.json?limit=1', tiles: '/tiles/catalog', terrain: '/terrain/catalog', wms: '/wms/service?SERVICE=WMS&REQUEST=GetCapabilities', address: '/address/health',
+    map: '/', search: '/search/status', features: '/features/collections/vn.provinces/items.json?limit=1', tiles: '/tiles/catalog', terrain: '/terrain/catalog', imagery: '/imagery/catalog', wms: '/wms/service?SERVICE=WMS&REQUEST=GetCapabilities', address: '/address/health',
     routing: `/routing/isochrone?json=${encodeURIComponent(JSON.stringify({ locations: [{ lat: 16.0544, lon: 108.2022 }], costing: 'pedestrian', contours: [{ time: 5 }] }))}`
   }
   for (const name of running) {
@@ -364,7 +365,7 @@ async function checkReal () {
     const { headers } = await ask('/features/collections/', options)
     check(!headers.location || headers.location.startsWith('/features/'), `redirect of pg_featureserv: ${headers.location}`)
   }
-  for (const [name, path] of [['map', '/styles/vn/6/51/29.png'], ['terrain', '/terrain/elevation/6/51/29']]) {
+  for (const [name, path] of [['map', '/styles/vn/6/51/29.png'], ['terrain', '/terrain/elevation/6/51/29'], ['imagery', '/imagery/landcover/6/50/28']]) {
     if (!running.includes(name)) continue
     const pictures = [await ask(path, options), await ask(path, options)]
     check(pictures.every(p => p.status === 200 && p.headers['content-type'] === 'image/png') && pictures[0].text === pictures[1].text, `${path} from the cache`)
