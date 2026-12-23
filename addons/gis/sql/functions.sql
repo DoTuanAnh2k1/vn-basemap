@@ -30,6 +30,6 @@ LANGUAGE sql STABLE PARALLEL SAFE AS $$
         ARRAY[o.place, o.highway, o.barrier, o.man_made, o.ref]::text[]) AS tags) t
     WHERE ST_DWithin(o.geom::geography, p.g::geography, p.r)
       AND t.tags -> tag IS NOT NULL AND (value = '' OR t.tags -> tag = value)
-    ORDER BY 4
+    ORDER BY 4, 1
 $$;
 COMMENT ON FUNCTION postgisftw.nearby IS 'OpenStreetMap points with a tag, within a radius in metres (at most 20 km)';

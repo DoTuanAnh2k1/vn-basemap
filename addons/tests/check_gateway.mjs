@@ -4,7 +4,7 @@
 //   node addons/tests/check_gateway.mjs                     in front of stand-ins: who gets in, limits, cache, addresses
 //   node addons/tests/check_gateway.mjs acme                a certificate from a test authority (Pebble)
 //   node addons/tests/check_gateway.mjs real map,search     in front of these services, already running on this computer:
-//                                                           map, search, routing, gis, terrain, imagery, wms, address
+//                                                           map, search, routing, gis, terrain, imagery, wms, address, api
 //
 // Uses a Compose project and ports of its own, and reads no .env.
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -24,7 +24,7 @@ const HTTPS_PORT = 18443
 const DOMAIN = 'map.example.test'
 const TOKEN = 'check-first-2f6c1b9e07d4'
 const OTHER = 'check-Second-8a1d5c3e90b7'
-const ADD_ONS = ['search', 'routing', 'features', 'tiles', 'terrain', 'imagery', 'wms', 'address', 'demo']
+const ADD_ONS = ['search', 'routing', 'features', 'tiles', 'terrain', 'imagery', 'wms', 'address', 'api', 'demo']
 const directory = mkdtempSync(join(tmpdir(), 'gateway-'))
 const override = join(directory, 'compose.json')
 const bearer = token => ({ authorization: `Bearer ${token}` })
@@ -70,7 +70,7 @@ function ask (path, { method = 'GET', headers = {}, body, secure = false, name =
         text,
         ms: Date.now() - started,
         count: header => response.rawHeaders.filter((key, i) => i % 2 === 0 && key.toLowerCase() === header).length,
-        get error () { try { return JSON.parse(text).error } catch { return undefined } }
+        get error () { try { return JSON.parse(text).error ?? JSON.parse(text).detail } catch { return undefined } }
       })
     })
     // A body that is too large may still be on its way when the answer comes.
@@ -152,9 +152,15 @@ async function startStandIns () {
     response.writeHead(200, { 'content-type': 'text/xml', 'access-control-allow-origin': '*' })
     response.end(`<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="${proto(h)}://${host(h)}${h['x-script-name'] ?? '/mapproxy'}/service?"/>`)
   }).listen(28087)
-  return { asked, closeWms: () => { wms.close(); wms.closeAllConnections() }, close: () => { services.close(); wms.close(); wms.closeAllConnections() } }
+  const api = http.createServer((request, response) => {
+    asked.push({ service: 'api', path: request.url, headers: request.headers, length: 0 })
+    response.writeHead(request.method === 'DELETE' ? 405 : 200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'retry-after': '5' })
+    response.end('{"items": [], "more": false}')
+  }).listen(28092)
+  const closeAll = (...servers) => servers.forEach(server => { server.close(); server.closeAllConnections() })
+  return { asked, closeWms: () => closeAll(wms, api), close: () => { services.close(); closeAll(wms, api) } }
 }
-const STAND_IN_PORTS = { MAP_PORT: 28080, SEARCH_PORT: 28081, ROUTING_PORT: 28082, GIS_FEATURES_PORT: 28083, GIS_TILES_PORT: 28084, TERRAIN_PORT: 28085, ADDRESS_PORT: 28086, WMS_PORT: 28087 }
+const STAND_IN_PORTS = { MAP_PORT: 28080, SEARCH_PORT: 28081, ROUTING_PORT: 28082, GIS_FEATURES_PORT: 28083, GIS_TILES_PORT: 28084, TERRAIN_PORT: 28085, ADDRESS_PORT: 28086, WMS_PORT: 28087, API_PORT: 28092 }
 
 async function checkStandIns () {
   const { asked, close, closeWms } = await startStandIns()
@@ -181,7 +187,7 @@ async function checkStandIns () {
       check(status === 404 && services.every(name => name === 'map'), `no ${path}: HTTP ${status}`)
     }
 
-    start('Open and protected services', { ...STAND_IN_PORTS, OPEN: 'search, routing, features, address demo', PROTECTED: 'tiles terrain,wms', TOKENS: `${TOKEN} ${OTHER}`, ADDRESS_MAX_MB: 4 })
+    start('Open and protected services', { ...STAND_IN_PORTS, OPEN: 'search, routing, features, address demo', PROTECTED: 'tiles terrain,wms api', TOKENS: `${TOKEN} ${OTHER}`, ADDRESS_MAX_MB: 4 })
     const token = { ...options, headers: bearer(TOKEN) }
     await checkAddresses('/styles/vn/style.json', local, /vn\.json/, options)
     await checkAddresses('/styles/vn/wmts.xml', local, /TileMatrix/, options)
@@ -202,6 +208,21 @@ async function checkStandIns () {
       else check(!requests[0].headers.authorization, 'which the service does not get')
     }
     check((await ask(`/wms/service?token=${TOKEN}`)).status === 401, 'not in the address, where logs would keep it')
+
+    console.log('\n# The API')
+    const problem = async (what, wanted, code, path, more) => {
+      const { status, headers, text, count } = await ask(path, more)
+      let found = {}
+      try { found = JSON.parse(text) } catch {}
+      check(status === wanted && found.status === wanted && found.code === code && headers['content-type'] === 'application/problem+json' && count('access-control-allow-origin') === 1, `${what}: HTTP ${status} ${text.slice(0, 200)}`)
+    }
+    await problem('no token', 401, 'unauthorized', '/api/v1/places')
+    const list = await reached('/api/v1/places?q=x', token)
+    check(list.status === 200 && list.requests[0].path === '/v1/places?q=x' && list.count('retry-after') === 1, `with one: HTTP ${list.status} ${list.requests[0]?.path}`)
+    check((await reached('/api/v1/matrix', { ...token, method: 'POST', body: '{}' })).services.length === 1, 'POST gets through')
+    check((await reached('/api/v1/places', { ...token, method: 'DELETE' })).status === 405, 'the API itself refuses other methods')
+    await problem('2 MB', 413, 'too_large', '/api/v1/matrix', { ...token, method: 'POST', body: 'x'.repeat(2 << 20) })
+    check((await ask('/api')).headers.location === '/api/', '/api leads to the page')
 
     console.log('\n# Headers')
     for (const [what, path, wanted, more] of [
@@ -271,6 +292,7 @@ async function checkStandIns () {
     await sleep(3000)
     const gone = await ask('/wms/service', token)
     check(gone.status === 502 && gone.error?.includes('wms') && gone.ms < 6000 && gone.count('access-control-allow-origin') === 1, `${short(gone)}, after ${gone.ms} ms`)
+    await problem('the API stopped too', 503, 'addon_unavailable', '/api/v1/places', token)
     check((await ask('/styles/vn/style.json')).status === 200, 'the others go on')
     const { ok, output } = compose(['logs'])
     check(ok && output.includes('/wms/service') && ![TOKEN, OTHER, 'q=x', 'evil'].some(text => output.toLowerCase().includes(text.toLowerCase())), 'the log has neither tokens nor what people looked for')
@@ -350,7 +372,7 @@ async function checkReal () {
     wms: [['/wms/wmts/1.0.0/WMTSCapabilities.xml', '/wms/wmts', /vn\/\{TileMatrixSet\}/], ['/wms/service?SERVICE=WMS&REQUEST=GetCapabilities', '/wms/service']]
   }
   const simple = {
-    map: '/', search: '/search/status', features: '/features/collections/vn.provinces/items.json?limit=1', tiles: '/tiles/catalog', terrain: '/terrain/catalog', imagery: '/imagery/catalog', wms: '/wms/service?SERVICE=WMS&REQUEST=GetCapabilities', address: '/address/health',
+    map: '/', search: '/search/status', features: '/features/collections/vn.provinces/items.json?limit=1', tiles: '/tiles/catalog', terrain: '/terrain/catalog', imagery: '/imagery/catalog', wms: '/wms/service?SERVICE=WMS&REQUEST=GetCapabilities', address: '/address/health', api: '/api/v1/provinces?limit=1',
     routing: `/routing/isochrone?json=${encodeURIComponent(JSON.stringify({ locations: [{ lat: 16.0544, lon: 108.2022 }], costing: 'pedestrian', contours: [{ time: 5 }] }))}`
   }
   for (const name of running) {

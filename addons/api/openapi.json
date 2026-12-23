@@ -1,0 +1,643 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "vn-basemap API",
+    "version": "1.0.0",
+    "summary": "Places, addresses, routes and coordinates of Viet Nam, from your own server",
+    "description": "One API in front of the add-ons of vn-basemap. Hoang Sa belongs to Da Nang and Truong Sa to Khanh Hoa, Viet Nam.\n\n- Coordinates are WGS 84 degrees in fields of their own: `lon` is the longitude (100 to 118.8), `lat` the latitude (4 to 24.5). Only `geometry` (GeoJSON) and `bbox` (west, south, east, north) are arrays, always with the longitude first.\n- The unit is in the name: `_m` metres, `_s` seconds, `_km2` square kilometres.\n- Names, addresses, directions and notes are in Vietnamese. Identifiers and errors are in English.\n- A list has `items`, and `more` is true when others were left out. `limit` sets how many, `offset` how many to skip where it exists.\n- What is unknown is null. Finding nothing is not an error.\n- Units have the official code of the General Statistics Office: 2 digits for a province, 5 for a commune.\n- An error is `application/problem+json` (RFC 9457). Decide by `code`, not by the text.\n- Unknown parameters are refused, so a misspelled name does not go unnoticed.\n\nWithin v1, fields, optional parameters, endpoints and error codes may be added: ignore what you do not know. Nothing is renamed, removed or given another meaning, unit or default, and no limit gets tighter.\n\nPlaces, addresses and routes come from OpenStreetMap: show \"© OpenStreetMap contributors\" with them.",
+    "license": {"name": "MIT, data under ODbL 1.0", "url": "https://github.com/DoTuanAnh2k1/vn-basemap/blob/main/NOTICE.md"}
+  },
+  "servers": [{"url": ".", "description": "The server this file came from"}],
+  "paths": {
+    "/v1/places": {
+      "get": {
+        "operationId": "search_places",
+        "x-addon": "search",
+        "summary": "Search a place",
+        "description": "Places, streets and addresses by name, best match first. There is no `offset`: make the question more precise instead.",
+        "parameters": [
+          {"name": "q", "in": "query", "required": true, "description": "Name or address, best with its accents. Add the province when the name is common.", "schema": {"type": "string", "minLength": 1, "maxLength": 200}, "example": "Đảo Phú Lâm"},
+          {"name": "limit", "in": "query", "description": "Most places to return.", "schema": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5}, "example": 3}
+        ],
+        "responses": {
+          "200": {"description": "The places found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Places"}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/address": {
+      "get": {
+        "operationId": "get_address",
+        "x-addon": "search",
+        "summary": "Address of a coordinate",
+        "description": "The address or named object nearest to a coordinate. For the commune and province only, `/v1/locate` is exact at the boundaries.",
+        "parameters": [
+          {"name": "lon", "in": "query", "required": true, "description": "Longitude.", "schema": {"$ref": "#/components/schemas/Longitude"}, "example": 105.8525},
+          {"name": "lat", "in": "query", "required": true, "description": "Latitude.", "schema": {"$ref": "#/components/schemas/Latitude"}, "example": 21.0288}
+        ],
+        "responses": {
+          "200": {"description": "The place, or null when there is none.", "content": {"application/json": {"schema": {
+            "type": "object",
+            "required": ["place"],
+            "properties": {"place": {"oneOf": [{"$ref": "#/components/schemas/Place"}, {"type": "null"}]}}
+          }}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/locate": {
+      "get": {
+        "operationId": "locate",
+        "x-addon": "gis",
+        "summary": "Commune and province of a coordinate",
+        "description": "The units whose boundary contains a coordinate, at sea too. All three are null outside Viet Nam.",
+        "parameters": [
+          {"name": "lon", "in": "query", "required": true, "description": "Longitude.", "schema": {"$ref": "#/components/schemas/Longitude"}, "example": 111.92},
+          {"name": "lat", "in": "query", "required": true, "description": "Latitude.", "schema": {"$ref": "#/components/schemas/Latitude"}, "example": 8.645}
+        ],
+        "responses": {
+          "200": {"description": "The units.", "content": {"application/json": {
+            "schema": {"$ref": "#/components/schemas/Location"},
+            "example": {
+              "commune": {"code": "22736", "name": "Đặc khu Trường Sa"},
+              "province": {"code": "56", "name": "Tỉnh Khánh Hòa"},
+              "country": {"code": "VN", "name": "Việt Nam"}
+            }
+          }}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/nearby": {
+      "get": {
+        "operationId": "find_nearby",
+        "x-addon": "gis",
+        "summary": "Points nearby",
+        "description": "Points of a category around a coordinate, nearest first. Large objects drawn as an outline, such as hospitals and parks, are not included: use `/v1/places`.",
+        "parameters": [
+          {"name": "lon", "in": "query", "required": true, "description": "Longitude.", "schema": {"$ref": "#/components/schemas/Longitude"}, "example": 105.8525},
+          {"name": "lat", "in": "query", "required": true, "description": "Latitude.", "schema": {"$ref": "#/components/schemas/Latitude"}, "example": 21.0288},
+          {"name": "category", "in": "query", "required": true, "description": "Tag of OpenStreetMap, such as `amenity=cafe`, or its key alone for every value, such as `shop`.", "schema": {"type": "string", "pattern": "^[a-z][a-z_:]{0,39}(=[A-Za-z0-9_:;. -]{1,60})?$"}, "example": "amenity=cafe"},
+          {"name": "radius_m", "in": "query", "description": "Metres.", "schema": {"type": "integer", "minimum": 1, "maximum": 20000, "default": 1000}, "example": 500},
+          {"name": "limit", "in": "query", "description": "Most points to return.", "schema": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20}, "example": 5},
+          {"name": "offset", "in": "query", "description": "Points to skip.", "schema": {"type": "integer", "minimum": 0, "maximum": 10000, "default": 0}, "example": 0}
+        ],
+        "responses": {
+          "200": {"description": "The points found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/NearbyPoints"}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/route": {
+      "get": {
+        "operationId": "get_route",
+        "x-addon": "routing",
+        "summary": "Route between two points",
+        "description": "The fastest way, without live traffic. Up to 5000 km by car, 500 km by motorbike and bicycle and 250 km on foot, in a straight line.",
+        "parameters": [
+          {"name": "from_lon", "in": "query", "required": true, "description": "Longitude of the start.", "schema": {"$ref": "#/components/schemas/Longitude"}, "example": 108.2022},
+          {"name": "from_lat", "in": "query", "required": true, "description": "Latitude of the start.", "schema": {"$ref": "#/components/schemas/Latitude"}, "example": 16.0544},
+          {"name": "to_lon", "in": "query", "required": true, "description": "Longitude of the end.", "schema": {"$ref": "#/components/schemas/Longitude"}, "example": 108.2478},
+          {"name": "to_lat", "in": "query", "required": true, "description": "Latitude of the end.", "schema": {"$ref": "#/components/schemas/Latitude"}, "example": 16.061},
+          {"name": "mode", "in": "query", "description": "Means of transport.", "schema": {"$ref": "#/components/schemas/Mode"}, "example": "motorbike"},
+          {"name": "language", "in": "query", "description": "Language of the directions.", "schema": {"type": "string", "enum": ["vi", "en"], "default": "vi"}, "example": "vi"}
+        ],
+        "responses": {
+          "200": {"description": "The route.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Route"}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/isochrone": {
+      "get": {
+        "operationId": "get_isochrone",
+        "x-addon": "routing",
+        "summary": "Travel-time area",
+        "description": "The area that can be reached from a coordinate within a time, without live traffic.",
+        "parameters": [
+          {"name": "lon", "in": "query", "required": true, "description": "Longitude.", "schema": {"$ref": "#/components/schemas/Longitude"}, "example": 108.2022},
+          {"name": "lat", "in": "query", "required": true, "description": "Latitude.", "schema": {"$ref": "#/components/schemas/Latitude"}, "example": 16.0544},
+          {"name": "duration_s", "in": "query", "description": "Seconds, at most two hours.", "schema": {"type": "integer", "minimum": 60, "maximum": 7200, "default": 900}, "example": 600},
+          {"name": "mode", "in": "query", "description": "Means of transport.", "schema": {"$ref": "#/components/schemas/Mode"}, "example": "motorbike"}
+        ],
+        "responses": {
+          "200": {"description": "The area.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Isochrone"}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/matrix": {
+      "post": {
+        "operationId": "get_matrix",
+        "x-addon": "routing",
+        "summary": "Distance table",
+        "description": "Distance and duration of the fastest way from every origin to every destination, at most 400 km apart by car and 200 km otherwise.",
+        "requestBody": {"required": true, "content": {"application/json": {
+          "schema": {"$ref": "#/components/schemas/MatrixRequest"},
+          "example": {
+            "origins": [{"lon": 108.2022, "lat": 16.0544}],
+            "destinations": [{"lon": 108.2478, "lat": 16.061}, {"lon": 108.3269, "lat": 15.8771}],
+            "mode": "car"
+          }
+        }}},
+        "responses": {
+          "200": {"description": "The table.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Matrix"}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/convert-address": {
+      "get": {
+        "operationId": "convert_address",
+        "x-addon": "address",
+        "summary": "Convert an old address",
+        "description": "An address from before 1 July 2025, with a commune, district and province, to the current units without districts. Read `status` first: when several units fit, `result` is null and `candidates` has all of them. For reference only.",
+        "parameters": [
+          {"name": "address", "in": "query", "required": true, "description": "As written, from the street to the province, with or without accents and abbreviations.", "schema": {"$ref": "#/components/schemas/OldAddress"}, "example": "12 Lê Lợi, P. Bến Nghé, Q1, TP.HCM"},
+          {"name": "geocode", "in": "query", "description": "When several units fit, look on the map which of them has the street. Slower, and needs the search and gis add-ons too: without them the address stays ambiguous.", "schema": {"type": "boolean", "default": false}, "example": false}
+        ],
+        "responses": {
+          "200": {"description": "The current address, or every candidate.", "content": {"application/json": {
+            "schema": {"$ref": "#/components/schemas/ConvertedAddress"},
+            "example": {
+              "input": "12 Lê Lợi, P. Bến Nghé, Q1, TP.HCM",
+              "status": "exact",
+              "result": {
+                "address": "12 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh",
+                "commune": {"code": "26740", "name": "Phường Sài Gòn"},
+                "province": {"code": "79", "name": "Thành phố Hồ Chí Minh"},
+                "old": "Phường Bến Nghé, Quận 1, Thành phố Hồ Chí Minh",
+                "part": "all"
+              },
+              "candidates": [
+                {
+                  "address": "12 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh",
+                  "commune": {"code": "26740", "name": "Phường Sài Gòn"},
+                  "province": {"code": "79", "name": "Thành phố Hồ Chí Minh"},
+                  "old": "Phường Bến Nghé, Quận 1, Thành phố Hồ Chí Minh",
+                  "part": "all"
+                }
+              ],
+              "note": null
+            }
+          }}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "post": {
+        "operationId": "convert_addresses",
+        "x-addon": "address",
+        "summary": "Convert a list of old addresses",
+        "description": "The same for up to 100 addresses, answered in the same order, from the text only. Send longer lists in parts.",
+        "requestBody": {"required": true, "content": {"application/json": {
+          "schema": {
+            "type": "object",
+            "required": ["addresses"],
+            "additionalProperties": false,
+            "properties": {"addresses": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"$ref": "#/components/schemas/OldAddress"}}}
+          },
+          "example": {"addresses": ["Huyện Hoàng Sa, Đà Nẵng", "Phường Đa Kao, Quận 1, TP.HCM"]}
+        }}},
+        "responses": {
+          "200": {"description": "One answer for each address. `more` is always false.", "content": {"application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["items", "more"],
+              "properties": {
+                "items": {"type": "array", "items": {"$ref": "#/components/schemas/ConvertedAddress"}},
+                "more": {"$ref": "#/components/schemas/More"}
+              }
+            },
+            "example": {
+              "items": [
+                {
+                  "input": "Huyện Hoàng Sa, Đà Nẵng",
+                  "status": "exact",
+                  "result": {
+                    "address": "Đặc khu Hoàng Sa, Thành phố Đà Nẵng",
+                    "commune": {"code": "20333", "name": "Đặc khu Hoàng Sa"},
+                    "province": {"code": "48", "name": "Thành phố Đà Nẵng"},
+                    "old": "Huyện Hoàng Sa, Thành phố Đà Nẵng",
+                    "part": null
+                  },
+                  "candidates": [
+                    {
+                      "address": "Đặc khu Hoàng Sa, Thành phố Đà Nẵng",
+                      "commune": {"code": "20333", "name": "Đặc khu Hoàng Sa"},
+                      "province": {"code": "48", "name": "Thành phố Đà Nẵng"},
+                      "old": "Huyện Hoàng Sa, Thành phố Đà Nẵng",
+                      "part": null
+                    }
+                  ],
+                  "note": null
+                },
+                {
+                  "input": "Phường Đa Kao, Quận 1, TP.HCM",
+                  "status": "ambiguous",
+                  "result": null,
+                  "candidates": [
+                    {
+                      "address": "Phường Tân Định, Thành phố Hồ Chí Minh",
+                      "commune": {"code": "26737", "name": "Phường Tân Định"},
+                      "province": {"code": "79", "name": "Thành phố Hồ Chí Minh"},
+                      "old": "Phường Đa Kao, Quận 1, Thành phố Hồ Chí Minh",
+                      "part": "part"
+                    },
+                    {
+                      "address": "Phường Sài Gòn, Thành phố Hồ Chí Minh",
+                      "commune": {"code": "26740", "name": "Phường Sài Gòn"},
+                      "province": {"code": "79", "name": "Thành phố Hồ Chí Minh"},
+                      "old": "Phường Đa Kao, Quận 1, Thành phố Hồ Chí Minh",
+                      "part": "part"
+                    }
+                  ],
+                  "note": "Phường Đa Kao được chia cho 2 đơn vị."
+                }
+              ],
+              "more": false
+            }
+          }}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/vn2000/to-wgs84": {
+      "get": {
+        "operationId": "vn2000_to_wgs84",
+        "summary": "VN-2000 to WGS 84",
+        "description": "Position of a coordinate on a cadastral or topographic map. Good to about a metre: for reference only, not for boundaries or disputes.",
+        "parameters": [
+          {"name": "x", "in": "query", "required": true, "description": "Northing in metres, the X of Vietnamese documents.", "schema": {"type": "number", "minimum": 0, "maximum": 3000000}, "example": 957952.935},
+          {"name": "y", "in": "query", "required": true, "description": "Easting in metres, the Y of Vietnamese documents.", "schema": {"type": "number", "minimum": -2000000, "maximum": 3000000}, "example": 903962.409},
+          {"name": "meridian", "in": "query", "required": true, "description": "Central meridian in degrees, as on the map: 107.75 for 107°45′. It depends on the province.", "schema": {"$ref": "#/components/schemas/Meridian"}, "example": 108.25},
+          {"name": "zone_width", "in": "query", "description": "Width of the zone in degrees: 3 for cadastral maps, 6 for small scales.", "schema": {"$ref": "#/components/schemas/ZoneWidth"}, "example": 3}
+        ],
+        "responses": {
+          "200": {"description": "The position, to 8 decimals.", "content": {"application/json": {
+            "schema": {"$ref": "#/components/schemas/Position"},
+            "example": {"lon": 111.92, "lat": 8.645}
+          }}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/vn2000/from-wgs84": {
+      "get": {
+        "operationId": "wgs84_to_vn2000",
+        "summary": "WGS 84 to VN-2000",
+        "description": "The other way round, with the same limits.",
+        "parameters": [
+          {"name": "lon", "in": "query", "required": true, "description": "Longitude.", "schema": {"$ref": "#/components/schemas/Longitude"}, "example": 111.92},
+          {"name": "lat", "in": "query", "required": true, "description": "Latitude.", "schema": {"$ref": "#/components/schemas/Latitude"}, "example": 8.645},
+          {"name": "meridian", "in": "query", "required": true, "description": "Central meridian in degrees: 107.75 for 107°45′.", "schema": {"$ref": "#/components/schemas/Meridian"}, "example": 108.25},
+          {"name": "zone_width", "in": "query", "description": "Width of the zone in degrees: 3 for cadastral maps, 6 for small scales.", "schema": {"$ref": "#/components/schemas/ZoneWidth"}, "example": 3}
+        ],
+        "responses": {
+          "200": {"description": "The coordinate, to the millimetre.", "content": {"application/json": {
+            "schema": {"$ref": "#/components/schemas/Vn2000Position"},
+            "example": {"x": 957952.935, "y": 903962.409, "meridian": 108.25, "zone_width": 3}
+          }}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/provinces": {
+      "get": {
+        "operationId": "list_provinces",
+        "summary": "List the provinces",
+        "description": "The 34 provinces and cities, by code.",
+        "parameters": [
+          {"name": "limit", "in": "query", "description": "Most provinces to return.", "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100}, "example": 3},
+          {"name": "offset", "in": "query", "description": "Provinces to skip.", "schema": {"type": "integer", "minimum": 0, "maximum": 100, "default": 0}, "example": 0}
+        ],
+        "responses": {
+          "200": {"description": "The provinces.", "content": {"application/json": {
+            "schema": {"$ref": "#/components/schemas/Units"},
+            "example": {
+              "items": [
+                {"code": "01", "name": "Thành phố Hà Nội"},
+                {"code": "04", "name": "Tỉnh Cao Bằng"},
+                {"code": "08", "name": "Tỉnh Tuyên Quang"}
+              ],
+              "more": true
+            }
+          }}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/provinces/{code}/communes": {
+      "get": {
+        "operationId": "list_communes",
+        "summary": "List the communes of a province",
+        "description": "Communes, wards and special zones, by code. No province has more than 200.",
+        "parameters": [
+          {"name": "code", "in": "path", "required": true, "description": "Code of the province.", "schema": {"type": "string", "pattern": "^[0-9]{2}$"}, "example": "48"},
+          {"name": "limit", "in": "query", "description": "Most communes to return.", "schema": {"type": "integer", "minimum": 1, "maximum": 200, "default": 200}, "example": 3},
+          {"name": "offset", "in": "query", "description": "Communes to skip.", "schema": {"type": "integer", "minimum": 0, "maximum": 200, "default": 0}, "example": 0}
+        ],
+        "responses": {
+          "200": {"description": "The communes.", "content": {"application/json": {
+            "schema": {"$ref": "#/components/schemas/Units"},
+            "example": {
+              "items": [
+                {"code": "20194", "name": "Phường Hải Vân"},
+                {"code": "20197", "name": "Phường Liên Chiểu"},
+                {"code": "20200", "name": "Phường Hòa Khánh"}
+              ],
+              "more": true
+            }
+          }}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/status": {
+      "get": {
+        "operationId": "get_status",
+        "summary": "Which add-ons run",
+        "description": "Asks each add-on behind this API. The paths of one that is not running answer 503, those without an add-on always work.",
+        "responses": {
+          "200": {"description": "The add-ons.", "content": {"application/json": {
+            "schema": {"$ref": "#/components/schemas/Status"},
+            "example": {
+              "version": "1.0.0",
+              "addons": [
+                {"name": "search", "running": true, "paths": ["/v1/places", "/v1/address"]},
+                {"name": "gis", "running": true, "paths": ["/v1/locate", "/v1/nearby"]},
+                {"name": "routing", "running": true, "paths": ["/v1/route", "/v1/isochrone", "/v1/matrix"]},
+                {"name": "address", "running": true, "paths": ["/v1/convert-address"]}
+              ]
+            }
+          }}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Longitude": {"type": "number", "minimum": 100, "maximum": 118.8, "description": "WGS 84 longitude in degrees."},
+      "Latitude": {"type": "number", "minimum": 4, "maximum": 24.5, "description": "WGS 84 latitude in degrees."},
+      "Position": {
+        "type": "object",
+        "required": ["lon", "lat"],
+        "additionalProperties": false,
+        "properties": {"lon": {"$ref": "#/components/schemas/Longitude"}, "lat": {"$ref": "#/components/schemas/Latitude"}}
+      },
+      "BBox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}, "description": "West, south, east, north in degrees."},
+      "Coordinates": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}, "description": "Longitude, then latitude, as in every GeoJSON."},
+      "LineString": {
+        "type": "object",
+        "description": "GeoJSON geometry.",
+        "required": ["type", "coordinates"],
+        "properties": {
+          "type": {"type": "string", "const": "LineString"},
+          "coordinates": {"type": "array", "minItems": 2, "items": {"$ref": "#/components/schemas/Coordinates"}}
+        }
+      },
+      "MultiPolygon": {
+        "type": "object",
+        "description": "GeoJSON geometry. Always a MultiPolygon, also with a single part.",
+        "required": ["type", "coordinates"],
+        "properties": {
+          "type": {"type": "string", "const": "MultiPolygon"},
+          "coordinates": {"type": "array", "minItems": 1, "items": {"type": "array", "minItems": 1, "items": {"type": "array", "minItems": 4, "items": {"$ref": "#/components/schemas/Coordinates"}}}}
+        }
+      },
+      "More": {"type": "boolean", "description": "There are others, left out because of `limit`."},
+      "Unit": {
+        "type": "object",
+        "description": "A commune, province or country.",
+        "required": ["code", "name"],
+        "properties": {
+          "code": {"type": ["string", "null"], "description": "Official code, or VN. Null when the name is not in the official list."},
+          "name": {"type": "string", "description": "Full name, with the type of unit."}
+        }
+      },
+      "UnitOrNull": {"oneOf": [{"$ref": "#/components/schemas/Unit"}, {"type": "null"}]},
+      "Units": {
+        "type": "object",
+        "required": ["items", "more"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/Unit"}},
+          "more": {"$ref": "#/components/schemas/More"}
+        }
+      },
+      "Location": {
+        "type": "object",
+        "required": ["commune", "province", "country"],
+        "properties": {
+          "commune": {"$ref": "#/components/schemas/UnitOrNull"},
+          "province": {"$ref": "#/components/schemas/UnitOrNull"},
+          "country": {"$ref": "#/components/schemas/UnitOrNull"}
+        }
+      },
+      "Category": {"type": "string", "description": "Tag of OpenStreetMap, such as `place=island` or `amenity=cafe`."},
+      "Place": {
+        "type": "object",
+        "required": ["name", "category", "address", "lon", "lat", "bbox", "commune", "province", "country"],
+        "properties": {
+          "name": {"type": ["string", "null"], "description": "Null for a house number, among others."},
+          "category": {"$ref": "#/components/schemas/Category"},
+          "address": {"type": "string", "description": "Full address, from the smallest unit to the country."},
+          "lon": {"$ref": "#/components/schemas/Longitude"},
+          "lat": {"$ref": "#/components/schemas/Latitude"},
+          "bbox": {"$ref": "#/components/schemas/BBox"},
+          "commune": {"$ref": "#/components/schemas/UnitOrNull", "description": "Read from the address. Null when it has none, as for a whole province and some islands: `/v1/locate` knows it for any coordinate."},
+          "province": {"$ref": "#/components/schemas/UnitOrNull"},
+          "country": {"$ref": "#/components/schemas/UnitOrNull"}
+        }
+      },
+      "Places": {
+        "type": "object",
+        "required": ["items", "more"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/Place"}},
+          "more": {"$ref": "#/components/schemas/More"}
+        }
+      },
+      "NearbyPoint": {
+        "type": "object",
+        "required": ["name", "category", "lon", "lat", "distance_m"],
+        "properties": {
+          "name": {"type": ["string", "null"]},
+          "category": {"$ref": "#/components/schemas/Category"},
+          "lon": {"$ref": "#/components/schemas/Longitude"},
+          "lat": {"$ref": "#/components/schemas/Latitude"},
+          "distance_m": {"type": "integer", "minimum": 0, "description": "Metres in a straight line."}
+        }
+      },
+      "NearbyPoints": {
+        "type": "object",
+        "required": ["items", "more"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/NearbyPoint"}},
+          "more": {"$ref": "#/components/schemas/More"}
+        }
+      },
+      "Mode": {"type": "string", "enum": ["car", "motorbike", "bicycle", "foot"], "default": "car", "description": "Means of transport."},
+      "Route": {
+        "type": "object",
+        "required": ["mode", "distance_m", "duration_s", "has_toll", "has_ferry", "start_gap_m", "end_gap_m", "steps", "geometry", "bbox"],
+        "properties": {
+          "mode": {"$ref": "#/components/schemas/Mode"},
+          "distance_m": {"type": "integer", "minimum": 0},
+          "duration_s": {"type": "integer", "minimum": 0},
+          "has_toll": {"type": "boolean"},
+          "has_ferry": {"type": "boolean"},
+          "start_gap_m": {"type": "integer", "minimum": 0, "description": "From the start asked for to where the route begins. Large when no road leads there."},
+          "end_gap_m": {"type": "integer", "minimum": 0, "description": "From where the route stops to the end asked for."},
+          "steps": {"type": "array", "items": {"$ref": "#/components/schemas/Step"}},
+          "geometry": {"$ref": "#/components/schemas/LineString"},
+          "bbox": {"$ref": "#/components/schemas/BBox"}
+        }
+      },
+      "Step": {
+        "type": "object",
+        "required": ["instruction", "distance_m", "duration_s", "geometry_index"],
+        "properties": {
+          "instruction": {"type": "string"},
+          "distance_m": {"type": "integer", "minimum": 0},
+          "duration_s": {"type": "integer", "minimum": 0},
+          "geometry_index": {"type": "integer", "minimum": 0, "description": "Where the step begins in `geometry.coordinates`, counted from 0."}
+        }
+      },
+      "Isochrone": {
+        "type": "object",
+        "required": ["mode", "duration_s", "area_km2", "geometry", "bbox"],
+        "properties": {
+          "mode": {"$ref": "#/components/schemas/Mode"},
+          "duration_s": {"type": "integer"},
+          "area_km2": {"type": "number", "minimum": 0},
+          "geometry": {"$ref": "#/components/schemas/MultiPolygon"},
+          "bbox": {"$ref": "#/components/schemas/BBox"}
+        }
+      },
+      "Positions": {"type": "array", "minItems": 1, "maxItems": 50, "items": {"$ref": "#/components/schemas/Position"}},
+      "MatrixRequest": {
+        "type": "object",
+        "required": ["origins", "destinations"],
+        "additionalProperties": false,
+        "properties": {
+          "origins": {"$ref": "#/components/schemas/Positions"},
+          "destinations": {"$ref": "#/components/schemas/Positions"},
+          "mode": {"$ref": "#/components/schemas/Mode"}
+        }
+      },
+      "Table": {"type": "array", "items": {"type": "array", "items": {"type": ["integer", "null"], "minimum": 0}}, "description": "One row for each origin, with one value for each destination. Null when there is no way."},
+      "Matrix": {
+        "type": "object",
+        "required": ["mode", "distances_m", "durations_s"],
+        "properties": {
+          "mode": {"$ref": "#/components/schemas/Mode"},
+          "distances_m": {"$ref": "#/components/schemas/Table"},
+          "durations_s": {"$ref": "#/components/schemas/Table"}
+        }
+      },
+      "OldAddress": {"type": "string", "minLength": 1, "maxLength": 200},
+      "CurrentAddress": {
+        "type": "object",
+        "required": ["address", "commune", "province", "old", "part"],
+        "properties": {
+          "address": {"type": "string"},
+          "commune": {"$ref": "#/components/schemas/Unit"},
+          "province": {"$ref": "#/components/schemas/Unit"},
+          "old": {"type": ["string", "null"], "description": "The former unit that this candidate comes from."},
+          "part": {"type": ["string", "null"], "enum": ["all", "part", "all_residents", "land_only", null], "description": "How much of the former unit went there: all of it, a part, a part of the land with all residents, or land without residents."}
+        }
+      },
+      "ConvertedAddress": {
+        "type": "object",
+        "required": ["input", "status", "result", "candidates", "note"],
+        "properties": {
+          "input": {"type": "string", "description": "The address as sent."},
+          "status": {"type": "string", "enum": ["exact", "already_new", "geocoded", "ambiguous", "not_found"], "description": "`exact`: only one unit fits. `already_new`: a current address. `geocoded`: likely, from the position of the street on the map, to be checked. `ambiguous`: several fit, ask the user. `not_found`: not recognised."},
+          "result": {"oneOf": [{"$ref": "#/components/schemas/CurrentAddress"}, {"type": "null"}], "description": "Null when `status` is `ambiguous` or `not_found`."},
+          "candidates": {"type": "array", "items": {"$ref": "#/components/schemas/CurrentAddress"}, "description": "Every unit that fits, in no order of likelihood."},
+          "note": {"type": ["string", "null"], "description": "How the text was read and what to check, in Vietnamese."}
+        }
+      },
+      "Meridian": {"type": "number", "minimum": 100, "maximum": 120},
+      "ZoneWidth": {"type": "integer", "enum": [3, 6], "default": 3},
+      "Vn2000Position": {
+        "type": "object",
+        "required": ["x", "y", "meridian", "zone_width"],
+        "properties": {
+          "x": {"type": "number", "description": "Northing in metres."},
+          "y": {"type": "number", "description": "Easting in metres."},
+          "meridian": {"$ref": "#/components/schemas/Meridian"},
+          "zone_width": {"$ref": "#/components/schemas/ZoneWidth"}
+        }
+      },
+      "Status": {
+        "type": "object",
+        "required": ["version", "addons"],
+        "properties": {
+          "version": {"type": "string", "description": "Version of this API."},
+          "addons": {"type": "array", "items": {
+            "type": "object",
+            "required": ["name", "running", "paths"],
+            "properties": {
+              "name": {"type": "string"},
+              "running": {"type": "boolean"},
+              "paths": {"type": "array", "items": {"type": "string"}, "description": "What needs it."}
+            }
+          }}
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "An error, RFC 9457.",
+        "required": ["type", "title", "status", "code", "detail"],
+        "properties": {
+          "type": {"type": "string", "description": "Always about:blank: `code` tells errors apart."},
+          "title": {"type": "string", "description": "Meaning of the HTTP status."},
+          "status": {"type": "integer", "minimum": 400, "maximum": 599},
+          "code": {"type": "string", "description": "Stable. The codes are in `x-problem-codes` of this file, and more may be added."},
+          "detail": {"type": "string", "description": "For people. May change at any time."},
+          "addon": {"type": "string", "description": "The add-on that failed."},
+          "errors": {"type": "array", "description": "What is wrong with the request.", "items": {
+            "type": "object",
+            "required": ["field", "message"],
+            "properties": {
+              "field": {"type": "string", "description": "Name of the parameter, or path in the body such as `origins/0/lon`."},
+              "message": {"type": "string"}
+            }
+          }}
+        }
+      }
+    },
+    "responses": {
+      "Problem": {"description": "An error.", "content": {"application/problem+json": {
+        "schema": {"$ref": "#/components/schemas/Problem"},
+        "example": {
+          "type": "about:blank",
+          "title": "Service Unavailable",
+          "status": 503,
+          "code": "addon_unavailable",
+          "detail": "The routing add-on is not running or still preparing its data. On the server: docker compose -f addons/routing/compose.yml up -d",
+          "addon": "routing"
+        }
+      }}}
+    }
+  },
+  "x-problem-codes": {
+    "invalid_request": {"status": 400, "description": "A parameter or the body is wrong. See `errors`."},
+    "unauthorized": {"status": 401, "description": "Only behind the gateway: a token is needed."},
+    "forbidden": {"status": 403, "description": "Only behind the gateway: the API is not open."},
+    "not_found": {"status": 404, "description": "No such path or province."},
+    "method_not_allowed": {"status": 405, "description": "The path does not take this method. See the `Allow` header."},
+    "length_required": {"status": 411, "description": "A body needs `Content-Length`."},
+    "too_large": {"status": 413, "description": "The body is larger than 256 KB."},
+    "unsupported_media_type": {"status": 415, "description": "The body is not `application/json`."},
+    "no_route": {"status": 422, "description": "No road near a point, or no way between them."},
+    "too_far": {"status": 422, "description": "The points are too far apart for this mode."},
+    "rate_limited": {"status": 429, "description": "Only behind the gateway: too many requests. Wait as long as `Retry-After` says."},
+    "internal_error": {"status": 500, "description": "A fault of this API."},
+    "addon_error": {"status": 502, "description": "The add-on in `addon` gave an error or an answer that cannot be used."},
+    "addon_unavailable": {"status": 503, "description": "The add-on in `addon` is not running or still preparing its data."},
+    "busy": {"status": 503, "description": "Too many requests at once. Wait as long as `Retry-After` says."},
+    "addon_timeout": {"status": 504, "description": "The add-on in `addon` took too long. Ask for less, or try again."}
+  }
+}

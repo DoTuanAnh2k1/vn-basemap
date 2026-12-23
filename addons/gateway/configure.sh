@@ -7,7 +7,7 @@
 set -euf
 out=$1
 certs=${CERTS:-/certs}
-all="search routing features tiles terrain imagery wms address demo"
+all="search routing features tiles terrain imagery wms address api demo"
 mkdir -p "$out"
 
 fail () { echo "gateway: $*" >&2; exit 1; }
@@ -151,6 +151,7 @@ terrain TERRAIN_PORT 8085
 imagery IMAGERY_PORT 8089
 wms WMS_PORT 8087
 address ADDRESS_PORT 8086
+api API_PORT 8092
 END
 } > "$out/http.conf"
 

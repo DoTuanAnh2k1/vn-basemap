@@ -19,13 +19,20 @@ jobs:
       - name: Python
         run: |
           pipx run ruff==0.14.0 check --select E9,F build tests addons
-          python3 -m unittest addons/tests/test_mcp.py
+          python3 -m unittest addons/tests/test_mcp.py addons/tests/test_api.py
       - name: Address conversion
         run: python3 -m unittest addons/tests/test_address.py
       - name: JavaScript
         run: |
-          for f in web/files/*.js tests/*.mjs addons/demo/www/*.mjs addons/tests/*.mjs; do node --check --input-type=module < "$f"; done
+          for f in web/files/*.js tests/*.mjs examples/*.mjs addons/*/www/*.mjs addons/tests/*.mjs; do node --check --input-type=module < "$f"; done
           node --test addons/tests/*.test.mjs
+      # The clients are thrown away: this shows that generators can read the file.
+      - name: OpenAPI
+        run: |
+          pipx run openapi-spec-validator==0.9.0 addons/api/openapi.json
+          npx --yes -p typescript@5.9.3 -p openapi-typescript@7.13.0 openapi-typescript addons/api/openapi.json -o /tmp/vn-basemap.d.ts
+          npx --yes -p typescript@5.9.3 tsc --noEmit --strict /tmp/vn-basemap.d.ts
+          pipx run openapi-python-client==0.30.0 generate --path addons/api/openapi.json --output-path /tmp/client
       - name: Compose files
         run: |
           docker compose config --quiet
@@ -57,6 +64,11 @@ jobs:
         run: |
           HTTP_PORT=8091 HTTPS_PORT=8443 OPEN="search routing features tiles address demo" docker compose -f addons/gateway/compose.yml up -d --wait
           node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8091/demo images/gateway search,routing,features,population,tiles,address
+      - name: Use the page of the API
+        run: |
+          python3 addons/tests/test_api.py --serve 8092 &
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8092
+          node --experimental-websocket addons/tests/check_api_page.mjs http://localhost:8092 images search,gis,routing,address
       - name: Use it where things go wrong
         run: node --experimental-websocket addons/tests/check_demo_faults.mjs maplibre images
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

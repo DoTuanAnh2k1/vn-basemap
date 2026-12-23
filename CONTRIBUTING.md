@@ -14,7 +14,7 @@ Thank you for helping. Issues and pull requests are welcome in Vietnamese or Eng
 | Foreign name elsewhere in the East Sea | `build/clean_sea.py`, area in `build/east-sea.geojson` |
 | Search results, commune lookup | `build/place_index.py`, `web/files/vn-places.js`, checked by `tests/check_places.mjs` |
 | Map page, dark colours | `web/`, `build/dark_style.py` |
-| Search API, routing, PostGIS, terrain, WMS, addresses, MCP, demo page, gateway | `addons/`, see [addons/README.md](addons/README.md) |
+| Search API, routing, PostGIS, terrain, WMS, addresses, MCP, HTTP API, demo page, gateway | `addons/`, see [addons/README.md](addons/README.md) |
 | Commune or province changed by a new resolution, in the address conversion | `addons/address/changes.tsv` |
 | Installation | `compose.yml`, `compose.vietnam.yml`, `README.md` |
 

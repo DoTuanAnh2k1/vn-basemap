@@ -37,6 +37,7 @@ docker compose -f addons/imagery/compose.yml up -d      # lần đầu tải 2 G
 docker compose -f addons/wms/compose.yml up -d
 docker compose -f addons/address/compose.yml up -d      # không cần bước chuẩn bị dữ liệu
 docker compose -f addons/demo/compose.yml up -d
+docker compose -f addons/api/compose.yml up -d          # một API chung cho search, gis, routing, address
 docker compose -f addons/mcp/compose.yml up -d
 docker compose -f addons/gateway/compose.yml up -d      # khi đưa lên máy chủ
 ```
@@ -54,6 +55,7 @@ docker compose -f addons/gateway/compose.yml up -d      # khi đưa lên máy ch
 | `wms` | http://localhost:8087/mapproxy/service | `WMS_PORT` |
 | `address` | http://localhost:8086 | `ADDRESS_PORT` |
 | `demo` | http://localhost:8090 | `DEMO_PORT` |
+| `api` | http://localhost:8092 | `API_PORT` |
 | `mcp` | http://localhost:8088/mcp, chỉ từ máy này | `MCP_PORT` |
 | `gateway` | http://localhost, hoặc tên miền của bạn | `HTTP_PORT`, `HTTPS_PORT` |
 
@@ -399,6 +401,62 @@ http://localhost:8083/functions/from_vn2000/items.json?x=957952.94&y=903962.41&m
   ở xa kinh tuyến trục của Đà Nẵng và Khánh Hòa, nên khoảng cách đo trên toạ độ phẳng dài hơn thực tế 2 m mỗi km ở
   Trường Sa Lớn, 3 m mỗi km ở Phú Lâm, và nhiều hơn nữa về phía đông. Múi 6°, kinh tuyến 111° lệch chưa tới 0,3 m mỗi km.
 
+## Một API chung (`api`)
+
+Để phần mềm khác chỉ phải tích hợp một lần, thay vì học riêng Nominatim, Valhalla, pg_featureserv và `address`. Bật `api` cùng những
+tiện ích cần dùng, rồi mở http://localhost:8092: trang tài liệu cho thử từng yêu cầu, không cần Internet.
+
+| Đường dẫn | Việc | Cần bật |
+|---|---|---|
+| `GET /v1/places` | Tìm địa điểm theo tên | `search` |
+| `GET /v1/address` | Địa chỉ của một toạ độ | `search` |
+| `GET /v1/locate` | Xã, tỉnh của một toạ độ, kể cả trên biển | `gis` |
+| `GET /v1/nearby` | Điểm OSM xung quanh, có phân trang | `gis` |
+| `GET /v1/route` | Đường đi, chỉ dẫn từng bước | `routing` |
+| `GET /v1/isochrone` | Vùng đi tới được trong thời gian cho trước | `routing` |
+| `POST /v1/matrix` | Bảng khoảng cách, tối đa 50 x 50 điểm | `routing` |
+| `GET`, `POST /v1/convert-address` | Đổi một địa chỉ cũ, hoặc danh sách tối đa 100 địa chỉ | `address` |
+| `GET /v1/vn2000/to-wgs84`, `/v1/vn2000/from-wgs84` | Đổi toạ độ VN-2000, [chỉ để tham khảo](#toạ-độ-vn-2000) | |
+| `GET /v1/provinces`, `/v1/provinces/{code}/communes` | Danh sách tỉnh, xã và mã | |
+| `GET /v1/status` | Tiện ích nào đang chạy | |
+
+```
+http://localhost:8092/v1/places?q=Đảo Phú Lâm
+http://localhost:8092/v1/locate?lon=111.92&lat=8.645
+http://localhost:8092/v1/route?from_lon=108.2022&from_lat=16.0544&to_lon=108.2478&to_lat=16.061&mode=motorbike
+```
+
+- `lon` là kinh độ, `lat` là vĩ độ, WGS 84. Chỉ `geometry` (GeoJSON) và `bbox` là mảng, kinh độ đứng trước. Đơn vị nằm trong tên trường:
+  `distance_m`, `duration_s`, `area_km2`.
+- Tên, địa chỉ, chỉ dẫn bằng tiếng Việt. Tên trường, mã lỗi và phần giải thích lỗi bằng tiếng Anh.
+- Địa chỉ cũ có nhiều khả năng thì `status` là `ambiguous`, `result` là `null` và `candidates` có đủ mọi khả năng, không tự chọn. Kết quả chỉ
+  dựa vào văn bản; thêm `geocode=true` để dò tuyến đường trên bản đồ, cần `search` và `gis`.
+- Lỗi theo RFC 9457, phần mềm dựa vào `code`. Tiện ích chưa chạy thì lỗi 503 `addon_unavailable`, `addon` cho biết là cái nào. Các phần khác
+  vẫn dùng được.
+- Không có tài khoản, khoá hay hạn mức: mở ra ngoài thì đặt sau [`gateway`](#đưa-lên-máy-chủ-gateway). Nhật ký không ghi toạ độ, địa chỉ.
+- Không có trong API này: tile bản đồ, độ cao, ranh giới, lớp dữ liệu riêng, sắp thứ tự giao hàng, khớp vệt GPS và file CSV. Dùng thẳng tiện
+  ích tương ứng.
+
+**Mã mẫu:** [`examples/api.mjs`](../examples/api.mjs) và [`examples/api.py`](../examples/api.py), không cần thư viện. Hoặc sinh thư viện từ
+[`openapi.json`](api/openapi.json) (OpenAPI 3.1):
+
+```
+npx -p typescript@5.9.3 -p openapi-typescript@7.13.0 openapi-typescript http://localhost:8092/openapi.json -o vn-basemap.d.ts
+pipx run openapi-python-client==0.30.0 generate --url http://localhost:8092/openapi.json
+```
+
+**Cam kết ổn định.** Trong v1:
+
+- Có thể thêm: đường dẫn, tham số không bắt buộc, trường trong kết quả, mã lỗi, và nới giới hạn. Phần mềm của bạn nên bỏ qua trường lạ, và
+  coi mã lỗi lạ theo mã HTTP.
+- Không đổi: tên, kiểu, đơn vị, ý nghĩa và giá trị mặc định của những gì đã có; không bỏ trường, không siết giới hạn, không thêm tham số
+  bắt buộc. Cần đổi thì thêm `/v2/` bên cạnh.
+- Không nằm trong cam kết: nội dung dữ liệu (đổi theo OpenStreetMap và nghị quyết mới), câu chữ của `detail`, `note` và chỉ dẫn, thứ tự các
+  trường, và phần mềm phía sau.
+
+Tiện ích ở cổng khác thì đặt `SEARCH_URL`, `GIS_URL`, `ROUTING_URL`, `ADDRESS_URL` trong `addons/api/.env`, ví dụ
+`GIS_URL=http://host.docker.internal:9083`. Khi hiển thị phải ghi nguồn © OpenStreetMap contributors.
+
 ## Trợ lý AI (`mcp`)
 
 Máy chủ [MCP](https://modelcontextprotocol.io) để trợ lý AI dùng các tiện ích đang chạy trên máy bạn. Chỉ đọc, chỉ gọi
@@ -478,6 +536,7 @@ Dùng nginx vì image chính thức có đủ các phần đó cho cả amd64 v�
 | `imagery` | `/imagery/satellite`, `/imagery/landcover` |
 | `wms` | `/wms/service?SERVICE=WMS&REQUEST=GetCapabilities` |
 | `address` | `/address/convert?q=...` |
+| `api` | `/api/`, `/api/v1/places?q=...` |
 | `demo` | `/demo/` |
 
 - `OPEN`: ai cũng dùng được. `PROTECTED`: cần một trong các `TOKENS`. Không có trong cả hai thì đóng. PostGIS và `mcp` không bao giờ được
@@ -527,12 +586,13 @@ docker network inspect bridge --format "{{(index .IPAM.Config 0).Gateway}}"
 | `addons/address/.env` | `ADDRESS_PORT=172.17.0.1:8086` |
 | `addons/wms/.env` | `WMS_PORT=172.17.0.1:8087` |
 | `addons/demo/.env` | `DEMO_PORT=172.17.0.1:8090`, nếu có chạy |
+| `addons/api/.env` | `API_PORT=172.17.0.1:8092` |
 
 Rồi chạy lại `up -d` của từng phần. `gateway` và các tiện ích vẫn gọi được nhau. Trong `addons/gateway/.env` chỉ ghi số cổng.
 
 - Trên Linux đừng dùng `127.0.0.1`: container không tới được, `gateway` sẽ báo lỗi 502. Với Docker Desktop thì ngược lại, phải dùng `127.0.0.1`.
 - Đang bật `ufw` thì cho container gọi vào địa chỉ này: `sudo ufw allow proto tcp to 172.17.0.1`.
-- Kiểm tra từ **một máy khác**: `curl -m 5 http://<IP máy chủ>:8080` phải báo lỗi, rồi thử lần lượt các cổng 8081 đến 8090.
+- Kiểm tra từ **một máy khác**: `curl -m 5 http://<IP máy chủ>:8080` phải báo lỗi, rồi thử lần lượt các cổng 8081 đến 8092.
 
 ## Cập nhật dữ liệu
 
@@ -548,6 +608,9 @@ python3 addons/tests/check_mcp.py search,gis,routing,address    # các tiện í
 node addons/tests/check_demo.mjs http://localhost:8090 images routing,terrain,address     # các tiện ích đang bật
 python3 addons/tests/check_qgis_project.py         # dự án QGIS, không cần QGIS
 python3 -m unittest addons/tests/test_address.py   # không cần Docker
+python3 -m unittest addons/tests/test_api.py       # API chung trước các dịch vụ giả
+python3 addons/tests/check_api.py gis,routing,address           # trước các tiện ích đang chạy
+node addons/tests/check_api_page.mjs http://localhost:8092 images gis,routing,address      # trang tài liệu, cần Chrome
 node addons/tests/check_gateway.mjs                # gateway trước các dịch vụ giả
 node addons/tests/check_gateway.mjs real map,search    # trước các dịch vụ đang chạy
 ```
