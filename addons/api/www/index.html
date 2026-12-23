@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API bản đồ Việt Nam</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <nav id="contents" aria-label="Mục lục"></nav>
+  <main>
+    <header>
+      <h1>API bản đồ Việt Nam</h1>
+      <p>Địa điểm, địa chỉ, đường đi và toạ độ Việt Nam từ máy chủ của bạn. Thử ngay trên trang này, hoặc sinh thư viện từ
+        <a href="openapi.json">openapi.json</a> (OpenAPI 3.1).</p>
+      <p id="addons" role="status"></p>
+    </header>
+
+    <section id="conventions">
+      <h2>Quy ước chung</h2>
+      <ul>
+        <li><b>Toạ độ</b> là độ WGS 84, luôn có tên: <code>lon</code> là kinh độ (100 đến 118,8), <code>lat</code> là vĩ độ (4 đến 24,5). Chỉ
+          <code>geometry</code> (GeoJSON) và <code>bbox</code> (tây, nam, đông, bắc) là mảng, kinh độ luôn đứng trước.</li>
+        <li><b>Đơn vị</b> nằm trong tên trường: <code>_m</code> là mét, <code>_s</code> là giây, <code>_km2</code> là km².</li>
+        <li><b>Danh sách</b> có <code>items</code>, và <code>more</code> là <code>true</code> khi còn nữa. <code>limit</code> là số lượng,
+          <code>offset</code> là số mục bỏ qua.</li>
+        <li><b>Không có</b> thì là <code>null</code> hoặc danh sách trống, không phải lỗi.</li>
+        <li><b>Mã đơn vị hành chính</b> theo Cục Thống kê: tỉnh 2 chữ số, xã 5 chữ số.</li>
+        <li><b>Lỗi</b> theo RFC 9457. Phần mềm chỉ nên dựa vào <code>code</code>, xem <a href="#problems">bảng mã lỗi</a>.</li>
+        <li><b>Trong v1</b> có thể thêm trường, tham số không bắt buộc, đường dẫn và mã lỗi, nên hãy bỏ qua những gì chưa biết. Không đổi tên, không bỏ,
+          không đổi nghĩa hay đơn vị của những gì đã có.</li>
+      </ul>
+      <p>Hoàng Sa thuộc thành phố Đà Nẵng, Trường Sa thuộc tỉnh Khánh Hòa, Việt Nam.</p>
+    </section>
+
+    <div id="operations"><p>Đang tải tài liệu…</p></div>
+
+    <section id="problems">
+      <h2>Mã lỗi</h2>
+      <div class="scroll"><table><thead><tr><th>code</th><th>HTTP</th><th>Nghĩa</th></tr></thead><tbody id="codes" lang="en"></tbody></table></div>
+    </section>
+
+    <footer>
+      Hiển thị địa điểm, địa chỉ, đường đi thì ghi nguồn <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>.
+      Kết quả đổi địa chỉ và toạ độ VN-2000 chỉ để tham khảo, không thay hồ sơ của cơ quan nhà nước.
+    </footer>
+  </main>
+</body>
+</html>
