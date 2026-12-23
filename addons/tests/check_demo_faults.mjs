@@ -13,7 +13,7 @@ let chrome
 
 try {
   chrome = await startChrome(images)
-  const { click, errors, key, open, pick, press, run, send, shot, status, until } = chrome
+  const { choose, click, convert, errors, key, open, pick, press, run, send, shot, status, until } = chrome
   const count = selector => run(`document.querySelectorAll('${selector}').length`)
   const texts = selector => run(`[...document.querySelectorAll('${selector}')].map(e => e.textContent)`)
   const start = async hash => {
@@ -23,12 +23,7 @@ try {
     return until('document.body?.dataset.ready === "true"', 20)
   }
   const load = async (content, name = 'a.geojson') => {
-    await run(`{
-      const files = new DataTransfer()
-      files.items.add(new File([${typeof content === 'string' ? JSON.stringify(content) : JSON.stringify(JSON.stringify(content))}], ${JSON.stringify(name)}))
-      document.getElementById('file').files = files.files
-      document.getElementById('file').dispatchEvent(new Event('change'))
-    }`)
+    await choose('file', name, JSON.stringify(typeof content === 'string' ? content : JSON.stringify(content)))
     await sleep(500)
   }
   const search = text => run(`document.getElementById('query').value = ${JSON.stringify(text)}; document.querySelector('#search button').click()`)
@@ -223,6 +218,130 @@ try {
   await shot('route-long')
   check(!errors.length, `no script error ${errors.join('\n')}`)
 
+  console.log('\n# Addresses')
+  await start()
+  const says = () => run(`document.getElementById('address-status').textContent`)
+  const fileSays = () => run(`document.getElementById('address-file-status').textContent`)
+  const popup = () => run(`document.querySelector('.maplibregl-popup-content')?.textContent ?? ''`)
+  const candidate = (commune, street = '', old = null, part = null) => ({ commune, province: 'Tỉnh Khánh Hòa', address: [street, commune, 'Tỉnh Khánh Hòa'].filter(Boolean).join(', '), old, part })
+  const answer = (status, candidates, { note = '', street = '' } = {}) => ({ json: { status, street, note, candidates, address: ['ambiguous', 'not_found'].includes(status) ? null : candidates[0].address } })
+  const only = json => ({ pathname }) => pathname === '/health' ? {} : json
+  const see = async (number = 0) => {
+    await run(`document.querySelectorAll('#address-answer .place')[${number}].querySelector('button:last-of-type').click()`)
+    await sleep(600)
+  }
+  await run(`document.getElementById('address').open = true`)
+  check(await run(`document.getElementById('address-host').textContent`) === 'localhost:28086', 'names the server that gets the file')
+  replace.address = only(answer('ambiguous', [candidate('Phường Nha Trang', HTML, HTML), candidate('Phường Bắc Nha Trang')], { note: HTML, street: HTML }))
+  await convert('a')
+  check((await texts('#address-answer .candidate span'))[0].startsWith(HTML) && (await texts('#address-answer > p')).includes(HTML) && await count('#address-answer img') === 0, 'answers are text, not HTML')
+  check(await count('#address-answer .found') === 0 && await count('#address-answer .candidate') === 2, 'candidates, and none as the answer')
+  replace.search = () => ({ json: [place('Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam', 109.19, 12.24)] })
+  await see()
+  check((await popup()).includes(HTML) && /chưa chắc là địa chỉ đúng/.test(await popup()) && !await run('window.hacked'), 'so is the popup, which says that it is one of several')
+  replace.address = only(answer('geocoded', [candidate('Phường Nha Trang', '5 Lê Lợi'), candidate('Phường Bắc Nha Trang', '5 Lê Lợi')], { street: '5 Lê Lợi' }))
+  await convert('a')
+  check(/cần kiểm lại/.test(await says()) && await count('#address-answer .found') === 1 && await count('#address-answer .candidate') === 1, `a guess by the map: ${await says()}`)
+  for (const [what, results, told] of [
+    ['the house', [place('5, Đường Lê Lợi, Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam', 109.19, 12.24)], /Vị trí số nhà.*kiểm lại/],
+    ['the street', [place('Đường Lê Lợi, Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam', 109.19, 12.24)], /Chỉ tìm được tuyến đường/],
+    ['the commune', [place('Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam', 109.19, 12.24)], /Vị trí chung của Phường Nha Trang, không phải đúng địa chỉ/]
+  ]) {
+    replace.search = () => ({ json: results })
+    await see()
+    check(told.test(await popup()) && /cần kiểm lại/.test(await popup()), `position of ${what}: ${(await popup()).replaceAll('\n', ' | ')}`)
+  }
+  for (const [what, reply, told] of [
+    ['somewhere else', { json: [place('Đường Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh, Việt Nam')] }, /^Không tìm thấy vị trí/],
+    ['nothing', { json: [] }, /^Không tìm thấy vị trí/],
+    ['an error', { status: 500, json: { error: { code: 500, message: 'Lỗi' } } }, /^Không tìm được vị trí: Lỗi/]
+  ]) {
+    replace.search = () => reply
+    await see()
+    const said = (await texts('#address-answer .found [role=status]'))[0]
+    check(told.test(said) && !await popup(), `search finds ${what}: ${said}`)
+  }
+  replace.search = ({ pathname }) => pathname === '/search' ? { delay: 500, json: [place('Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam', 109.19, 12.24)] } : {}
+  await see()
+  await click(700, 400, 1500)
+  check(/\d\.\d{6}, 1\d\d\./.test(await popup()) && !/Vị trí/.test(await popup()) && (await texts('#address-answer .found [role=status]'))[0] === '', 'a slow position does not replace a click on the map')
+
+  replace.address = ({ pathname, searchParams }) => pathname === '/health' ? {} : { delay: searchParams.get('q') === 'slow' ? 1000 : 0, ...answer('exact', [candidate(searchParams.get('q'))]) }
+  await convert('slow', false)
+  await convert('fast')
+  await sleep(1500)
+  check((await texts('#address-answer .found span')).join() === 'fast, Tỉnh Khánh Hòa', 'a slow answer does not replace a newer one')
+  await run(`document.getElementById('address-query').value = 'số 1,\\nTrường Sa'; document.getElementById('address-query').focus()`)
+  await key('Enter', '\r')
+  await sleep(300)
+  check((await texts('#address-answer .found span')).join() === 'số 1,, Trường Sa, Tỉnh Khánh Hòa', 'Enter converts, and lines are kept apart')
+  await run(`navigator.clipboard.writeText = async text => { window.copied = text }`)
+  await run(`document.querySelector('#address-answer .found button').click()`)
+  await sleep(100)
+  check(await run('window.copied') === 'số 1,, Trường Sa, Tỉnh Khánh Hòa' && (await texts('#address-answer .found button'))[0] === 'Đã chép', 'copy')
+  await run(`Object.defineProperty(navigator, 'clipboard', { value: undefined }); document.addEventListener('copy', () => { window.copied = document.activeElement.value })`)
+  await run(`window.copied = ''; document.querySelector('#address-answer .found button').click()`)
+  await sleep(100)
+  check(await run('window.copied') === 'số 1,, Trường Sa, Tỉnh Khánh Hòa', 'copy without a clipboard, as on plain http')
+  for (const [what, reply] of [
+    ['an error', { status: 400, json: { error: 'Tham số q là một địa chỉ.' } }], ['HTML', { json: undefined, text: '<h1>Bad gateway</h1>' }],
+    ['another JSON', { json: {} }], ['nothing', { hang: true }]
+  ]) {
+    replace.address = only(reply)
+    await convert('a')
+    check(/^Không đổi được: /.test(await says()) && !/[Ff]ailed|undefined|null|TypeError/.test(await says()) && await count('#address-answer *') === 0, `the add-on answers ${what}: ${await says()}`)
+  }
+
+  delete replace.address
+  const settled = () => until(`!/^Đang/.test(document.getElementById('address-file-status').textContent)`, 60)
+  const offered = () => run(`document.getElementById('address-save').hidden === false`)
+  await choose('address-file', 'a.csv', JSON.stringify(`"${HTML.replaceAll('"', '""')}","Số, đường",Tỉnh,Tỉnh,\nx,Huyện Hoàng Sa,Đà Nẵng,x,x\n`))
+  await settled()
+  check((await texts('#address-columns label')).join('|') === ` ${HTML}| Số, đường| Tỉnh (cột đầu tiên có tên này)` && await count('#address-columns img') === 0, `columns are text, not HTML: ${(await texts('#address-columns label')).join('|')}`)
+  check(await run(`document.querySelector('#address-columns button').disabled`), 'no conversion without a column')
+  await run(`for (const i of [2, 1, 2, 2, 1, 1]) document.querySelectorAll('#address-columns input')[i].click()`)
+  check((await texts('#address-columns p')).join() === 'Ghép theo thứ tự: Tỉnh, Số, đường', `several columns in the order of the clicks: ${await texts('#address-columns p')}`)
+  await run(`for (const i of [2, 2]) document.querySelectorAll('#address-columns input')[i].click(); document.querySelector('#address-columns button').click()`)
+  await settled()
+  check((await texts('#address-counts li')).join() === '1 Đổi được (exact)' && await offered(), `their address is joined: ${await texts('#address-counts li')}`)
+  await press('address-again')
+  check((await texts('#address-columns label')).length === 3 && !await offered(), 'another column can be chosen afterwards')
+  for (const [what, name, content, told] of [['empty', 'trong.csv', '', /File trống/], ['a header only', 'dau.csv', 'Địa chỉ\n', /chỉ có dòng tiêu đề/]]) {
+    await choose('address-file', name, JSON.stringify(content))
+    await settled()
+    check(told.test(await fileSays()) && !await offered() && await run(`document.getElementById('address-columns').hidden`), `${what} file: ${await fileSays()}`)
+  }
+  for (const [what, reply, told] of [
+    ['a file that is too large', { status: 413, text: undefined, json: { error: 'File quá 100 MB.' } }, /: File quá 100 MB\.$/], ['HTML', { status: 502, text: '<h1>Bad gateway</h1>' }, /HTTP 502$/],
+    ['something else', { text: '<h1>Hello</h1>' }, /: kết quả không đọc được$/], ['nothing', { hang: true }, /^Không gửi được a.csv/], ['half of the result', { text: 'Địa chỉ,trang_thai,dia_chi_moi,xa_moi,ma_xa,tinh_moi,ma_tinh,kha_nang,ghi_chu\r\nx,exact,,,,,,,\r\ny,ex', cut: true }, /^Kết quả của a.csv bị đứt/]
+  ]) {
+    replace.address = only(reply)
+    await choose('address-file', 'a.csv', JSON.stringify('Địa chỉ\nx\n'))
+    await settled()
+    check(told.test(await fileSays()) && !await offered() && await run(`document.getElementById('address-stop').hidden`), `the add-on answers ${what}: ${await fileSays()}`)
+  }
+  replace.address = ({ body }) => ({ delay: body.includes('slow') ? 1000 : 0 })
+  await choose('address-file', 'slow.csv', JSON.stringify('Địa chỉ\nslow\n'))
+  await sleep(200)
+  await choose('address-file', 'fast.csv', JSON.stringify('Địa chỉ\nx\ny\n'))
+  await sleep(1500)
+  check(await fileSays() === 'Xong 2 dòng của fast.csv.', `a slow file does not replace a newer one: ${await fileSays()}`)
+  await choose('address-file', 'slow.csv', JSON.stringify('Địa chỉ\nslow\n'))
+  await sleep(200)
+  await press('address-stop')
+  await sleep(1500)
+  check(await fileSays() === 'Đã dừng đổi slow.csv.' && !await offered(), `stop: ${await fileSays()}`)
+  const big = 'Địa chỉ,trang_thai,dia_chi_moi,xa_moi,ma_xa,tinh_moi,ma_tinh,kha_nang,ghi_chu\r\n' + '"Huyện Hoàng Sa, Đà Nẵng",exact,"Đặc khu Hoàng Sa, Thành phố Đà Nẵng",Đặc khu Hoàng Sa,20333,Thành phố Đà Nẵng,48,,\r\n'.repeat(500000)
+  replace.address = only({ text: big })
+  await run(`window.longest = 0; window.last = performance.now(); setInterval(() => { const now = performance.now(); longest = Math.max(longest, now - last); last = now }, 10)`)
+  await choose('address-file', 'big.csv', `'Địa chỉ\\n' + '"Huyện Hoàng Sa, Đà Nẵng"\\n'.repeat(500000)`)
+  await run('window.longest = 0') // building the file above is not the page's work
+  await settled()
+  check((await texts('#address-counts li')).join() === '500.000 Đổi được (exact)', `500,000 rows, ${(big.length / 1e6).toFixed()} million characters: ${await fileSays()}`)
+  check(await run('longest') < 500, `the page never stops for long: ${Math.round(await run('longest'))} ms`)
+  check(await run(`fetch(document.getElementById('address-save').href).then(r => r.blob()).then(b => b.size)`) === Buffer.byteLength(big), 'the download is complete')
+  check(!errors.length, `no script error ${errors.join('\n')}`)
+
   console.log('\n# Small screen')
   await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 667, deviceScaleFactor: 2, mobile: true })
   await start()
@@ -252,10 +371,35 @@ try {
     return tip.top >= document.getElementById('panel').getBoundingClientRect().bottom
   })()`), 'the panel does not cover the chosen place')
 
+  await start()
+  await run(`document.getElementById('address').open = true; document.getElementById('address').scrollIntoView()`)
+  await shot('phone-address')
+  replace.address = only(answer('ambiguous', ['X'.repeat(80), 'Phường Bắc Nha Trang', 'Phường Nha Trang'].map(name => candidate(name, 'Căn hộ 1203, Tòa nhà Hoa Sen, 25/3 Đường Trần Phú', 'Phường Vĩnh Nguyên, Thành phố Nha Trang, Tỉnh Khánh Hòa', 'một phần')), { street: 'Căn hộ 1203, Tòa nhà Hoa Sen, 25/3 Đường Trần Phú', note: 'Phường Vĩnh Nguyên được chia cho 3 đơn vị.' }))
+  await convert('a')
+  await shot('phone-address-answer')
+  replace.search = () => ({ json: [place('Đường Trần Phú, Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam', 109.19, 12.24)] })
+  await see(2)
+  await sleep(4000)
+  await shot('phone-address-map')
+  check(await run(`(() => {
+    const tip = document.querySelector('.maplibregl-popup-content').getBoundingClientRect()
+    return tip.top >= document.getElementById('panel').getBoundingClientRect().bottom && tip.left >= 0 && tip.right <= 375
+  })()`), 'the panel does not cover the converted address on the map')
+  delete replace.address
+  await choose('address-file', 'mot-ten-file-that-dai-de-xem-co-vo-khung-hay-khong-2026.csv', JSON.stringify(`${'Cột'.repeat(40)},${Array.from({ length: 30 }, (_, i) => `Cột ${i}`)}\n${',x'.repeat(30)}\n`))
+  await settled()
+  await run(`document.getElementById('address-list').scrollIntoView()`)
+  await shot('phone-address-columns')
+  await run(`document.querySelectorAll('#address-columns input')[1].click(); document.querySelector('#address-columns button').click()`)
+  await settled()
+  await run(`document.getElementById('address-list').scrollIntoView()`)
+  await shot('phone-address-file')
+  check(await offered() && await run(`document.documentElement.scrollWidth <= 375 && document.getElementById('panel').scrollWidth <= document.getElementById('panel').clientWidth`), 'nothing of it is wider than the screen')
+
   console.log('\n# Services off')
   await send('Emulation.clearDeviceMetricsOverride')
   await open('about:blank')
-  for (const name of ['search', 'routing', 'features', 'tiles', 'terrain']) replace[name] = () => ({ hang: true })
+  for (const name of ['search', 'routing', 'features', 'tiles', 'terrain', 'address']) replace[name] = () => ({ hang: true })
   await open(services.url)
   check(await until('document.body?.dataset.ready === "true"', 20), 'the page works without any add-on')
   check(await run(`[...document.querySelectorAll('[data-needs]')].every(e => e.hidden) && document.getElementById('layers').hidden`), 'and hides their tools')
@@ -278,6 +422,19 @@ try {
   check((await texts('#results button')).join() === 'Quần đảo Hoàng Sa, Đặc khu Hoàng Sa, Thành phố Đà Nẵng, Việt Nam', 'search that comes with the map')
   await click(700, 400)
   check(await visible('Đặc khu Hoàng Sa, Thành phố Đà Nẵng, Việt Nam'), 'and its addresses')
+  delete replace.address
+  await open('about:blank')
+  await open(services.url)
+  check(await until('document.body?.dataset.ready === "true"', 8), 'only the address add-on')
+  await convert('Huyện Hoàng Sa, Đà Nẵng')
+  await see()
+  check((await popup()).includes('Vị trí chung của Đặc khu Hoàng Sa'), `position by the search that comes with the map: ${(await popup()).replaceAll('\n', ' | ')}`)
+  delete replace.map
+  await open('about:blank')
+  await open(services.url)
+  await until('document.body?.dataset.ready === "true"', 8)
+  await convert('Huyện Hoàng Sa, Đà Nẵng')
+  check((await texts('#address-answer .found button')).join() === 'Chép', 'no map button without any search')
   replace.map = () => ({ hang: true })
   await open('about:blank')
   await open(services.url)

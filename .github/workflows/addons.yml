@@ -128,11 +128,11 @@ jobs:
       - name: Start the map and the add-ons
         run: |
           docker compose -f compose.vietnam.yml up -d
-          for a in gis terrain demo; do docker compose -f addons/$a/compose.yml up -d; done
+          for a in gis terrain address demo; do docker compose -f addons/$a/compose.yml up -d; done
           docker compose -f addons/routing/compose.yml up -d --wait --wait-timeout 3000
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
       - name: Use the page
-        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images routing,features,tiles,terrain
+        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images routing,features,tiles,terrain,address
       - name: Use the add-ons through MCP
         run: |
           docker compose -f addons/mcp/compose.yml up -d --wait

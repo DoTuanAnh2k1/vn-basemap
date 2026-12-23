@@ -13,13 +13,13 @@ let chrome
 
 try {
   chrome = await startChrome(images)
-  const { click, errors, open, pick, press, run, shot, status, until } = chrome
+  const { choose, click, convert, errors, open, pick, press, run, shot, status, until } = chrome
   // Around Da Nang, where roads exist on both sides of the clicks below.
   await open(`${url}/#11/16.03/108.18`)
   check(await until('document.body?.dataset.ready === "true"'), 'page is ready')
 
   const shown = name => run(`[...document.querySelectorAll('[data-needs=${name}]')].some(e => !e.hidden)`)
-  for (const name of ['routing', 'tiles', 'terrain']) check(await shown(name) === expected.includes(name), `tools of ${name}: ${expected.includes(name) ? 'shown' : 'hidden'}`)
+  for (const name of ['routing', 'tiles', 'terrain', 'address']) check(await shown(name) === expected.includes(name), `tools of ${name}: ${expected.includes(name) ? 'shown' : 'hidden'}`)
 
   await pick('LineString')
   await click(600, 300)
@@ -79,6 +79,49 @@ try {
     await run('document.querySelector("#results button").click()')
     await sleep(4000)
     await shot('search')
+  }
+  if (expected.includes('address')) {
+    const texts = selector => run(`[...document.querySelectorAll('${selector}')].map(e => e.textContent)`)
+    const says = () => run('document.getElementById("address-status").textContent')
+    for (const [address, title, found, others] of [
+      ['Huyện Hoàng Sa, Đà Nẵng', 'Địa chỉ mới', 'Đặc khu Hoàng Sa, Thành phố Đà Nẵng', []],
+      ['Xã Song Tử Tây, Huyện Trường Sa, Khánh Hòa', 'Địa chỉ mới', 'Đặc khu Trường Sa, Tỉnh Khánh Hòa', []],
+      ['Phường Sài Gòn, TP.HCM', 'Đây đã là địa chỉ mới', 'Phường Sài Gòn, Thành phố Hồ Chí Minh', []],
+      ['Phường Đa Kao, Quận 1, TP.HCM', 'Chưa rõ địa chỉ mới: có 2 khả năng', undefined, ['Phường Tân Định, Thành phố Hồ Chí Minh', 'Phường Sài Gòn, Thành phố Hồ Chí Minh']],
+      ['Paris, France', 'Không nhận ra địa chỉ này', undefined, []]
+    ]) {
+      await convert(address)
+      const shownNow = [await says(), (await texts('#address-answer .found span'))[0], await texts('#address-answer .candidate span')]
+      check(JSON.stringify(shownNow) === JSON.stringify([title, found, others]), `${address}: ${shownNow.flat().filter(Boolean).join(' | ')}`)
+      if (others.length) {
+        check((await texts('#address-answer > p')).includes('Phường Đa Kao được chia cho 2 đơn vị.'), 'the note says why')
+        await shot('address')
+      }
+    }
+    for (const [address, unit] of expected.includes('search') || expected.includes('places') ? [['Huyện Hoàng Sa, Đà Nẵng', 'Đặc khu Hoàng Sa'], ['Xã Song Tử Tây, Huyện Trường Sa, Khánh Hòa', 'Đặc khu Trường Sa']] : []) {
+      await convert(address)
+      await run('document.querySelector("#address-answer .found button:last-of-type").click()')
+      await until('document.querySelector(".maplibregl-popup-content")', 20)
+      const told = await run('document.querySelector(".maplibregl-popup-content")?.textContent') ?? ''
+      check(told.startsWith(unit) && told.includes(`Vị trí chung của ${unit}, không phải đúng địa chỉ`), `on the map: ${told.replaceAll('\n', ' | ')}`)
+      await sleep(3000)
+      await shot(`address-${unit.at(8) === 'H' ? 'hoang-sa' : 'truong-sa'}`)
+    }
+
+    await choose('address-file', 'khach-hang.csv', JSON.stringify('Khách hàng,Nơi ở\n"Nguyễn ""A"" B","Huyện Hoàng Sa, Đà Nẵng"\nB,"Xã Song Tử Tây, Huyện Trường Sa, Khánh Hòa"\nC,"Phường Đa Kao, Quận 1, TP.HCM"\nD,Paris\n'))
+    check(await until('!document.getElementById("address-columns").hidden', 20), 'asks for the column of the addresses')
+    check((await texts('#address-columns label')).join() === ' Khách hàng, Nơi ở', `columns: ${await texts('#address-columns label')}`)
+    await run('document.querySelectorAll("#address-columns input")[1].click(); document.querySelector("#address-columns button").click()')
+    check(await until('!document.getElementById("address-save").hidden', 20), `file: ${await run('document.getElementById("address-file-status").textContent')}`)
+    const counts = await texts('#address-counts li')
+    check(counts.length === 4 && /^2 .*\(exact\)/.test(counts[0]) && /^1 .*\(ambiguous\)/.test(counts[1]) && /^1 .*\(not_found\)/.test(counts[2]), `summary: ${counts.join(' | ')}`)
+    const result = await run('fetch(document.getElementById("address-save").href).then(r => r.arrayBuffer()).then(b => new TextDecoder("utf-8", { ignoreBOM: true }).decode(b))')
+    check(result.startsWith('\ufeffKhách hàng,Nơi ở,trang_thai,') && result.includes('\r\n"Nguyễn ""A"" B","Huyện Hoàng Sa, Đà Nẵng",exact,"Đặc khu Hoàng Sa, Thành phố Đà Nẵng"') &&
+      result.includes(',exact,"Đặc khu Trường Sa, Tỉnh Khánh Hòa"') && result.trim().split('\r\n').length === 5, `download of ${result.length} characters`)
+    check(await run('document.getElementById("address-save").download') === 'khach-hang-moi.csv', 'its name')
+    await run('document.getElementById("address-list").scrollIntoView()')
+    await shot('address-file')
+    await run('document.getElementById("address").open = false')
   }
   for (const [service, layers] of [['tiles', ['boundaries']], ['terrain', ['hillshade', 'contours', 'relief']]]) {
     if (!expected.includes(service)) continue
