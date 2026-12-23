@@ -61,7 +61,8 @@ step "clean" py build/clean_osm.py build/sovereignty-areas.geojson region/inside
 step "apply cleaning" osm apply-changes region/region.osm.pbf region/clean.osc -o region/islands-clean.osm.pbf -O
 # Same for foreign names in the open sea around them.
 step "extract East Sea" osm extract -s complete_ways -p build/east-sea.geojson region/islands-clean.osm.pbf -o region/sea.osm.pbf -O
-step "clean East Sea" py build/clean_sea.py build/east-sea.geojson region/sea.osm.pbf region/sea.osc
+step "filter seas and bays" osm tags-filter -R region/islands-clean.osm.pbf nwr/place=sea,ocean nwr/natural=bay,strait -o region/waters.osm.pbf -O
+step "clean East Sea" py build/clean_sea.py build/east-sea.geojson region/sea.osm.pbf region/waters.osm.pbf region/sea.osc
 step "apply sea cleaning" osm apply-changes region/islands-clean.osm.pbf region/sea.osc -o region/region-clean.osm.pbf -O
 
 # 2. Administrative units: labels from the current boundaries, former province nodes removed

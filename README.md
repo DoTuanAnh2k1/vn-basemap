@@ -15,7 +15,7 @@ July 2025. Output is PMTiles plus a MapLibre style, served by tileserver-gl.*
 |---|---|
 | ![Bắc Bộ](docs/images/bac-bo.png) | ![Hà Nội](docs/images/ha-noi.png) |
 
-Ảnh: © [OpenMapTiles](https://openmaptiles.org/) © [OpenStreetMap](https://www.openstreetmap.org/copyright) © [chronical](https://github.com/DoTuanAnh2k1/vn-basemap) contributors
+Ảnh: © [OpenMapTiles](https://openmaptiles.org/), [OpenStreetMap](https://www.openstreetmap.org/copyright), [chronical](https://github.com/DoTuanAnh2k1/vn-basemap)
 
 ## Khác gì bản đồ OSM có sẵn
 
@@ -132,11 +132,12 @@ const map = L.map('map', {
   center: [16, 108], zoom: 6, minZoom: 5, maxBounds: [[4, 100], [24.5, 118.8]]
 })
 L.tileLayer('http://localhost:8080/styles/vn/{z}/{x}/{y}.png', {
-  attribution: '<details><summary>i</summary>© <a href="https://openmaptiles.org/">OpenMapTiles</a> ' +
-    '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
-    '© <a href="https://github.com/DoTuanAnh2k1/vn-basemap">chronical</a> contributors</details>'
+  attribution: '<details open id="credit"><summary>i</summary>© <a href="https://openmaptiles.org/">OpenMapTiles</a>, ' +
+    '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, ' +
+    '<a href="https://github.com/DoTuanAnh2k1/vn-basemap">chronical</a></details>'
 }).addTo(map)
 map.attributionControl.setPrefix(false)
+setTimeout(() => { document.getElementById('credit').open = false }, 5000)
 ```
 
 MapLibre GL JS:
@@ -213,4 +214,5 @@ Không nhận thay đổi làm sai chủ quyền Việt Nam ở Hoàng Sa và Tr
 ## Giấy phép
 
 Mã nguồn theo [MIT](LICENSE). Style, dữ liệu và font có giấy phép riêng, xem [NOTICE.md](NOTICE.md).
-Khi hiển thị bản đồ phải ghi `© OpenMapTiles © OpenStreetMap © chronical contributors`, có thể thu vào nút "i" như các ví dụ ở trên.
+Khi hiển thị bản đồ phải ghi `© OpenMapTiles, OpenStreetMap, chronical` kèm link. Có thể thu dòng này
+vào nút "i" sau 5 giây hoặc khi người xem di chuyển bản đồ, như các ví dụ ở trên.

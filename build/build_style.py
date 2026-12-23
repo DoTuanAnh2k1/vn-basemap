@@ -22,9 +22,9 @@ import sys
 
 # Shown by map libraries instead of the text stored in the tiles. Naming OpenMapTiles and
 # OpenStreetMap, with these links, is a condition of their licenses.
-ATTRIBUTION = ('© <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> '
-               '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> '
-               '© <a href="https://github.com/DoTuanAnh2k1/vn-basemap" target="_blank">chronical</a> contributors')
+ATTRIBUTION = ('© <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a>, '
+               '<a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>, '
+               '<a href="https://github.com/DoTuanAnh2k1/vn-basemap" target="_blank">chronical</a>')
 MASKED_LAYERS = ("place", "water_name")
 REEF_FILL = "#c3e5e8"
 REEF_LINE = "#86c3cc"

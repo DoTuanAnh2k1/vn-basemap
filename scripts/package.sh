@@ -20,7 +20,7 @@ cp "$OUT/style.json" "$P/styles/vn/style.json"
 cp -r "$OUT/fonts" "$OUT/sprites" "$P/"
 cp build/index.html "$P/"
 # Same text as ATTRIBUTION in build/build_style.py, for clients that read the TileJSON files.
-CREDIT='© <a href=\"https://openmaptiles.org/\" target=\"_blank\">OpenMapTiles</a> © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap</a> © <a href=\"https://github.com/DoTuanAnh2k1/vn-basemap\" target=\"_blank\">chronical</a> contributors'
+CREDIT='© <a href=\"https://openmaptiles.org/\" target=\"_blank\">OpenMapTiles</a>, <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap</a>, <a href=\"https://github.com/DoTuanAnh2k1/vn-basemap\" target=\"_blank\">chronical</a>'
 cat > "$P/config.json" <<JSON
 {
   "options": {
