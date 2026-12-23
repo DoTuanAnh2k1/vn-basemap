@@ -66,19 +66,24 @@ caches:
 sources:
   map:
     type: tile
-    grid: double
+    grid: map
     url: ${MAP_URL}/styles/vn/256/%(z)s/%(x)s/%(y)s@2x.png
     coverage: &coverage
       bbox: [100, 4, 118.8, 24.5]
       srs: 'EPSG:4326'
   map_dark:
     type: tile
-    grid: double
+    grid: map
     url: ${MAP_URL}/styles/vn-dark/256/%(z)s/%(x)s/%(y)s@2x.png
     coverage: *coverage
 
 # Down to zoom 19 of the map.
 grids:
+  # The tiles of the map. The same as `double` but for stretch_factor: with that, MapProxy would look for
+  # each tile one level too deep and refuse with "BBOX does not align to tile".
+  map:
+    base: GLOBAL_WEBMERCATOR
+    tile_size: [512, 512]
   double:
     base: GLOBAL_WEBMERCATOR
     tile_size: [512, 512]
