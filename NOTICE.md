@@ -2,7 +2,7 @@
 
 | Component | Origin | License |
 |---|---|---|
-| Code in `build/*.py`, `build/reefs.yml`, `web/`, `scripts/`, `tests/`, `docker/`, `addons/`, `compose*.yml` | this repository | MIT |
+| Code in `build/*.py`, `build/reefs.yml`, `web/`, `scripts/`, `tests/`, `docker/`, `addons/`, `examples/`, `compose*.yml` | this repository | MIT |
 | `build/base-style.json` and the style generated from it | [OSM Bright](https://github.com/openmaptiles/osm-bright-gl-style) by OpenMapTiles, [OpenFreeMap](https://github.com/hyperknot/openfreemap-styles) fork, modified to prefer Vietnamese names | code BSD 3-Clause, design CC-BY 4.0 |
 | `build/sovereignty-labels.geojson` (some coordinates come from OSM), the tiles, the administrative labels and the place search data | [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
 | Tile schema | [OpenMapTiles](https://github.com/openmaptiles/openmaptiles) | code BSD 3-Clause, design CC-BY 4.0 |

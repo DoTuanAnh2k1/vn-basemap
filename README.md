@@ -169,6 +169,8 @@ await places.locate(106.698, 10.7725)
 // { commune: 'Phường Bến Thành', province: 'Thành phố Hồ Chí Minh', geometry }
 ```
 
+Trang mẫu chép về dùng ngay cho Leaflet, OpenLayers, MapLibre, React và Flutter: [`examples/`](examples/README.md).
+
 Tên và vị trí lấy từ OpenStreetMap nên có nơi còn thiếu, và chưa tìm được theo số nhà. Ranh giới xã chỉ để
 tham khảo, không thay cho hồ sơ địa giới.
 
