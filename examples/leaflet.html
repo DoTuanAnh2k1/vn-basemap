@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vn-basemap với Leaflet</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <style>
+    html, body, #map { height: 100%; margin: 0 }
+    #credit summary { cursor: pointer; text-align: right }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script>
+    /* global L */
+    const SERVER = 'http://localhost:8080'
+
+    // Outside this box the map is empty.
+    const map = L.map('map', {
+      center: [16, 108], zoom: 6, minZoom: 5, maxBounds: [[4, 100], [24.5, 118.8]]
+    })
+
+    // {r} asks for sharp tiles on high-density screens. Dark colours: vn-dark instead of vn.
+    L.tileLayer(`${SERVER}/styles/vn/{z}/{x}/{y}{r}.png`, {
+      maxZoom: 20,
+      attribution: '<details open id="credit"><summary>i</summary>© <a href="https://openmaptiles.org/">OpenMapTiles</a>, ' +
+        '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, ' +
+        '<a href="https://github.com/DoTuanAnh2k1/vn-basemap">chronical</a></details>'
+    }).addTo(map)
+    map.attributionControl.setPrefix(false)
+    // The credits may fold into the "i" after five seconds, not before.
+    setTimeout(() => { document.getElementById('credit').open = false }, 5000)
+
+    // The popup text is HTML: escape it when it comes from users.
+    L.marker([16.0678, 108.2208]).addTo(map).bindPopup('<b>Đà Nẵng</b><br>Nội dung của bạn').openPopup()
+  </script>
+</body>
+</html>
