@@ -35,9 +35,10 @@ function encode (coordinates) {
   return text
 }
 
-const tileJson = (request, layer) => /\/\d+\/\d+\/\d+$/.test(request.pathname)
+/** The address of the tiles is the one that Martin gives, also behind a proxy: src/srv/tiles/metadata.rs. */
+const tileJson = ({ pathname, headers }, layer) => /\/\d+\/\d+\/\d+$/.test(pathname)
   ? { status: 204 }
-  : { json: { tilejson: '3.0.0', tiles: [`${request.origin}${request.pathname}/{z}/{x}/{y}`], minzoom: 0, maxzoom: 11, vector_layers: layer ? [{ id: layer, fields: {} }] : undefined } }
+  : { json: { tilejson: '3.0.0', tiles: [`${headers['x-forwarded-proto'] ?? 'http'}://${headers['x-forwarded-host'] ?? headers.host}${(headers['x-rewrite-url'] ?? pathname).split('?')[0]}/{z}/{x}/{y}`], minzoom: 0, maxzoom: 11, vector_layers: layer ? [{ id: layer, fields: {} }] : undefined } }
 
 const unit = (commune, province, part = null, old = null) => ({ commune, commune_code: '00001', province, province_code: '01', address: `${commune}, ${province}`, part, old })
 const known = {
@@ -118,6 +119,7 @@ export async function startServices (maplibre, { offset = 0, off = [] } = {}) {
     const request = new URL(incoming.url, `http://localhost:${ports[name]}`)
     // Browsers ask before they send some requests. The address add-on does not know the question.
     if (incoming.method === 'OPTIONS') return response.writeHead(501).end()
+    request.headers = incoming.headers
     request.body = ''
     for await (const piece of incoming.setEncoding('utf8')) request.body += piece
     const normal = answers[name](request)

@@ -37,6 +37,7 @@ docker compose -f addons/wms/compose.yml up -d
 docker compose -f addons/address/compose.yml up -d      # không cần bước chuẩn bị dữ liệu
 docker compose -f addons/demo/compose.yml up -d
 docker compose -f addons/mcp/compose.yml up -d
+docker compose -f addons/gateway/compose.yml up -d      # khi đưa lên máy chủ
 ```
 
 | Tiện ích | Địa chỉ | Đổi cổng trong `.env` |
@@ -52,6 +53,7 @@ docker compose -f addons/mcp/compose.yml up -d
 | `address` | http://localhost:8086 | `ADDRESS_PORT` |
 | `demo` | http://localhost:8090 | `DEMO_PORT` |
 | `mcp` | http://localhost:8088/mcp, chỉ từ máy này | `MCP_PORT` |
+| `gateway` | http://localhost, hoặc tên miền của bạn | `HTTP_PORT`, `HTTPS_PORT` |
 
 File `.env` đặt trong thư mục của tiện ích, ví dụ `addons/search/.env`. Đổi cổng thì sửa cả
 `addons/demo/www/config.js` để trang demo tìm thấy.
@@ -129,6 +131,7 @@ chỉ gồm chữ cái và chữ số.
 Mở http://localhost:8083 bằng trình duyệt thì có trang xem thử, dùng nền là bản đồ ở cổng 8080. Bản đồ ở địa chỉ khác thì
 đặt `GIS_MAP_URL` trong `addons/gis/.env`. Trang này tải thư viện từ Internet và không hiện dòng ghi nguồn, chỉ để xem thử.
 API và tile chỉ đọc, nhưng không có đăng nhập: ai truy cập được cổng thì xem được mọi bảng.
+Đưa lên máy chủ thì xem [`gateway`](#đưa-lên-máy-chủ-gateway).
 
 ## Địa hình (`terrain`)
 
@@ -306,6 +309,92 @@ trước. Không tìm thấy `docker` thì ghi đường dẫn đầy đủ, xem
 Tiện ích chạy ở cổng khác: đặt `SEARCH_URL`, `ROUTING_URL`, `GIS_URL`, `ADDRESS_URL` trong `addons/mcp/.env`, ví dụ
 `GIS_URL=http://host.docker.internal:9083`. Không có đăng nhập, đừng mở cổng này cho máy khác.
 
+## Đưa lên máy chủ (`gateway`)
+
+Một địa chỉ chung cho bản đồ và các tiện ích: HTTPS với chứng chỉ tự xin và tự gia hạn, token, giới hạn tần suất, lưu tile đã vẽ.
+Dùng nginx vì image chính thức có đủ các phần đó cho cả amd64 và arm64. **Mặc định chỉ bản đồ được mở.**
+
+1. Trỏ bản ghi A của tên miền về máy chủ. Trong tường lửa của nhà cung cấp chỉ mở cổng 22, 80 và 443.
+2. Chạy bản đồ và các tiện ích cần dùng như ở trên. Không cần chạy `demo`, `gateway` có sẵn trang này.
+3. Tạo `addons/gateway/.env`, thay `<token>` bằng kết quả của
+   `docker run --rm alpine:3.22 sh -c "head -c 24 /dev/urandom | base64 | tr '+/' '-_'"`. Nhiều token thì cách nhau bằng dấu cách:
+
+   ```
+   DOMAIN=map.example.vn
+   EMAIL=ban@example.vn
+   OPEN=search demo
+   PROTECTED=routing features tiles
+   TOKENS=<token>
+   ```
+
+4. Chạy `docker compose -f addons/gateway/compose.yml up -d`, chờ chừng một phút rồi mở `https://map.example.vn`. Không được thì xem
+   `docker compose -f addons/gateway/compose.yml logs`. Sửa `.env` xong thì chạy lại `up -d`.
+5. [Đóng các cổng còn lại](#đóng-các-cổng-còn-lại).
+
+| Dịch vụ | Địa chỉ, sau `https://map.example.vn` |
+|---|---|
+| Bản đồ | `/styles/vn/style.json`, như ở cổng 8080 |
+| `search` | `/search/search?q=...`, `/search/reverse?lat=...&lon=...` |
+| `routing` | `/routing/route?json=...` |
+| `features`, `tiles` (hai phần của `gis`) | `/features/collections/vn.communes/items.json`, `/tiles/provinces` |
+| `terrain` | `/terrain/elevation`, `/terrain/contours` |
+| `wms` | `/wms/service?SERVICE=WMS&REQUEST=GetCapabilities` |
+| `address` | `/address/convert?q=...` |
+| `demo` | `/demo/` |
+
+- `OPEN`: ai cũng dùng được. `PROTECTED`: cần một trong các `TOKENS`. Không có trong cả hai thì đóng. PostGIS và `mcp` không bao giờ được
+  đưa ra ngoài. Lớp bạn tự nạp vào `gis` cũng nằm trong `features` và `tiles`.
+- **Dùng token**: header `Authorization: Bearer <token>`, hoặc đăng nhập (QGIS: Basic) với tên bất kỳ và mật khẩu là token. Không nhận token
+  trong địa chỉ, vì địa chỉ nằm lại trong nhật ký. Leaflet không gửi được header, MapLibre thì được, nhưng ai mở trang của bạn cũng đọc được
+  token đó:
+
+  ```js
+  transformRequest: url => url.startsWith('https://map.example.vn/tiles/') ? { url, headers: { Authorization: `Bearer ${token}` } } : { url }
+  ```
+
+- **Trang demo** trong `OPEN` chỉ hiện công cụ của các dịch vụ `OPEN`. Trong `PROTECTED` thì hỏi mật khẩu một lần, rồi dùng được cả hai loại.
+- **Giới hạn** cho mỗi IP, mỗi dịch vụ: mỗi giây 5 yêu cầu, riêng `tiles` và `wms` là 30, `terrain` và tile bản đồ không giới hạn; mỗi phút 10 file
+  CSV. Có cho dồn thêm một ít, quá nữa thì báo lỗi 429. File CSV tối đa 100 MB, đổi bằng `ADDRESS_MAX_MB`. Khách dùng IPv6, và mọi khách nếu
+  chạy bằng Docker Desktop, bị tính chung là một IP: chưa cần IPv6 thì đừng tạo bản ghi AAAA.
+- **Cập nhật bản đồ xong thì xoá tile đã lưu**, không thì có thể thấy tile cũ tới một ngày. Dung lượng tối đa là `CACHE_GB`, mặc định 5:
+
+  ```
+  docker compose -f addons/gateway/compose.yml exec gateway find /var/cache/gateway -type f -delete
+  ```
+
+- **Chứng chỉ riêng**, ví dụ trong mạng nội bộ: đặt `cert.pem` (cả chuỗi) và `key.pem` vào `addons/gateway/certs/`, vẫn cần `DOMAIN`.
+- **Chạy thử trên máy mình**: không đặt `DOMAIN`, mở http://localhost. Cổng 80 hay 443 đã có chương trình khác dùng thì đổi `HTTP_PORT`,
+  `HTTPS_PORT`. Xin chứng chỉ tự động thì phải giữ cổng 80.
+- Tiện ích chạy ở cổng khác thì đặt lại số cổng, ví dụ `SEARCH_PORT=9081`. Cổng của bản đồ là `MAP_PORT`.
+- Nhật ký của `gateway` ghi IP và đường dẫn, không ghi token hay nội dung tìm kiếm. Các tiện ích có nhật ký riêng.
+
+### Đóng các cổng còn lại
+
+**Bật `gateway` không đóng cổng nào.** Bản đồ và từng tiện ích vẫn mở cổng riêng cho mọi máy, không cần token. `ufw` không chặn được vì Docker
+đi vòng qua nó, tường lửa của nhà cung cấp thì chặn được. Chắc chắn nhất là chỉ mở các cổng đó trên địa chỉ nội bộ của Docker, thường là
+`172.17.0.1`. Xem bằng:
+
+```
+docker network inspect bridge --format "{{(index .IPAM.Config 0).Gateway}}"
+```
+
+| File | Nội dung |
+|---|---|
+| `.env` cạnh `compose.yml` | `PORT=172.17.0.1:8080` |
+| `addons/search/.env` | `SEARCH_PORT=172.17.0.1:8081` |
+| `addons/routing/.env` | `ROUTING_PORT=172.17.0.1:8082` |
+| `addons/gis/.env` | `GIS_FEATURES_PORT=172.17.0.1:8083`, dòng sau `GIS_TILES_PORT=172.17.0.1:8084` |
+| `addons/terrain/.env` | `TERRAIN_PORT=172.17.0.1:8085` |
+| `addons/address/.env` | `ADDRESS_PORT=172.17.0.1:8086` |
+| `addons/wms/.env` | `WMS_PORT=172.17.0.1:8087` |
+| `addons/demo/.env` | `DEMO_PORT=172.17.0.1:8090`, nếu có chạy |
+
+Rồi chạy lại `up -d` của từng phần. `gateway` và các tiện ích vẫn gọi được nhau. Trong `addons/gateway/.env` chỉ ghi số cổng.
+
+- Trên Linux đừng dùng `127.0.0.1`: container không tới được, `gateway` sẽ báo lỗi 502. Với Docker Desktop thì ngược lại, phải dùng `127.0.0.1`.
+- Đang bật `ufw` thì cho container gọi vào địa chỉ này: `sudo ufw allow proto tcp to 172.17.0.1`.
+- Kiểm tra từ **một máy khác**: `curl -m 5 http://<IP máy chủ>:8080` phải báo lỗi, rồi thử lần lượt các cổng 8081 đến 8090.
+
 ## Cập nhật dữ liệu
 
 Xoá `region/region.osm.pbf`, `git pull`, chạy lại `prepare`. `gis` tự nạp lại khi `up -d`. `search` và `routing`
@@ -320,4 +409,6 @@ python3 addons/tests/check_mcp.py search,gis,routing,address    # các tiện í
 node addons/tests/check_demo.mjs http://localhost:8090 images routing,terrain,address     # các tiện ích đang bật
 python3 addons/tests/check_qgis_project.py         # dự án QGIS, không cần QGIS
 python3 -m unittest addons/tests/test_address.py   # không cần Docker
+node addons/tests/check_gateway.mjs                # gateway trước các dịch vụ giả
+node addons/tests/check_gateway.mjs real map,search    # trước các dịch vụ đang chạy
 ```
