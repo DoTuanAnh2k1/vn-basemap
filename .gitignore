@@ -9,3 +9,5 @@ __pycache__/
 /addons/*/.env
 /images/
 /addons/data/out/
+/CLAUDE.md
+/.claude/
