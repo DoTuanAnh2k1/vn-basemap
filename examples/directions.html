@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tìm đường trên vn-basemap</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.22.0/dist/maplibre-gl.css"
+    integrity="sha384-MGCxhspF/+ufueUgol3FDkiAYQbpSNRhBT0VWHJt64U8qIy9qlnXWx8LAbj6niPH" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.22.0/dist/maplibre-gl.js"
+    integrity="sha384-U054LTKiMIJKEecR8PKFiUZdvkGWHjfPBnen5hSmR9TwfOfgZmKbskC8Rs9dCm/1" crossorigin="anonymous"></script>
+  <style>
+    html, body, #map { height: 100%; margin: 0 }
+    #status { position: absolute; top: 10px; left: 10px; padding: 8px 12px; background: #fff; border-radius: 4px;
+      box-shadow: 0 1px 4px #0006; font: 14px/1.4 system-ui, sans-serif }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="status" role="status"></div>
+  <script>
+    /* global maplibregl */
+    const SERVER = 'http://localhost:8080'
+    const ROUTING = 'http://localhost:8082' // addons/routing
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: `${SERVER}/styles/vn/style.json`,
+      center: [108.235, 16.06],
+      zoom: 12,
+      minZoom: 4,
+      maxBounds: [[100, 4], [118.8, 24.5]], // outside this box the map is empty
+      attributionControl: { compact: true }
+    })
+
+    // Drag the start and the end.
+    const ends = [[108.2022, 16.0544], [108.2478, 16.061]].map((at, i) =>
+      new maplibregl.Marker({ draggable: true, color: i ? '#d1571f' : '#1f6fd1' }).setLngLat(at).addTo(map))
+    for (const end of ends) end.on('dragend', showRoute)
+
+    let request = 0 // a slow answer must not replace a newer one
+    async function showRoute () {
+      const id = ++request
+      const question = {
+        locations: ends.map(end => ({ lon: end.getLngLat().lng, lat: end.getLngLat().lat })),
+        costing: 'motor_scooter', // or auto, bicycle, pedestrian
+        format: 'osrm',
+        shape_format: 'geojson'
+      }
+      const answer = await fetch(`${ROUTING}/route?json=${encodeURIComponent(JSON.stringify(question))}`)
+        .then(response => response.json()).catch(() => null)
+      if (id !== request) return
+      const route = answer?.routes?.[0]
+      map.getSource('route')?.setData(route?.geometry ?? { type: 'FeatureCollection', features: [] })
+      document.getElementById('status').textContent = route
+        ? `${(route.distance / 1000).toFixed(1)} km, ${Math.round(route.duration / 60)} phút đi xe máy`
+        : answer ? 'Không có đường nối hai điểm này' : 'Tiện ích routing chưa chạy'
+    }
+
+    map.on('load', () => {
+      map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      // Below the first label layer, so that Hoang Sa, Truong Sa and all other names stay visible.
+      const firstLabel = map.getStyle().layers.find(layer => layer.type === 'symbol')?.id
+      map.addLayer({
+        id: 'route',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#1f6fd1', 'line-width': 5 }
+      }, firstLabel)
+      showRoute()
+    })
+  </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+# Search for places and addresses, and find the address of a coordinate (Nominatim).
+#
+#   docker compose -f addons/data/compose.yml run --rm prepare      once
+#   docker compose -f addons/search/compose.yml up -d               then http://localhost:8081
+#
+# The first start imports the data, which takes a while: follow it with `logs -f`.
+# After preparing newer data, run `down -v` and start again.
+name: vn-basemap-search
+
+services:
+  search:
+    image: mediagis/nominatim:5.3.3
+    environment:
+      PBF_PATH: /data/vietnam.osm.pbf
+      # full: everything. address, street or admin: less data, faster import. Read by style.lua.
+      SEARCH_STYLE: ${SEARCH_STYLE:-full}
+      IMPORT_STYLE: /style.lua
+      FREEZE: "true"
+      NOMINATIM_DEFAULT_LANGUAGE: vi
+      # Fits a computer with 8 GB of RAM. The image's own defaults are for 32 GB and more.
+      POSTGRES_SHARED_BUFFERS: 1GB
+      POSTGRES_MAINTENANCE_WORK_MEM: 1GB
+      POSTGRES_AUTOVACUUM_WORK_MEM: 512MB
+      POSTGRES_EFFECTIVE_CACHE_SIZE: 3GB
+    shm_size: 1g
+    ports:
+      - "${SEARCH_PORT:-8081}:8080"
+    volumes:
+      - db:/var/lib/postgresql/16/main
+      - ./style.lua:/style.lua:ro
+      - type: bind
+        source: ../data/out/vietnam.osm.pbf
+        target: /data/vietnam.osm.pbf
+        read_only: true
+        bind: {create_host_path: false}
+      # DO NOT REMOVE. The table shipped with Nominatim assigns Hoang Sa and part of Truong Sa to other
+      # countries. The path depends on the image version: run addons/tests/check_services.py after changing it.
+      - type: bind
+        source: ../data/out/country_osm_grid.sql.gz
+        target: /usr/local/lib/python3.12/dist-packages/nominatim_db/resources/country_osm_grid.sql.gz
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/status"]
+      interval: 15s
+      timeout: 5s
+      start_period: 6h
+    restart: unless-stopped
+
+volumes:
+  db:

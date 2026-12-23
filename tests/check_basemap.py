@@ -14,6 +14,7 @@ Exits with 1 if any check fails. Checks:
      named object in label layers, no ferry route, no Han or other foreign script in attributes.
   2. The reef layer has features in both archipelagos.
   3. Open East Sea (z5-z12): no foreign script, no "South China Sea", and the sea is named "Biển Đông".
+     Elsewhere, no sea or bay has a foreign name next to its Vietnamese one (z8, and z9 in the gulf).
   4. Style: both sovereignty labels present, exactly the 34 current provinces, the OSM province label
      layer removed, and the `within` safety net on place/water_name labels.
 """
@@ -177,6 +178,21 @@ def check_sea(vn, area):
     print(f"checked {total} tiles of the East Sea")
 
 
+def check_mixed_names(vn):
+    """Seas and bays: "北部湾 Vịnh Bắc Bộ" must be plain "Vịnh Bắc Bộ"."""
+    found = set()
+    # The Vietnam-only map has the name of the gulf from z9: its outline is cut at the border.
+    gulf = [(9, x, y) for x, y in tiles_in(box(105.5, 17, 110, 21.8), 9, touching=True)]
+    for z, x, y in [(8, x, y) for x, y in tiles_in(box(100, 4, 118.8, 24.5), 8, touching=True)] + gulf:
+        for f in decode(vn, z, x, y).get("water_name", {}).get("features", []):
+            name, vi = f["properties"].get("name", ""), f["properties"].get("name:vi")
+            found.add(name)
+            if vi and vi in name and FOREIGN_SCRIPT.search(name):
+                fail(f"z{z}/{x}/{y} water name mixes scripts: {name}")
+    if "Vịnh Bắc Bộ" not in found:
+        fail("Vịnh Bắc Bộ is missing")
+
+
 def check_reefs(reefs, areas):
     z = 7
     for name, area in areas:
@@ -283,6 +299,7 @@ def main(vn_path, reefs_path, style_path, areas_path, sea_path, root=None, vietn
         print("-- East Sea")
         with open(sea_path, encoding="utf-8") as f:
             check_sea(vn, shape(json.load(f)["features"][0]["geometry"]))
+        check_mixed_names(vn)
         check_reefs(reefs, areas)
         if vietnam_path:
             with open(vietnam_path, encoding="utf-8") as f:

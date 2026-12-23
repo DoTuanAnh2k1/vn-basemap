@@ -1,0 +1,41 @@
+# Satellite imagery and land cover, 10 m, year 2021 (Martin).
+#
+#   docker compose -f addons/data/compose.yml run --rm prepare      once
+#   docker compose -f addons/imagery/compose.yml up -d
+#
+#   http://localhost:8089/satellite    raster, natural colours
+#   http://localhost:8089/landcover    raster, one colour per class, never mixed
+#
+# The first start downloads parts of ESA WorldCover from AWS. Later starts need no Internet.
+name: vn-basemap-imagery
+
+services:
+  download:
+    build: ../data
+    # A name of its own: an older image of the other add-ons lacks Pillow.
+    image: vn-basemap-addon-imagery
+    environment:
+      # 14 shows the 10 m pixels, 12 is about 38 m per pixel. See addons/README.md for the sizes.
+      SATELLITE_MAX_ZOOM: ${SATELLITE_MAX_ZOOM:-12}
+      LANDCOVER_MAX_ZOOM: ${LANDCOVER_MAX_ZOOM:-14}
+    volumes:
+      - tiles:/tiles
+      - ../data/out:/data:ro
+      - ./build_tiles.py:/imagery/build_tiles.py:ro
+      - ./cog.py:/imagery/cog.py:ro
+    command: ["python3", "-B", "/imagery/build_tiles.py", "/data/coverage.geojson", "/tiles"]
+
+  tiles:
+    image: ghcr.io/maplibre/martin:2.1.0
+    depends_on:
+      download: {condition: service_completed_successfully}
+    command: ["--config", "/martin.yml"]
+    ports:
+      - "${IMAGERY_PORT:-8089}:3000"
+    volumes:
+      - tiles:/tiles:ro
+      - ./martin.yml:/martin.yml:ro
+    restart: unless-stopped
+
+volumes:
+  tiles:

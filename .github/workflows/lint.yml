@@ -15,15 +15,76 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Shell scripts
-        run: shellcheck --severity=warning scripts/*.sh
+        run: shellcheck --severity=warning scripts/*.sh addons/*/*.sh addons/gis/sql/*.sh
       - name: Python
-        run: pipx run ruff==0.14.0 check --select E9,F build tests
+        run: |
+          pipx run ruff==0.14.0 check --select E9,F build tests addons
+          python3 -m unittest addons/tests/test_mcp.py addons/tests/test_api.py
+      - name: Address conversion
+        run: python3 -m unittest addons/tests/test_address.py
+      - name: JavaScript
+        run: |
+          for f in web/files/*.js tests/*.mjs examples/*.mjs addons/*/www/*.mjs addons/tests/*.mjs; do node --check --input-type=module < "$f"; done
+          node --test addons/tests/*.test.mjs
+      # The clients are thrown away: this shows that generators can read the file.
+      - name: OpenAPI
+        run: |
+          pipx run openapi-spec-validator==0.9.0 addons/api/openapi.json
+          npx --yes -p typescript@5.9.3 -p openapi-typescript@7.13.0 openapi-typescript addons/api/openapi.json -o /tmp/vn-basemap.d.ts
+          npx --yes -p typescript@5.9.3 tsc --noEmit --strict /tmp/vn-basemap.d.ts
+          pipx run openapi-python-client==0.30.0 generate --path addons/api/openapi.json --output-path /tmp/client
       - name: Compose files
         run: |
           docker compose config --quiet
           docker compose -f compose.vietnam.yml config --quiet
+          for f in addons/*/compose.yml; do docker compose -f "$f" config --quiet; done
       - name: JSON data
         run: |
           for f in build/*.json build/*.geojson; do
             python3 -m json.tool "$f" > /dev/null || { echo "Invalid JSON: $f"; exit 1; }
           done
+
+  # With stand-ins for the map and the add-ons. addons.yml opens the page on the real ones.
+  demo-page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download MapLibre
+        run: |
+          mkdir maplibre && cd maplibre
+          for f in maplibre-gl.js maplibre-gl.css; do curl -fsSLO --retry 5 https://cdn.jsdelivr.net/npm/maplibre-gl@5.22.0/dist/$f; done
+          echo "2e3fc89bc9bbbe9fedc6f4bebbdfca31114474b7641db3064324a89a1dfaffc9  maplibre-gl.js" | sha256sum -c
+      - name: Use the page
+        run: |
+          node addons/tests/fake_services.mjs maplibre &
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8090
+          node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images search,routing,features,population,tiles,terrain,address,imagery
+      - name: Use it through the gateway
+        run: |
+          HTTP_PORT=8091 HTTPS_PORT=8443 OPEN="search routing features tiles address demo" docker compose -f addons/gateway/compose.yml up -d --wait
+          node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8091/demo images/gateway search,routing,features,population,tiles,address
+      - name: Use the page of the API
+        run: |
+          python3 addons/tests/test_api.py --serve 8092 &
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8092
+          node --experimental-websocket addons/tests/check_api_page.mjs http://localhost:8092 images search,gis,routing,address
+      - name: Use it where things go wrong
+        run: node --experimental-websocket addons/tests/check_demo_faults.mjs maplibre images
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: demo-page-images
+          path: images/**/*.png
+          retention-days: 14
+
+  # In front of stand-ins too. addons.yml has the real services.
+  gateway:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Who gets in, limits, cache, addresses
+        run: node addons/tests/check_gateway.mjs
+      - name: Certificate from an authority
+        run: node addons/tests/check_gateway.mjs acme

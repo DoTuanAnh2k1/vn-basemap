@@ -1,0 +1,52 @@
+:root { color-scheme: light dark; --ink: #22313a; --muted: #5b6b75; --line: #d5dde1; --accent: #17607a; --page: #fff; --soft: #f3f6f7; --good: #1c6b3c; --bad: #a3341f }
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #dde5e9; --muted: #9babb4; --line: #35444d; --accent: #7cc3dc; --page: #151d22; --soft: #1e282e; --good: #7ccf9a; --bad: #f09a86 }
+}
+* { box-sizing: border-box }
+html { scroll-padding-top: 16px }
+body { margin: 0; display: grid; grid-template-columns: 250px minmax(0, 820px); gap: 40px; font: 15px/1.55 system-ui, sans-serif; color: var(--ink); background: var(--page) }
+[hidden] { display: none !important }
+nav { position: sticky; top: 0; height: 100vh; overflow: auto; display: grid; align-content: start; padding: 24px 0; border-right: 1px solid var(--line) }
+nav a { padding: 5px 16px 5px 24px; color: var(--ink); text-decoration: none }
+nav a:hover { color: var(--accent); background: var(--soft) }
+main { padding: 24px 24px 80px 0 }
+h1 { margin: 0; font-size: 28px; line-height: 1.25; text-wrap: balance }
+h2 { margin: 0; font-size: 20px; line-height: 1.3 }
+p { margin: 8px 0 }
+a { color: var(--accent) }
+code, pre, textarea { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+header, section, article { padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid var(--line) }
+section li { margin: 6px 0 }
+ul { padding-left: 20px }
+.path b { color: var(--accent); font-size: 13px }
+.path code { font-size: 14px; overflow-wrap: anywhere }
+.addon { margin-left: 10px; color: var(--muted); font-size: 13px }
+.off { color: var(--bad) }
+.description, small { color: var(--muted) }
+.description { font-size: 14px }
+form { display: grid; gap: 10px; margin: 16px 0 }
+.parameter { display: grid; grid-template-columns: 130px 280px 1fr; gap: 4px 12px; align-items: baseline }
+abbr { color: var(--bad); text-decoration: none; padding-left: 2px }
+input, select, textarea { width: 100%; font-size: 14px; color: inherit; background: var(--page); padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px }
+textarea { resize: vertical }
+button { justify-self: start; font: inherit; font-weight: 600; color: var(--page); background: var(--accent); padding: 7px 16px; border: 0; border-radius: 4px; cursor: pointer }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+pre { margin: 8px 0; padding: 10px 12px; background: var(--soft); border-radius: 4px; overflow: auto }
+.command { white-space: pre-wrap; overflow-wrap: anywhere }
+.answer { max-height: 420px }
+.answer:empty { display: none }
+.good { color: var(--good) }
+.bad { color: var(--bad) }
+summary { cursor: pointer; padding: 4px 0; color: var(--accent) }
+.scroll { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; font-size: 14px }
+th, td { padding: 6px 14px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line) }
+td:nth-child(2) { white-space: nowrap }
+footer { color: var(--muted); font-size: 14px }
+@media (max-width: 860px) {
+  body { display: block }
+  nav { position: static; height: auto; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); padding: 12px 0; border-right: 0; border-bottom: 1px solid var(--line) }
+  nav a { padding: 5px 16px }
+  main { padding: 20px 16px 60px }
+  .parameter { grid-template-columns: 1fr }
+}

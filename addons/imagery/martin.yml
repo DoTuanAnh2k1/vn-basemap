@@ -1,0 +1,4 @@
+pmtiles:
+  sources:
+    satellite: /tiles/satellite.pmtiles
+    landcover: /tiles/landcover.pmtiles

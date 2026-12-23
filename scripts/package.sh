@@ -5,8 +5,8 @@
 #   scripts/package.sh <version> out-vietnam    : package the Vietnam-only map
 #
 # The package is the tileserver's /data directory:
-#   config.json  data/vn.pmtiles  data/reefs.pmtiles  styles/vn/style.json  fonts/  sprites/
-#   index.html  VERSION.txt
+#   config.json  data/vn.pmtiles  data/reefs.pmtiles  styles/vn/style.json
+#   styles/vn-dark/style.json  fonts/  sprites/  files/ (search, web page)  index.html  VERSION.txt
 set -euo pipefail
 cd "$(dirname "$0")/.."
 V=${1:?version, e.g. 2026.1222.1}
@@ -14,23 +14,28 @@ V=${1:?version, e.g. 2026.1222.1}
 OUT=${2:-out}
 [ -f "$OUT/vn.pmtiles" ] || { echo "ERROR: $OUT/vn.pmtiles not found, run scripts/build.sh first" >&2; exit 1; }
 P=$OUT/package
-rm -rf "$P" && mkdir -p "$P/data" "$P/styles/vn"
+rm -rf "$P" && mkdir -p "$P/data" "$P/styles/vn" "$P/styles/vn-dark"
 cp "$OUT/vn.pmtiles" "$OUT/reefs.pmtiles" "$P/data/"
 cp "$OUT/style.json" "$P/styles/vn/style.json"
-cp -r "$OUT/fonts" "$OUT/sprites" "$P/"
-cp build/index.html "$P/"
+cp "$OUT/style-dark.json" "$P/styles/vn-dark/style.json"
+cp -r "$OUT/fonts" "$OUT/sprites" "$OUT/files" "$P/"
+cp web/files/* "$P/files/"
+cp web/index.html "$P/"
 # Same text as ATTRIBUTION in build/build_style.py, for clients that read the TileJSON files.
-CREDIT='© <a href=\"https://openmaptiles.org/\" target=\"_blank\">OpenMapTiles</a> © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap</a> © <a href=\"https://github.com/DoTuanAnh2k1/vn-basemap\" target=\"_blank\">chronical</a> contributors'
+CREDIT='© <a href=\"https://openmaptiles.org/\" target=\"_blank\">OpenMapTiles</a>, <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap</a>, <a href=\"https://github.com/DoTuanAnh2k1/vn-basemap\" target=\"_blank\">chronical</a>'
 cat > "$P/config.json" <<JSON
 {
   "options": {
-    "paths": {"root": "", "styles": "styles", "fonts": "fonts", "sprites": "sprites", "pmtiles": "data"},
+    "paths": {"root": "", "styles": "styles", "fonts": "fonts", "sprites": "sprites", "pmtiles": "data",
+              "files": "files"},
     "frontPage": "index.html",
     "serveStaticMaps": false
   },
   "styles": {
     "vn": {"style": "vn/style.json", "serve_rendered": true, "serve_data": true,
-           "tilejson": {"attribution": "$CREDIT"}}
+           "tilejson": {"attribution": "$CREDIT"}},
+    "vn-dark": {"style": "vn-dark/style.json", "serve_rendered": true, "serve_data": true,
+                "tilejson": {"attribution": "$CREDIT"}}
   },
   "data": {
     "vn": {"pmtiles": "vn.pmtiles", "tilejson": {"attribution": "$CREDIT"}},

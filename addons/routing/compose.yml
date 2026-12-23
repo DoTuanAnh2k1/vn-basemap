@@ -1,0 +1,36 @@
+# Directions, travel-time areas and distance tables (Valhalla).
+#
+#   docker compose -f addons/data/compose.yml run --rm prepare      once
+#   docker compose -f addons/routing/compose.yml up -d              then http://localhost:8082
+#
+# The first start builds the road graph: follow it with `logs -f`.
+# After preparing newer data, run `down -v` and start again.
+name: vn-basemap-routing
+
+services:
+  routing:
+    image: ghcr.io/valhalla/valhalla-scripted:3.9.3
+    environment:
+      # Both would be downloaded from the Internet, and time zones are not needed: Vietnam has only one.
+      build_time_zones: "False"
+      use_default_speeds_config: "False"
+      # Build again after an interrupted build. By default the image serves whatever was built so far.
+      use_tiles_ignore_pbf: "False"
+    ports:
+      - "${ROUTING_PORT:-8082}:8002"
+    volumes:
+      - graph:/custom_files
+      - type: bind
+        source: ../data/out/vietnam.osm.pbf
+        target: /custom_files/vietnam.osm.pbf
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8002/status"]
+      interval: 15s
+      timeout: 5s
+      start_period: 2h
+    restart: unless-stopped
+
+volumes:
+  graph:

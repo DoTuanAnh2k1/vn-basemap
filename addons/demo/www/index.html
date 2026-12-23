@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bản đồ Việt Nam và công cụ GIS</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <div id="map"></div>
+  <aside id="panel" aria-label="Công cụ bản đồ">
+    <form id="search" role="search">
+      <input id="query" type="search" placeholder="Toạ độ, ví dụ 16.534, 111.608" aria-label="Tìm kiếm" autocomplete="off">
+      <button>Tìm</button>
+    </form>
+    <ul id="results" hidden></ul>
+
+    <fieldset id="modes">
+      <legend>Bấm lên bản đồ để</legend>
+      <label><input type="radio" name="mode" value="info" checked> Xem vị trí</label>
+      <label data-needs="routing" hidden><input type="radio" name="mode" value="route"> Tìm đường</label>
+      <label data-needs="routing" hidden><input type="radio" name="mode" value="reach"> Vùng đi tới được</label>
+      <label><input type="radio" name="mode" value="Point"> Vẽ điểm</label>
+      <label><input type="radio" name="mode" value="LineString"> Đo, vẽ đường</label>
+      <label><input type="radio" name="mode" value="Polygon"> Đo, vẽ vùng</label>
+    </fieldset>
+
+    <div id="travel" hidden>
+      <label>Đi bằng
+        <select id="costing">
+          <option value="motor_scooter">Xe máy</option>
+          <option value="auto">Ô tô</option>
+          <option value="bicycle">Xe đạp</option>
+          <option value="pedestrian">Đi bộ</option>
+        </select>
+      </label>
+      <label id="minutes-label" hidden>Trong
+        <select id="minutes"><option>10</option><option selected>20</option><option>30</option><option>60</option></select> phút
+      </label>
+    </div>
+    <p id="status" role="status"></p>
+    <button id="finish" type="button" hidden>Xong</button>
+    <ol id="steps" hidden></ol>
+
+    <fieldset id="layers" hidden>
+      <legend>Lớp bản đồ</legend>
+      <label data-needs="imagery" hidden><input type="checkbox" data-layer="satellite"> Ảnh vệ tinh 2021</label>
+      <label data-needs="imagery" hidden><input type="checkbox" data-layer="landcover"> Lớp phủ mặt đất 2021</label>
+      <label data-needs="tiles" hidden><input type="checkbox" data-layer="boundaries"> Ranh giới tỉnh, xã</label>
+      <label data-needs="terrain" hidden><input type="checkbox" data-layer="hillshade"> Đổ bóng địa hình</label>
+      <label data-needs="terrain" hidden><input type="checkbox" data-layer="contours"> Đường đồng mức</label>
+      <label data-needs="terrain" hidden><input type="checkbox" data-layer="relief"> Địa hình 3D</label>
+    </fieldset>
+
+    <section id="landcover" aria-label="Chú giải lớp phủ mặt đất" hidden>
+      <p id="landcover-status" role="status"></p>
+      <ul id="landcover-classes"></ul>
+      <small>Bấm lên bản đồ để xem loại lớp phủ, vẽ vùng để xem tỉ lệ. Máy phân loại từ ảnh vệ tinh, có chỗ sai.
+        <a href="https://esa-worldcover.org/en/data-access">© ESA WorldCover project 2021</a> / Contains modified Copernicus Sentinel data (2021)
+        processed by ESA WorldCover consortium, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
+    </section>
+
+    <details id="address" data-needs="address" hidden>
+      <summary>Đổi địa chỉ cũ sang mới</summary>
+      <div id="address-box">
+        <form id="address-form">
+          <label for="address-query">Địa chỉ trước 1/7/2025</label>
+          <textarea id="address-query" rows="2" maxlength="1000" placeholder="12 Lê Lợi, P. Bến Nghé, Q1, TP.HCM" autocomplete="off" spellcheck="false"></textarea>
+          <button>Đổi sang địa chỉ mới</button>
+        </form>
+        <p id="address-status" role="status"></p>
+        <div id="address-answer"></div>
+        <section id="address-list" aria-label="Đổi cả danh sách">
+          <span>Cả danh sách: file CSV, trong Excel chọn Lưu thành, CSV UTF-8.</span>
+          <div class="row">
+            <button id="address-choose" type="button">Chọn file CSV</button>
+            <button id="address-stop" type="button" hidden>Dừng</button>
+            <input id="address-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden>
+          </div>
+          <small>File chỉ được gửi tới tiện ích address trên máy chủ của bạn (<span id="address-host"></span>), không đi nơi nào khác.</small>
+          <p id="address-file-status" role="status"></p>
+          <fieldset id="address-columns" hidden></fieldset>
+          <ul id="address-counts"></ul>
+          <div class="row">
+            <a id="address-save" hidden>Tải kết quả</a>
+            <button id="address-again" type="button" hidden>Chọn cột khác</button>
+          </div>
+        </section>
+        <small>Chỉ để tham khảo, không thay giấy xác nhận của cơ quan nhà nước.</small>
+      </div>
+    </details>
+
+    <details id="vn2000">
+      <summary>Toạ độ VN-2000</summary>
+      <form id="vn2000-form">
+        <label>Kinh tuyến trục
+          <select id="vn2000-zone"><option value="">Tự động theo tỉnh của điểm bấm</option></select>
+        </label>
+        <label>X (Bắc) <input id="vn2000-x" inputmode="decimal" placeholder="1775651,16" autocomplete="off"></label>
+        <label>Y (Đông) <input id="vn2000-y" inputmode="decimal" placeholder="548188,30" autocomplete="off"></label>
+        <button>Xem trên bản đồ</button>
+        <p id="vn2000-status" role="status"></p>
+        <small>Chỉ để tham khảo, lệch khoảng 1 m. Không thay thế hồ sơ đo đạc.</small>
+      </form>
+    </details>
+
+    <section aria-label="Hình đã vẽ">
+      <ul id="drawings"></ul>
+      <div class="row">
+        <button id="import" type="button">Nhập GeoJSON</button>
+        <button id="export" type="button" disabled>Xuất</button>
+        <button id="clear" type="button" disabled>Xoá hết</button>
+        <input id="file" type="file" accept=".geojson,.json,application/geo+json" hidden>
+      </div>
+    </section>
+  </aside>
+</body>
+</html>

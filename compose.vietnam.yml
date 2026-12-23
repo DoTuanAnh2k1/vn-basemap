@@ -6,9 +6,9 @@
 name: vn-basemap
 
 x-map: &map
-  VERSION: "2026.1222.1811"
+  VERSION: "2026.1223.1414"
   FILE: vn-basemap-vietnam.tar
-  SHA256: 344f28588df3b275cd0b7034dfc804ad65cf7485c08aecf92a7ac95fa9004e74
+  SHA256: 6c248d322f84120c0af6e29b8c6592b7e72834680cbc72b935ac0478a6e343bd
 
 services:
   download:

@@ -1,0 +1,206 @@
+name: Add-ons
+
+# Prepares the data once, then starts each add-on on it and checks the answers, above all for
+# Hoang Sa and Truong Sa.
+on:
+  pull_request:
+    paths: [addons/**, build/**, scripts/**, .github/workflows/addons.yml]
+  push:
+    branches: [main]
+    paths: [addons/**, build/**, scripts/**, .github/workflows/addons.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: addons-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  data:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test the scripts on made-up data
+        run: docker compose -f addons/data/compose.yml run --rm prepare python3 -B -m unittest discover -s addons/tests
+      - name: Cache source data
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: region/region.osm.pbf
+          key: addon-region-${{ hashFiles('scripts/download-region.sh') }}
+      - name: Prepare and check
+        run: docker compose -f addons/data/compose.yml run --rm prepare
+      - name: QGIS project
+        run: python3 addons/tests/check_qgis_project.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: addon-data
+          path: addons/data/out
+          compression-level: 0
+          retention-days: 3
+
+  service:
+    needs: data
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # `up` alone already waits for the one-off loaders of the other two.
+          - {name: search, wait: --wait --wait-timeout 6600}
+          - {name: routing, wait: --wait --wait-timeout 6600}
+          - {name: gis}
+          - {name: terrain}
+          - {name: wms}
+          - {name: address, wait: --wait --wait-timeout 120}
+          - {name: imagery}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      COMPOSE_FILE: addons/${{ matrix.name }}/compose.yml
+      # Everything these checks need, in a fraction of the time of the full import.
+      SEARCH_STYLE: street
+      TERRAIN_MAX_ZOOM: 10
+      SATELLITE_MAX_ZOOM: 10
+      LANDCOVER_MAX_ZOOM: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: addon-data
+          path: addons/data/out
+      - name: Start
+        run: docker compose up -d ${{ matrix.wait }}
+      - name: Start the map that wms draws
+        if: matrix.name == 'wms'
+        run: |
+          docker compose -f compose.vietnam.yml up -d
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
+      - name: Check
+        run: python3 addons/tests/check_services.py ${{ matrix.name }}
+      - name: Through the gateway
+        run: node addons/tests/check_gateway.mjs real ${{ matrix.name }}${{ matrix.name == 'wms' && ',map' || '' }}
+      - name: VN-2000 by EPSG code
+        if: matrix.name == 'gis'
+        run: |
+          docker compose exec -T db psql -U gis -v ON_ERROR_STOP=1 -At <<'SQL' | tee vn2000.txt
+          -- Every zone exists, and one transforms to within the metre the parameters are good for.
+          SELECT count(*) = 21 FROM spatial_ref_sys WHERE auth_name = 'EPSG'
+              AND (srid IN (4756, 3405, 3406) OR srid BETWEEN 5896 AND 5899 OR srid BETWEEN 9205 AND 9218);
+          SELECT ST_Distance(ST_Transform(ST_SetSRID(ST_MakePoint(111.92, 8.645), 4326), 9217),
+              ST_SetSRID(ST_MakePoint(903962.41, 957952.94), 9217)) < 1;
+          SQL
+          [ "$(grep -c "^t$" vn2000.txt)" = 2 ]
+      - name: Use it through MCP
+        if: matrix.name == 'search'
+        run: |
+          docker compose -f addons/mcp/compose.yml up -d --wait
+          python3 addons/tests/check_mcp.py search || { docker compose -f addons/mcp/compose.yml logs; exit 1; }
+      - name: Use it through the API
+        if: matrix.name == 'search'
+        run: |
+          docker compose -f addons/api/compose.yml up -d --wait
+          python3 addons/tests/check_api.py search || { docker compose -f addons/api/compose.yml logs; exit 1; }
+          node addons/tests/check_gateway.mjs real api
+      - name: Answer from the cache
+        if: matrix.name == 'wms'
+        run: |
+          docker compose -f compose.vietnam.yml stop tileserver
+          python3 addons/tests/check_services.py wms
+      - name: Load a layer of one's own
+        if: matrix.name == 'gis'
+        run: |
+          echo '{"type":"Feature","properties":{"note":"test"},"geometry":{"type":"Point","coordinates":[111.6,16.53]}}' > addons/gis/import/mine.geojson
+          printf 'name,lat,lon\nshop,16.05,108.2\n' > addons/gis/import/shops.csv
+          docker compose run --rm load mine.geojson my_layer
+          docker compose run --rm load shops.csv shops
+          docker compose restart features tiles
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8083/collections/public.my_layer/items.json | grep '"test"'
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8083/collections/public.shops/items.json | grep '108.2'
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8084/my_layer
+      - name: Load the buildings of Con Dao
+        if: matrix.name == 'gis'
+        run: |
+          docker compose run --rm buildings 3199
+          docker compose run --rm buildings 3199 | grep "^0 files"
+          docker compose restart tiles
+          python3 addons/tests/check_services.py buildings
+      - name: Start again
+        run: docker compose up -d ${{ matrix.wait }}
+      - name: Logs
+        if: always()
+        run: docker compose logs --tail 100
+
+  demo:
+    needs: data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: addon-data
+          path: addons/data/out
+      - name: Start the map and the add-ons
+        run: |
+          docker compose -f compose.vietnam.yml up -d
+          export SATELLITE_MAX_ZOOM=10 LANDCOVER_MAX_ZOOM=10
+          for a in gis terrain address imagery demo; do docker compose -f addons/$a/compose.yml up -d; done
+          docker compose -f addons/routing/compose.yml up -d --wait --wait-timeout 3000
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
+      - name: Load the population
+        run: |
+          docker compose -f addons/gis/compose.yml run --rm population
+          docker compose -f addons/gis/compose.yml restart features tiles
+          python3 addons/tests/check_services.py population
+      - name: Use the page
+        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8090 images routing,features,population,tiles,terrain,address,imagery
+      - name: Use the add-ons through MCP
+        run: |
+          docker compose -f addons/mcp/compose.yml up -d --wait
+          python3 addons/tests/check_mcp.py gis,population,routing,address || { docker compose -f addons/mcp/compose.yml logs; exit 1; }
+      - name: Use the add-ons through the API
+        run: |
+          docker compose -f addons/api/compose.yml up -d --wait
+          python3 addons/tests/check_api.py gis,routing,address || { docker compose -f addons/api/compose.yml logs; exit 1; }
+          node --experimental-websocket addons/tests/check_api_page.mjs http://localhost:8092 images gis,routing,address
+      # As addons/README.md says: containers can reach this address, other computers cannot.
+      - name: Close every port but those of the gateway
+        run: |
+          ip=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+          echo "PORT=$ip:8080" > .env
+          echo "ROUTING_PORT=$ip:8082" > addons/routing/.env
+          printf "GIS_FEATURES_PORT=$ip:8083\nGIS_TILES_PORT=$ip:8084\n" > addons/gis/.env
+          echo "TERRAIN_PORT=$ip:8085" > addons/terrain/.env
+          printf "IMAGERY_PORT=$ip:8089\nSATELLITE_MAX_ZOOM=10\nLANDCOVER_MAX_ZOOM=10\n" > addons/imagery/.env
+          echo "ADDRESS_PORT=$ip:8086" > addons/address/.env
+          echo "API_PORT=$ip:8092" > addons/api/.env
+          docker compose -f compose.vietnam.yml up -d
+          for a in gis terrain address imagery api; do docker compose -f addons/$a/compose.yml up -d; done
+          docker compose -f addons/routing/compose.yml up -d --wait --wait-timeout 600
+          HTTP_PORT=8091 HTTPS_PORT=8443 OPEN="routing features tiles terrain address imagery api demo" docker compose -f addons/gateway/compose.yml up -d --wait
+          for path in health features/collections.json tiles/catalog terrain/catalog imagery/catalog address/health routing/status api/v1/provinces; do
+            curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8091/$path
+          done
+          for port in 8080 8082 8083 8084 8085 8086 8089 8092; do
+            for host in 127.0.0.1 "$(hostname -I | cut -d' ' -f1)"; do
+              if curl -s -m 5 -o /dev/null "http://$host:$port"; then echo "$host:$port is still open"; exit 1; fi
+            done
+          done
+      - name: Use the page through the gateway
+        run: node --experimental-websocket addons/tests/check_demo.mjs http://localhost:8091/demo images/gateway routing,features,population,tiles,terrain,address,imagery
+      - name: Use the API through the gateway
+        run: node --experimental-websocket addons/tests/check_api_page.mjs http://localhost:8091/api images/gateway gis,routing,address
+      - name: The add-ons still find each other
+        run: python3 addons/tests/check_mcp.py gis,population,routing,address || { docker compose -f addons/mcp/compose.yml logs; exit 1; }
+      - name: Logs of the gateway
+        if: always()
+        run: docker compose -f addons/gateway/compose.yml logs --tail 100
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: demo-images
+          path: images/**/*.png
+          retention-days: 14

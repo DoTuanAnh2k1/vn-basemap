@@ -6,4 +6,6 @@
 /logs/
 __pycache__/
 /.env
+/addons/*/.env
 /images/
+/addons/data/out/
