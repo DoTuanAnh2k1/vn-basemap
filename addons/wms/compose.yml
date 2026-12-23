@@ -1,0 +1,50 @@
+# The map as WMS and WMTS, for GIS and CAD software that cannot read XYZ tiles (MapProxy).
+#
+#   docker compose up -d                                the map itself
+#   docker compose -f addons/wms/compose.yml up -d
+#
+#   http://localhost:8087/mapproxy/service?SERVICE=WMS&REQUEST=GetCapabilities
+#   http://localhost:8087/mapproxy/service?SERVICE=WMTS&REQUEST=GetCapabilities
+#
+# Tiles are cached. After updating the map run `down -v` and start again, or old tiles stay.
+name: vn-basemap-wms
+
+x-image: &image ghcr.io/mapproxy/mapproxy/mapproxy:8.1.1-nginx
+
+services:
+  # MapProxy does not run as root, and a new volume belongs to root.
+  cache:
+    image: *image
+    user: root
+    entrypoint: ["chown", "mapproxy:mapproxy", "/cache"]
+    volumes:
+      - cache:/cache
+
+  wms:
+    image: *image
+    depends_on:
+      cache: {condition: service_completed_successfully}
+    environment:
+      # The map, as seen from this container.
+      MAP_URL: ${WMS_MAP_URL:-http://host.docker.internal:8080}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${WMS_PORT:-8087}:9090"
+    volumes:
+      - cache:/cache
+      # Without this file the image would write a sample configuration of its own and serve that.
+      - type: bind
+        source: ./mapproxy.yaml
+        target: /mapproxy/config/mapproxy.yaml
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9090/mapproxy/service?SERVICE=WMS&REQUEST=GetCapabilities"]
+      interval: 10s
+      timeout: 10s
+      start_period: 1m
+    restart: unless-stopped
+
+volumes:
+  cache:
