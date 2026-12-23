@@ -186,6 +186,7 @@ chạy trên máy của bạn và không ảnh hưởng tới bản đồ:
 | `routing` | Tìm đường ô tô, xe máy, xe đạp, đi bộ, vùng đi tới được trong X phút |
 | `gis` | PostGIS, API GeoJSON có lọc, vector tile, nạp lớp dữ liệu riêng |
 | `terrain` | Độ cao, đổ bóng, địa hình 3D, đường đồng mức |
+| `imagery` | Ảnh vệ tinh và lớp phủ mặt đất năm 2021, chi tiết tới 10 m |
 | `address` | Đổi địa chỉ trước 1/7/2025 sang 34 tỉnh, thành mới, cả file CSV |
 | `wms` | WMS và WMTS cho phần mềm GIS, CAD, có hệ toạ độ VN-2000 |
 | `demo` | Trang web dùng thử các phần trên, kèm đo đạc, vẽ, nhập và xuất GeoJSON, đổi toạ độ VN-2000, đổi địa chỉ cũ |
