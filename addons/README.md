@@ -33,6 +33,7 @@ docker compose -f addons/search/compose.yml up -d
 docker compose -f addons/routing/compose.yml up -d
 docker compose -f addons/gis/compose.yml up -d
 docker compose -f addons/terrain/compose.yml up -d
+docker compose -f addons/wms/compose.yml up -d
 docker compose -f addons/demo/compose.yml up -d
 docker compose -f addons/mcp/compose.yml up -d
 ```
@@ -46,6 +47,7 @@ docker compose -f addons/mcp/compose.yml up -d
 | `gis`: vector tile | http://localhost:8084 | `GIS_TILES_PORT` |
 | `gis`: PostGIS | localhost:5433, chỉ từ máy này | `GIS_DB_PORT` |
 | `terrain` | http://localhost:8085 | `TERRAIN_PORT` |
+| `wms` | http://localhost:8087/mapproxy/service | `WMS_PORT` |
 | `demo` | http://localhost:8090 | `DEMO_PORT` |
 | `mcp` | http://localhost:8088/mcp, chỉ từ máy này | `MCP_PORT` |
 
@@ -134,6 +136,44 @@ map.addSource('contours', { type: 'vector', url: 'http://localhost:8085/contours
 
 Mặc định tới zoom 11. Muốn chi tiết hơn thì đặt `TERRAIN_MAX_ZOOM=12` trong `addons/terrain/.env`.
 
+## QGIS và phần mềm GIS khác
+
+**QGIS**: bật bản đồ, chạy `prepare`, rồi mở `addons/data/qgis/vn-basemap.qgs` (QGIS 3.34 trở lên). Trong đó có
+nền sáng, nền tối (cần bản đồ mới hơn 2026.1222.1811), ranh giới tỉnh, xã, và các đảo, đá nằm trên cùng. Từ tỉ lệ 1:3.000.000 trở vào mọi đảo đều
+có nhãn, nhỏ hơn thì hiện tên quần đảo và tên những đảo còn chỗ. Nhóm "Độ cao" tắt sẵn, cần `terrain`.
+
+Thêm lớp OSM trong PostGIS: Layer > Add from Layer Definition File, chọn `addons/data/qgis/postgis.qlr`. QGIS sẽ hỏi
+mật khẩu của tài khoản chỉ đọc `reader`, mặc định là `reader`. Lớp này để riêng vì QGIS kết nối ngay khi mở dự
+án: chưa bật `gis` thì lần mở nào cũng bị hỏi mật khẩu.
+
+File dự án viết theo mã nguồn QGIS và chỉ được kiểm bằng script, **chưa mở thử trong QGIS**. Thấy lỗi thì mở issue.
+
+Đừng chồng lên lớp OpenStreetMap có sẵn của QGIS (XYZ Tiles): lớp đó hiện tên nước ngoài ở Hoàng Sa và Trường Sa.
+
+**Phần mềm đọc được WMTS**: không cần tiện ích, dùng thẳng `http://localhost:8080/styles/vn/wmts.xml`.
+
+**Phần mềm chỉ có WMS, hoặc cần hệ toạ độ khác**: bật `wms` ([MapProxy](https://mapproxy.org/)), cần bản đồ đang chạy:
+
+```
+http://localhost:8087/mapproxy/service?SERVICE=WMS&REQUEST=GetCapabilities
+http://localhost:8087/mapproxy/service?SERVICE=WMTS&REQUEST=GetCapabilities
+```
+
+- Lớp `vn` (nền sáng) và `vn-dark` (nền tối, cũng cần bản đồ mới như trên), phủ 100-118,8°Đ, 4-24,5°B.
+- WMS 1.1.1 và 1.3.0: EPSG:3857, EPSG:4326, và VN-2000 gồm UTM 48N, 49N (EPSG:3405, 3406), các múi 3°
+  (EPSG:5896-5899, 9205-9218). Sai số chuyển hệ khoảng 1 m, chỉ để làm nền.
+- WMTS: EPSG:3857 và EPSG:4326.
+- Chữ trên ảnh WMS to nhỏ từ 70% đến 140% tuỳ tỉ lệ. WMTS giữ đúng cỡ chữ.
+- Ảnh đã vẽ được lưu lại. **Cập nhật bản đồ xong phải xoá**, không thì vẫn thấy ảnh cũ:
+
+```
+docker compose -f addons/wms/compose.yml down -v
+docker compose -f addons/wms/compose.yml up -d
+```
+
+Bản đồ ở cổng hoặc máy khác thì đặt `WMS_MAP_URL` trong `addons/wms/.env`, ví dụ
+`WMS_MAP_URL=http://host.docker.internal:9000`. Khi hiển thị vẫn phải ghi nguồn như [bản đồ](../README.md#giấy-phép).
+
 ## Trang demo (`demo`)
 
 Cần bản đồ đang chạy. Trang tự nhận tiện ích nào đang bật và chỉ hiện công cụ tương ứng. Chưa bật
@@ -217,8 +257,9 @@ cần `down -v` rồi `up -d`.
 ## Kiểm tra
 
 ```
-python3 addons/tests/check_services.py search      # hoặc routing, gis, terrain
+python3 addons/tests/check_services.py search      # hoặc routing, gis, terrain, wms
 docker compose -f addons/data/compose.yml run --rm prepare python3 -B -m unittest discover -s addons/tests   # các script, trên dữ liệu mẫu
 python3 addons/tests/check_mcp.py search,gis,routing    # các tiện ích đang chạy
 node addons/tests/check_demo.mjs http://localhost:8090 images routing,terrain     # các tiện ích đang bật
+python3 addons/tests/check_qgis_project.py         # dự án QGIS, không cần QGIS
 ```

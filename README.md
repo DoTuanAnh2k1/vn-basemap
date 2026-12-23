@@ -179,11 +179,12 @@ chạy trên máy của bạn và không ảnh hưởng tới bản đồ:
 
 | Tiện ích | Làm được gì |
 |---|---|
-| `data` | Ranh giới 34 tỉnh/thành, cấp xã, đảo dạng GeoPackage và GeoJSON, mở bằng QGIS |
+| `data` | Ranh giới 34 tỉnh/thành, cấp xã, đảo dạng GeoPackage và GeoJSON, kèm dự án QGIS |
 | `search` | API tìm kiếm chuẩn Nominatim, có cả số nhà, và từ toạ độ ra địa chỉ đầy đủ |
 | `routing` | Tìm đường ô tô, xe máy, xe đạp, đi bộ, vùng đi tới được trong X phút |
 | `gis` | PostGIS, API GeoJSON có lọc, vector tile, nạp lớp dữ liệu riêng |
 | `terrain` | Độ cao, đổ bóng, địa hình 3D, đường đồng mức |
+| `wms` | WMS và WMTS cho phần mềm GIS, CAD, có hệ toạ độ VN-2000 |
 | `demo` | Trang web dùng thử các phần trên, kèm đo đạc, vẽ, nhập và xuất GeoJSON |
 
 Mọi tiện ích đều trả về Hoàng Sa thuộc thành phố Đà Nẵng, Trường Sa thuộc tỉnh Khánh Hòa, Việt Nam.
