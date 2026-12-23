@@ -21,7 +21,7 @@ jobs:
       - name: JavaScript
         run: |
           for f in web/files/*.js tests/*.mjs addons/demo/www/*.mjs addons/tests/*.mjs; do node --check --input-type=module < "$f"; done
-          node --test addons/tests/geometry.test.mjs
+          node --test addons/tests/geometry.test.mjs addons/tests/vn2000.test.mjs
       - name: Compose files
         run: |
           docker compose config --quiet
