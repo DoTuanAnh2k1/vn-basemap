@@ -34,6 +34,7 @@ docker compose -f addons/routing/compose.yml up -d
 docker compose -f addons/gis/compose.yml up -d
 docker compose -f addons/terrain/compose.yml up -d
 docker compose -f addons/demo/compose.yml up -d
+docker compose -f addons/mcp/compose.yml up -d
 ```
 
 | Tiện ích | Địa chỉ | Đổi cổng trong `.env` |
@@ -46,6 +47,7 @@ docker compose -f addons/demo/compose.yml up -d
 | `gis`: PostGIS | localhost:5433, chỉ từ máy này | `GIS_DB_PORT` |
 | `terrain` | http://localhost:8085 | `TERRAIN_PORT` |
 | `demo` | http://localhost:8090 | `DEMO_PORT` |
+| `mcp` | http://localhost:8088/mcp, chỉ từ máy này | `MCP_PORT` |
 
 File `.env` đặt trong thư mục của tiện ích, ví dụ `addons/search/.env`. Đổi cổng thì sửa cả
 `addons/demo/www/config.js` để trang demo tìm thấy.
@@ -162,6 +164,50 @@ http://localhost:8083/functions/from_vn2000/items.json?x=957952.94&y=903962.41&m
   ở xa kinh tuyến trục của Đà Nẵng và Khánh Hòa, nên khoảng cách đo trên toạ độ phẳng dài hơn thực tế 2 m mỗi km ở
   Trường Sa Lớn, 3 m mỗi km ở Phú Lâm, và nhiều hơn nữa về phía đông. Múi 6°, kinh tuyến 111° lệch chưa tới 0,3 m mỗi km.
 
+## Trợ lý AI (`mcp`)
+
+Máy chủ [MCP](https://modelcontextprotocol.io) để trợ lý AI dùng các tiện ích đang chạy trên máy bạn. Chỉ đọc, chỉ gọi
+ba tiện ích dưới đây, không gọi dịch vụ bản đồ nào trên Internet.
+
+| Công cụ | Việc | Cần bật |
+|---|---|---|
+| `search_place`, `reverse_geocode` | Tìm địa danh, từ toạ độ ra địa chỉ | `search` |
+| `locate`, `nearby` | Xã, tỉnh của toạ độ; điểm OSM quanh đó | `gis` |
+| `route`, `isochrone` | Chỉ đường, vùng đi tới được trong số phút cho trước | `routing` |
+
+Tiện ích chưa bật thì công cụ trả lời cần chạy lệnh nào. Hình vẽ trong câu trả lời đã rút gọn, chỉ để hình dung; cần
+hình đầy đủ thì gọi thẳng API ở trên. Câu hỏi và kết quả vẫn được gửi tới nhà cung cấp của trợ lý bạn dùng.
+
+**Claude Code**
+
+```
+claude mcp add --transport http vn-basemap --scope user http://localhost:8088/mcp
+```
+
+**VS Code** (Copilot): `~/.copilot/mcp-config.json`
+
+```json
+{"mcpServers": {"vn-basemap": {"type": "http", "url": "http://localhost:8088/mcp", "tools": ["*"]}}}
+```
+
+**Cursor**: `~/.cursor/mcp.json`, hoặc `.cursor/mcp.json` trong dự án
+
+```json
+{"mcpServers": {"vn-basemap": {"url": "http://localhost:8088/mcp"}}}
+```
+
+**Claude Desktop**: Settings > Developer > Edit Config, sửa đường dẫn, rồi thoát hẳn và mở lại. Mục Connectors không dùng
+được vì kết nối từ máy chủ của Anthropic, không tới được `localhost`. Chạy `docker compose -f addons/mcp/compose.yml build`
+trước. Không tìm thấy `docker` thì ghi đường dẫn đầy đủ, xem bằng `which docker`.
+
+```json
+{"mcpServers": {"vn-basemap": {"command": "docker", "args": [
+  "compose", "-f", "/duong/dan/vn-basemap/addons/mcp/compose.yml", "run", "--rm", "-T", "mcp", "--stdio"]}}}
+```
+
+Tiện ích chạy ở cổng khác: đặt `SEARCH_URL`, `ROUTING_URL`, `GIS_URL` trong `addons/mcp/.env`, ví dụ
+`GIS_URL=http://host.docker.internal:9083`. Không có đăng nhập, đừng mở cổng này cho máy khác.
+
 ## Cập nhật dữ liệu
 
 Xoá `region/region.osm.pbf`, `git pull`, chạy lại `prepare`. `gis` tự nạp lại khi `up -d`. `search` và `routing`
@@ -172,4 +218,5 @@ cần `down -v` rồi `up -d`.
 ```
 python3 addons/tests/check_services.py search      # hoặc routing, gis, terrain
 docker compose -f addons/data/compose.yml run --rm prepare python3 -B -m unittest discover -s addons/tests   # các script, trên dữ liệu mẫu
+python3 addons/tests/check_mcp.py search,gis,routing    # các tiện ích đang chạy
 ```

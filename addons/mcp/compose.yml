@@ -1,0 +1,30 @@
+# Lets AI assistants use the add-ons on this computer: search, routing and gis (Model Context Protocol).
+#
+#   docker compose -f addons/mcp/compose.yml up -d      then http://localhost:8088/mcp, this computer only
+#
+# For a client that starts its servers itself, over stdio:
+#   docker compose -f /path/to/vn-basemap/addons/mcp/compose.yml run --rm -T mcp --stdio
+#
+# Add-ons on other ports: set SEARCH_URL, ROUTING_URL or GIS_URL in addons/mcp/.env,
+# for example GIS_URL=http://host.docker.internal:9083
+name: vn-basemap-mcp
+
+services:
+  mcp:
+    build: .
+    image: vn-basemap-addon-mcp
+    environment:
+      SEARCH_URL: ${SEARCH_URL:-}
+      ROUTING_URL: ${ROUTING_URL:-}
+      GIS_URL: ${GIS_URL:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      # Keep 127.0.0.1: there is no login.
+      - "127.0.0.1:${MCP_PORT:-8088}:8088"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8088), 2)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
