@@ -15,6 +15,7 @@ import sys
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPException
 
 from pmtiles.tile import Compression, TileType, zxy_to_tileid
 from pmtiles.writer import Writer
@@ -58,7 +59,7 @@ def fetch(tile, cache):
             with urllib.request.urlopen(URL.format(*tile), timeout=60) as r:
                 data = r.read()
             break
-        except OSError as e:
+        except (OSError, HTTPException) as e:  # the latter for an answer cut short
             if attempt == 4:
                 raise SystemExit(f"ERROR: tile {tile}: {e}. Start again to resume") from e
             time.sleep(2 ** attempt)
