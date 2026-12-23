@@ -1,4 +1,7 @@
 import 'package:flutter/gestures.dart';
+// Flutter 3.47 moved this to the package material_ui. flutter_map 8.4.0 still uses the old one, as do older
+// versions of Flutter.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
