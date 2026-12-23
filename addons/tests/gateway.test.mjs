@@ -8,7 +8,7 @@ import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const SCRIPT = fileURLToPath(new URL('../gateway/configure.sh', import.meta.url))
-const NAMES = ['search', 'routing', 'features', 'tiles', 'terrain', 'imagery', 'wms', 'address', 'demo']
+const NAMES = ['search', 'routing', 'features', 'tiles', 'terrain', 'imagery', 'wms', 'address', 'api', 'demo']
 const TOKEN = 'gis-team-2f6c1b9e07d4'
 const OTHER = 'partner-8a1d5c3e90b7'
 const directories = []
@@ -52,7 +52,7 @@ test('everything but the map is closed by default', () => {
 
 test('services are opened by name, to everyone or with a token', () => {
   const { files, output } = configure({ OPEN: 'search, routing demo', PROTECTED: 'wms,terrain', TOKENS: `${TOKEN} ${OTHER}` })
-  assert.deepEqual(access(files), { search: 'open', routing: 'open', features: 'closed', tiles: 'closed', terrain: 'token', imagery: 'closed', wms: 'token', address: 'closed', demo: 'open' })
+  assert.deepEqual(access(files), { search: 'open', routing: 'open', features: 'closed', tiles: 'closed', terrain: 'token', imagery: 'closed', wms: 'token', address: 'closed', api: 'closed', demo: 'open' })
   for (const text of [output, ...Object.values(files)]) assert.ok(!text.includes(TOKEN) && !text.includes(OTHER), 'no token in the configuration or the log')
 })
 
@@ -104,6 +104,14 @@ test('the demo page only hears of services that its visitors can use', () => {
   const origin = 'https://map.example.vn'
   assert.deepEqual(demo(configure({ OPEN: 'demo search', PROTECTED: 'tiles', TOKENS: TOKEN }).files, origin), { map: origin, search: `${origin}/search` })
   assert.deepEqual(demo(configure({ OPEN: 'search', PROTECTED: 'demo tiles', TOKENS: TOKEN }).files, origin), { map: origin, search: `${origin}/search`, tiles: `${origin}/tiles` })
+})
+
+test('errors of the gateway in front of the API are those of openapi.json', () => {
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const codes = JSON.parse(read('../api/openapi.json'))['x-problem-codes']
+  const found = [...read('../gateway/nginx.conf').matchAll(/^ +(\d+|default) '("title".*)';$/gm)]
+  assert.equal(found.length, 5)
+  for (const [, status, text] of found) assert.equal(codes[JSON.parse(`{${text}}`).code].status, status === 'default' ? 503 : Number(status))
 })
 
 test('tokens', async () => {
