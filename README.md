@@ -128,6 +128,7 @@ docker run -d --name vn-basemap --restart unless-stopped -p 8080:8080 -v "${PWD}
 | Tile ảnh (Leaflet, OpenLayers, QGIS...) | `http://localhost:8080/styles/vn/{z}/{x}/{y}.png` |
 | Style vector (MapLibre GL) | `http://localhost:8080/styles/vn/style.json` |
 | Nền tối | thay `vn` bằng `vn-dark` trong hai địa chỉ trên |
+| WMTS (QGIS, ArcGIS...) | `http://localhost:8080/styles/vn/wmts.xml`, nền tối `http://localhost:8080/styles/vn-dark/wmts.xml` |
 | Tìm địa điểm, tra xã và tỉnh | `http://localhost:8080/files/vn-places.js` |
 
 Leaflet:
