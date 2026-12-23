@@ -62,6 +62,20 @@ export async function startChrome (images, width = 1200, height = 800) {
     open: url => send('Page.navigate', { url }),
     status: () => run('document.getElementById("status").textContent'),
     pick: mode => run(`document.querySelector('[name=mode][value=${mode}]').click()`),
+    /** Gives the page a file, as if chosen in <input id>. `content` is an expression, evaluated in the page. */
+    choose: (id, name, content) => run(`{
+      const files = new DataTransfer()
+      files.items.add(new File([${content}], ${JSON.stringify(name)}))
+      document.getElementById('${id}').files = files.files
+      document.getElementById('${id}').dispatchEvent(new Event('change'))
+    }`),
+    /** Converts an address and waits for the answer. */
+    async convert (text, wait = true) {
+      await run(`document.getElementById('address').open = true
+        document.getElementById('address-query').value = ${JSON.stringify(text)}
+        document.querySelector('#address-form button').click()`)
+      for (let i = 0; wait && i < 120 && await run('document.getElementById("address-status").textContent') === 'Đang đổi...'; i++) await sleep(100)
+    },
     press: id => run(`document.getElementById('${id}').click()`),
     async until (expression, seconds = 60) {
       for (let i = 0; i < seconds * 4; i++) {

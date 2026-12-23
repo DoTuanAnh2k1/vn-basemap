@@ -1,6 +1,7 @@
 import {
   area, bounds, decodePolyline, formatArea, formatDuration, formatLength, length, parseCoordinates, toFeatures
 } from './geometry.mjs'
+import { startAddress } from './address-panel.mjs'
 import { startVn2000, vn2000Text } from './vn2000-panel.mjs'
 
 const services = window.SERVICES
@@ -46,7 +47,8 @@ async function detectServices () {
     routing: '/status',
     features: '/collections.json',
     tiles: '/provinces',
-    terrain: '/elevation'
+    terrain: '/elevation',
+    address: '/health'
   }
   await Promise.all(Object.entries(probes).map(async ([name, path]) => {
     try {
@@ -132,6 +134,14 @@ async function findPlaces (query) {
     const [south, north, west, east] = place.boundingbox.map(Number)
     return { text: place.display_name, lon: Number(place.lon), lat: Number(place.lat), box: [[west, south], [east, north]] }
   })
+}
+
+/** Before looking for a position that takes time: the answer is a function, false once something newer is shown or asked. */
+function newest () {
+  popup?.remove()
+  popup = null
+  const id = request
+  return () => id === request && !popup
 }
 
 async function search (event) {
@@ -395,6 +405,18 @@ async function start () {
     map.flyTo({ center: at, zoom: Math.max(map.getZoom(), 14) })
     showPosition(at)
   }, () => { if (popup?.isOpen()) showPosition(popup.getLngLat().toArray()) })
+  if (running.address) {
+    startAddress({
+      url: services.address,
+      getJson,
+      findPlaces: running.search || places ? findPlaces : null,
+      newest,
+      show (place, text, zoom) {
+        fit(place.box, zoom)
+        showPopup([place.lon, place.lat], text)
+      }
+    })
+  }
   $('modes').onchange = event => setMode(event.target.value)
   $('layers').onchange = event => toggleLayer(event.target.dataset.layer, event.target.checked)
   $('travel').onchange = () => {

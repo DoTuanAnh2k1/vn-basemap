@@ -27,7 +27,9 @@ TOOLS = {
         "nearby": {"lat": HANOI[0], "lon": HANOI[1], "tag": "amenity", "value": "cafe", "limit": 5}},
     "routing": {
         "route": {"from_lat": HANOI[0], "from_lon": HANOI[1], "to_lat": SAIGON[0], "to_lon": SAIGON[1]},
-        "isochrone": {"lat": DA_NANG[0], "lon": DA_NANG[1], "minutes": 15, "mode": "motor_scooter"}}}
+        "isochrone": {"lat": DA_NANG[0], "lon": DA_NANG[1], "minutes": 15, "mode": "motor_scooter"}},
+    "address": {
+        "convert_address": {"address": "12 Lê Lợi, P. Bến Nghé, Q1, TP.HCM"}}}
 
 
 class Client:
@@ -136,6 +138,19 @@ def check_answers(client, running):
         reach = client.example("routing", "isochrone")
         ring = reach["polygon"]["coordinates"][0]
         check(10 < reach["area_km2"] < 1000 and 3 < len(ring) <= 60, f"15 minutes: {reach['area_km2']} km², {len(ring)} points")
+    if "address" in running:
+        for address, status, found in (
+                ("Huyện Hoàng Sa, Đà Nẵng", "exact", "Đặc khu Hoàng Sa, Thành phố Đà Nẵng"),
+                ("Xã Song Tử Tây, Huyện Trường Sa, Khánh Hòa", "exact", "Đặc khu Trường Sa, Tỉnh Khánh Hòa"),
+                ("Phường Sài Gòn, TP.HCM", "already_new", "Phường Sài Gòn, Thành phố Hồ Chí Minh"),
+                ("Phường Đa Kao, Quận 1, TP.HCM", "ambiguous", None),
+                ("Paris, France", "not_found", None)):
+            answer, error = client.call("convert_address", address=address)
+            check((answer.get("status"), answer.get("address")) == (status, found),
+                  f"{address}: {error or (answer['status'], answer['address'])}")
+            if status == "ambiguous":
+                check({c["commune"] for c in answer.get("candidates", [])} == {"Phường Sài Gòn", "Phường Tân Định"} and answer["note"],
+                      f"every candidate, and why: {answer.get('note')}")
     check(client.call("locate", lat=108.2, lon=16.05)[1], "swapped coordinates refused")
 
 

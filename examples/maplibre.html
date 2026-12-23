@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vn-basemap với MapLibre GL JS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.22.0/dist/maplibre-gl.css"
+    integrity="sha384-MGCxhspF/+ufueUgol3FDkiAYQbpSNRhBT0VWHJt64U8qIy9qlnXWx8LAbj6niPH" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.22.0/dist/maplibre-gl.js"
+    integrity="sha384-U054LTKiMIJKEecR8PKFiUZdvkGWHjfPBnen5hSmR9TwfOfgZmKbskC8Rs9dCm/1" crossorigin="anonymous"></script>
+  <style>
+    html, body, #map { height: 100%; margin: 0 }
+    body { font: 14px/1.4 system-ui, sans-serif }
+    #search { position: absolute; top: 10px; left: 10px; width: min(320px, calc(100vw - 80px));
+      background: #fff; border-radius: 4px; box-shadow: 0 1px 4px #0006 }
+    #search input { box-sizing: border-box; width: 100%; padding: 10px; border: 0; background: none; font-size: 16px }
+    #results button { display: block; width: 100%; padding: 8px 10px; border: 0; border-top: 1px solid #ddd;
+      background: none; font: inherit; text-align: left; cursor: pointer }
+    .maplibregl-popup-content { white-space: pre-line }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="search">
+    <input type="search" placeholder="Tìm xã, phường, đường" aria-label="Tìm địa điểm">
+    <div id="results"></div>
+  </div>
+  <script>
+    /* global maplibregl */
+    const SERVER = 'http://localhost:8080'
+
+    // ---------- Map, marker, popup ----------
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: `${SERVER}/styles/vn/style.json`, // dark colours: vn-dark instead of vn
+      center: [108, 16],
+      zoom: 5,
+      minZoom: 4,
+      maxBounds: [[100, 4], [118.8, 24.5]], // outside this box the map is empty
+      attributionControl: { compact: true } // the credits are in the style, and fold when the visitor drags the map
+    })
+    map.addControl(new maplibregl.NavigationControl())
+
+    new maplibregl.Marker().setLngLat([108.2208, 16.0678])
+      .setPopup(new maplibregl.Popup({ focusAfterOpen: false }).setText('Đà Nẵng\nNội dung của bạn'))
+      .addTo(map).togglePopup()
+
+    // ---------- Place search and commune lookup ----------
+
+    const popup = new maplibregl.Popup({ focusAfterOpen: false })
+    const input = document.querySelector('#search input')
+    const results = document.getElementById('results')
+    let places = null
+    let request = 0 // a slow answer must not replace a newer one
+
+    // Release 2026.1222.1811 and older maps do not have this file: the page then works without it.
+    import(`${SERVER}/files/vn-places.js`).then(({ VnPlaces }) => { places = new VnPlaces(`${SERVER}/files/`) }, () => {
+      input.disabled = true
+      input.placeholder = 'Tìm kiếm cần bản đồ mới hơn'
+    })
+
+    input.addEventListener('input', async () => {
+      const id = ++request
+      const found = await places?.search(input.value).catch(() => [])
+      if (id !== request || !found) return
+      results.replaceChildren(...found.map(place => {
+        const button = document.createElement('button')
+        button.textContent = [...new Set([place.name, place.commune, place.province])].filter(Boolean).join(', ')
+        button.onclick = () => {
+          results.replaceChildren()
+          popup.setLngLat([place.lon, place.lat]).setText(button.textContent).addTo(map)
+          map.flyTo({ center: [place.lon, place.lat], zoom: 13 })
+        }
+        return button
+      }))
+    })
+
+    map.on('load', () => {
+      map.addSource('commune', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      // Below the first label layer, so that Hoang Sa, Truong Sa and all other names stay visible.
+      const firstLabel = map.getStyle().layers.find(layer => layer.type === 'symbol')?.id
+      map.addLayer({ id: 'commune', type: 'line', source: 'commune', paint: { 'line-color': '#d9480f', 'line-width': 2 } }, firstLabel)
+    })
+
+    map.on('click', async ({ lngLat, originalEvent }) => {
+      if (originalEvent.target !== map.getCanvas()) return // the marker
+      const id = ++request
+      const found = await places?.locate(lngLat.lng, lngLat.lat).catch(() => null)
+      if (id !== request || !found) return
+      popup.setLngLat(lngLat).setText(`${found.commune}\n${found.province}`).addTo(map)
+      // OpenStreetMap has no commune outline in Hoang Sa and Truong Sa.
+      const features = found.geometry ? [{ type: 'Feature', properties: {}, geometry: found.geometry }] : []
+      map.getSource('commune')?.setData({ type: 'FeatureCollection', features })
+    })
+  </script>
+</body>
+</html>

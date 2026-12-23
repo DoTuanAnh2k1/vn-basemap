@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lớp GeoJSON trên vn-basemap</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.22.0/dist/maplibre-gl.css"
+    integrity="sha384-MGCxhspF/+ufueUgol3FDkiAYQbpSNRhBT0VWHJt64U8qIy9qlnXWx8LAbj6niPH" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.22.0/dist/maplibre-gl.js"
+    integrity="sha384-U054LTKiMIJKEecR8PKFiUZdvkGWHjfPBnen5hSmR9TwfOfgZmKbskC8Rs9dCm/1" crossorigin="anonymous"></script>
+  <style>
+    html, body, #map { height: 100%; margin: 0 }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script>
+    /* global maplibregl */
+    const SERVER = 'http://localhost:8080'
+    // Any GeoJSON address works. This one is addons/gis: the communes of Da Nang, Hoang Sa included.
+    const DATA = 'http://localhost:8083/collections/vn.communes/items.json?limit=200&province=' + encodeURIComponent('Thành phố Đà Nẵng')
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: `${SERVER}/styles/vn/style.json`,
+      center: [110.5, 16],
+      zoom: 6,
+      minZoom: 4,
+      maxBounds: [[100, 4], [118.8, 24.5]], // outside this box the map is empty
+      attributionControl: { compact: true }
+    })
+
+    // After every style change too: a new style drops the layers of the page.
+    map.on('style.load', () => {
+      map.addSource('communes', { type: 'geojson', data: DATA })
+      // Below the first label layer, so that Hoang Sa, Truong Sa and all other names stay visible.
+      const firstLabel = map.getStyle().layers.find(layer => layer.type === 'symbol')?.id
+      map.addLayer({ id: 'communes', type: 'fill', source: 'communes', paint: { 'fill-color': '#17607a', 'fill-opacity': 0.2 } }, firstLabel)
+      map.addLayer({ id: 'communes-line', type: 'line', source: 'communes', paint: { 'line-color': '#17607a' } }, firstLabel)
+    })
+
+    map.on('click', 'communes', ({ lngLat, features }) => {
+      new maplibregl.Popup().setLngLat(lngLat).setText(features[0].properties.full_name).addTo(map)
+    })
+    map.on('mouseenter', 'communes', () => { map.getCanvas().style.cursor = 'pointer' })
+    map.on('mouseleave', 'communes', () => { map.getCanvas().style.cursor = '' })
+  </script>
+</body>
+</html>

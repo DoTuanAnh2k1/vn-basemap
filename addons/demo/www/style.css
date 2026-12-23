@@ -9,9 +9,9 @@ body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: var(--ink) }
 }
 form, .row { display: flex; gap: 6px }
 #query { flex: 1; min-width: 0 }
-input:is([type=search], [inputmode]), select { font: inherit; color: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff }
-button { font: inherit; color: var(--accent); padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer }
-button:hover:enabled { border-color: var(--accent) }
+input:is([type=search], [inputmode]), select, textarea { font: inherit; color: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff }
+button, #address-save { font: inherit; color: var(--accent); padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer }
+button:hover:enabled, #address-save:hover { border-color: var(--accent) }
 button:disabled { color: var(--muted); cursor: default; opacity: .6 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 fieldset { display: grid; gap: 4px; margin: 0; padding: 0; border: 0 }
@@ -22,13 +22,26 @@ ul, ol { margin: 0; padding: 0; list-style: none }
 #results button { width: 100%; text-align: left; color: inherit; border-width: 0 0 1px; border-radius: 0 }
 #drawings li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-bottom: 6px }
 #status, #vn2000-status { margin: 0; color: var(--muted) }
-#status:empty, #vn2000-status:empty { display: none }
-#vn2000 summary { font-weight: 600; cursor: pointer }
+[role=status]:empty { display: none }
+summary { font-weight: 600; cursor: pointer }
 #vn2000-form { display: grid; padding-top: 6px }
 #vn2000-form label { display: grid; grid-template-columns: 74px 1fr; align-items: center }
 #vn2000-form label:first-child { grid-template-columns: 1fr }
 #vn2000 select, #vn2000 input { width: 100%; min-width: 0 }
-#vn2000 small { color: var(--muted) }
+small { color: var(--muted) }
+#address-form, #address-box, #address-answer, #address-list, #address-columns { display: grid; gap: 6px }
+#address p { margin: 0 }
+#address-box { padding-top: 6px }
+#address-query { width: 100%; min-width: 0; resize: vertical }
+#address-status { font-weight: 600 }
+#address-answer:empty, #address-list :is(ul, .row):not(:has(> :not([hidden]))) { display: none }
+#address-answer .place { display: grid; gap: 4px; padding: 6px 8px; border-left: 3px solid var(--line) }
+#address-answer .found { border-color: var(--accent); font-weight: 600 }
+#address-answer .found > :not(span) { font-weight: 400 }
+#address-answer button { padding: 3px 8px }
+#address-list { padding-top: 8px; border-top: 1px solid var(--line) }
+#address-columns div { display: grid; max-height: 160px; overflow: auto }
+#address-save { text-decoration: none; background: var(--accent); color: #fff }
 .maplibregl-popup-content { white-space: pre-line; padding-right: 22px }
 @media (max-width: 600px) {
   #panel { right: 10px; width: auto; max-height: 45% }
