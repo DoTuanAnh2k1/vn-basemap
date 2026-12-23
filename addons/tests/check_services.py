@@ -246,11 +246,11 @@ def check_population(features="http://localhost:8083", tiles="http://localhost:8
 
 def check_buildings(features="http://localhost:8083", tiles="http://localhost:8084"):
     info = get_json(f"{tiles}/buildings") or {}
-    check(info.get("minzoom") == 15 and "Google Open Buildings" in (info.get("attribution") or ""), f"zoom {info.get('minzoom')}, attribution")
-    # Con Dao, the only place in file 3199.
-    for zoom, wanted in ((14, False), (15, True), (17, True)):
+    check((info.get("minzoom"), info.get("maxzoom")) == (15, 16) and "Google Open Buildings" in (info.get("attribution") or ""), f"zoom {info.get('minzoom')}-{info.get('maxzoom')}, attribution")
+    # Con Dao, the only place in file 3199. Martin refuses zoom levels outside those announced; maps enlarge the last one.
+    for zoom, wanted in ((14, 404), (15, 200), (16, 200), (17, 404)):
         status, _, body = get(f"{tiles}/buildings/{tile_of(106.607, 8.683, zoom)}")
-        check(status in (200, 204) and (b"confidence" in body) == wanted, f"buildings of Côn Đảo at zoom {zoom}: HTTP {status}, {len(body)} bytes")
+        check(status == wanted and (b"confidence" in body) == (wanted == 200), f"buildings of Côn Đảo at zoom {zoom}: HTTP {status}, {len(body)} bytes")
     catalog = (get_json(f"{tiles}/catalog") or {}).get("tiles", {})
     check("google_buildings" not in catalog, "the table itself has no tiles")
     check(get(f"{features}/collections/vn.google_buildings/items.json")[0] == 404, "nor is it published as features")
