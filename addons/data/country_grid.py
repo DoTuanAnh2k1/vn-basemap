@@ -11,7 +11,7 @@ import gzip
 import json
 import sys
 
-from shapely import set_srid
+from shapely import wkb
 from shapely.geometry import shape
 
 SQL = """CREATE TABLE public.country_osm_grid (
@@ -29,7 +29,8 @@ def main(src, dst):
     with open(src, encoding="utf-8") as f:
         area = shape(json.load(f)["features"][0]["geometry"])
     with gzip.open(dst, "wt", encoding="utf-8") as f:
-        f.write(SQL.format(area=area.area, wkb=set_srid(area, 4326).wkb_hex))
+        # Not wkb_hex: it leaves the SRID out, and PostGIS refuses to compare the table with any place.
+        f.write(SQL.format(area=area.area, wkb=wkb.dumps(area, hex=True, srid=4326)))
 
 
 if __name__ == "__main__":
