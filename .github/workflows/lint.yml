@@ -19,7 +19,7 @@ jobs:
       - name: Python
         run: |
           pipx run ruff==0.14.0 check --select E9,F build tests addons
-          python3 -m unittest addons/tests/test_mcp.py addons/tests/test_api.py
+          python3 -m unittest addons/tests/test_mcp.py addons/tests/test_api.py tests/test_extra_places.py
       - name: Address conversion
         run: python3 -m unittest addons/tests/test_address.py
       - name: JavaScript

@@ -5,6 +5,7 @@
 | Code in `build/*.py`, `build/reefs.yml`, `web/`, `scripts/`, `tests/`, `docker/`, `addons/`, `examples/`, `compose*.yml` | this repository | MIT |
 | `build/base-style.json` and the style generated from it | [OSM Bright](https://github.com/openmaptiles/osm-bright-gl-style) by OpenMapTiles, [OpenFreeMap](https://github.com/hyperknot/openfreemap-styles) fork, modified to prefer Vietnamese names | code BSD 3-Clause, design CC-BY 4.0 |
 | `build/sovereignty-labels.geojson` (some coordinates come from OSM), the tiles, the administrative labels and the place search data | [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
+| `build/extra-places.tsv`, places of six provinces that are added to the tiles and the place search | [Overture Maps](https://docs.overturemaps.org/attribution/) (mostly from Meta), release 2026-12-16.0: selected with OpenStreetMap, names edited | [CDLA-Permissive 2.0](LICENSES/cdla-permissive-2.0.md), a few places CC0 1.0. The map with them is under ODbL 1.0 |
 | Tile schema | [OpenMapTiles](https://github.com/openmaptiles/openmaptiles) | code BSD 3-Clause, design CC-BY 4.0 |
 | Noto Sans fonts (in the released map) | [openmaptiles/fonts](https://github.com/openmaptiles/fonts) | SIL OFL 1.1 |
 | Data produced by `addons/data` | [OpenStreetMap](https://www.openstreetmap.org/copyright), completed by this repository | ODbL 1.0 |
