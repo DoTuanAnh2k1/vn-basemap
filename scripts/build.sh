@@ -63,7 +63,7 @@ clean_region "$OUT/admin-labels.geojson"
 # 3. Offline search and commune lookup, the same for both maps: only places in Vietnam
 step "extract places" osm extract -p region/vietnam.geojson region/final.osm.pbf -o region/places.osm.pbf -O
 step "filter named objects" osm tags-filter region/places.osm.pbf nwr/name -o region/named.osm.pbf -O
-# Places that OSM lacks, see build/pick_places.py. Merged here, so that the add-ons keep to OSM alone.
+# Places that OSM lacks, see build/pick_places.py. addons/data/prepare.sh does the same.
 step "find extra places" py build/add_places.py build/extra-places.tsv region/named.osm.pbf region/extra.osm.pbf
 step "add to the places" osm merge region/named.osm.pbf region/extra.osm.pbf -o region/named-all.osm.pbf -O
 step "add to the map" osm merge region/final.osm.pbf region/extra.osm.pbf -o region/final-all.osm.pbf -O

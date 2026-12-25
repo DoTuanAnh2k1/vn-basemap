@@ -34,6 +34,12 @@ cut_vietnam
 step "find sovereignty additions" py addons/data/add_sovereignty.py region/admin.geojsonseq region/admin.osm.pbf region/sovereignty.osc
 DATE=$(osm fileinfo -e -g data.timestamp.last region/vietnam.osm.pbf)
 step "apply sovereignty additions" osm apply-changes region/vietnam.osm.pbf region/sovereignty.osc \
+  -o region/addon-vietnam.osm.pbf -O
+
+# The places that OSM lacks, as in scripts/build.sh. See build/pick_places.py.
+step "filter named objects" osm tags-filter region/addon-vietnam.osm.pbf nwr/name -o region/addon-named.osm.pbf -O
+step "find extra places" py build/add_places.py build/extra-places.tsv region/addon-named.osm.pbf region/addon-extra.osm.pbf
+step "add extra places" osm merge region/addon-vietnam.osm.pbf region/addon-extra.osm.pbf \
   --output-header=osmosis_replication_timestamp="$DATE" -o "$OUT/vietnam.osm.pbf" -O
 
 step "filter Vietnamese boundaries" osm tags-filter "$OUT/vietnam.osm.pbf" r/boundary=administrative -o region/addon-admin.osm.pbf -O

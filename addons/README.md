@@ -77,6 +77,10 @@ Kết quả nằm trong `addons/data/out/`:
 | `country.geojson`, `provinces.geojson`, `communes.geojson`, `islands.geojson` | Cùng các lớp đó, mỗi lớp một file |
 | `vietnam.osm.pbf` | OSM Việt Nam đã làm sạch, dùng được với các công cụ OSM khác |
 
+File này có thêm các địa điểm mà OSM thiếu ở sáu tỉnh, lấy từ [Overture Maps](https://overturemaps.org) và chưa khảo sát
+thực địa ([`build/extra-places.tsv`](../build/extra-places.tsv)). Chúng là các node có ID từ 21.000.000.000 trở lên. `search`,
+`gis` đều dùng.
+
 Ranh giới tỉnh ven biển trong OSM gồm cả vùng biển, đừng dùng để tính diện tích đất liền.
 
 ## Tìm kiếm (`search`)

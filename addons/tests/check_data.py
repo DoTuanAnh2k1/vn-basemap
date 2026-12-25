@@ -12,6 +12,7 @@ from shapely.geometry import Point, shape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "data"), os.path.join(HERE, "..", "..", "build")]
+from add_places import FIRST_ID  # noqa: E402
 from clean_osm import FOREIGN_SCRIPT  # noqa: E402
 from sovereignty import areas, islands  # noqa: E402
 
@@ -66,12 +67,14 @@ def main(directory):
     if len(points) != len(islands()):
         fail(f"{len(points)} islands instead of {len(islands())}")
 
-    # The OSM file: every island named, nothing in a foreign script left in the areas.
+    # The OSM file: the places of build/extra-places.tsv, every island named, nothing in a foreign script left in the areas.
     both = [area for _, area in areas()]
     expected = {name for name, *_ in islands()} | {a["name"] for a, _ in areas()}
+    extra = 0
     for o in osmium.FileProcessor(os.path.join(directory, "vietnam.osm.pbf"), osmium.osm.NODE):
         if not len(o.tags):
             continue
+        extra += o.id >= FIRST_ID and o.id < FIRST_ID + 1_000_000
         point = Point(o.location.lon, o.location.lat)
         if not any(area.contains(point) for area in both):
             continue
@@ -79,6 +82,9 @@ def main(directory):
         foreign = [t.v for t in o.tags if FOREIGN_SCRIPT.search(t.v)]
         if foreign:
             fail(f"node {o.id}: {foreign}")
+    print(f"{extra} places that OSM lacks")
+    if extra < 5000:
+        fail("the places of build/extra-places.tsv are missing")
     if expected:
         fail(f"names missing from vietnam.osm.pbf: {sorted(expected)}")
 

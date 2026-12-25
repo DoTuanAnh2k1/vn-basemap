@@ -31,10 +31,12 @@ TAGS = {
     "community_centre": {"amenity": "community_centre"}, "library": {"amenity": "library"},
     "museum": {"tourism": "museum"}, "attraction": {"tourism": "attraction"}, "hotel": {"tourism": "hotel"},
 }
-FIRST_ID = 20_000_000_000  # above every node of OSM, and low enough for the arrays of Planetiler
+# Above every node of OSM and those of addons/data/add_sovereignty.py, and low enough for the arrays of Planetiler.
+FIRST_ID = 21_000_000_000
 SAME = 2000      # metres within which two places of one name are one place
+SAME_COMMUNE = 10_000  # the same if the name has the commune in it: there is one "Chợ Pắc Ta" around
 SIMILAR = 300    # the same for "THPT Quang Trung" and "THPT Quang Trung - Đống Đa"
-CELL = 0.02      # degrees, more than SAME
+CELL = 0.1       # degrees, more than SAME_COMMUNE
 
 
 def metres(a, b):
@@ -52,14 +54,14 @@ class Known:
         if words:
             self.cells[int(at[0] // CELL), int(at[1] // CELL)].append((words, set(words.split()), kind, at))
 
-    def has(self, name, kind, at):
+    def has(self, name, kind, at, same=SAME):
         words = same_name(name)
         split = set(words.split())
         x, y = int(at[0] // CELL), int(at[1] // CELL)
         for i in (x - 1, x, x + 1):
             for j in (y - 1, y, y + 1):
                 for other, other_split, other_kind, where in self.cells.get((i, j), ()):
-                    if other == words and metres(at, where) < SAME:
+                    if other == words and metres(at, where) < same:
                         return True
                     if other_kind == kind and (split <= other_split or other_split <= split) and metres(at, where) < SIMILAR:
                         return True
@@ -79,7 +81,8 @@ def main(extra_path, named_path, out):
         for p in extra:
             at, tags = (float(p["lon"]), float(p["lat"])), TAGS[p["kind"]]
             kind = classify(tags)[0]
-            if known.has(p["name"].removesuffix(" (cũ)"), kind, at):
+            same = SAME_COMMUNE if p["confirmed_by"] == "name" else SAME
+            if known.has(p["name"].removesuffix(" (cũ)"), kind, at, same):
                 present += 1
                 continue
             known.add(p["name"], kind, at)

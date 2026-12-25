@@ -78,6 +78,8 @@ SAID = re.compile(r" (xa|phuong|thi tran|tt|p|x|huyen|h|quan|q|thi xa|tx|tinh) (
 MAX_AT_ONE_POSITION = 3
 # Where few places are known, pages that Overture is less sure of count too if they name their commune.
 SPARSE, SPARSE_CONFIDENCE = ("Tỉnh Lai Châu",), 0.5
+# A street alone says less: below this, OSM puts one place in five more than 2 km away.
+STREET_CONFIDENCE = 0.7
 STEP = 0.25  # as in place_index.py
 
 
@@ -145,7 +147,8 @@ class Area:
         return None
 
     def evidence(self, unit, name, address):
-        """What confirms that the place lies in this commune: "commune", "street", "" or None if something denies it."""
+        """What confirms that the place lies in this commune: "name", "address", "street", "" for nothing, None
+        if something denies it."""
         names, districts = self.units[unit]
         text = f" {fold(name)} | {fold(address)} "
         for m in SAID.finditer(text):
@@ -165,9 +168,10 @@ class Area:
                     continue
             if known and not any(words.startswith(k + " ") for k in known):
                 return None
-        for n in names:
-            if (" " in n and f" {n} " in text) or re.search(rf" (xa|phuong|thi tran|p|x|tt) {n} ", text):
-                return "commune"
+        for source, where in (("name", f" {fold(name)} "), ("address", text)):
+            for n in names:
+                if (" " in n and f" {n} " in where) or re.search(rf" (xa|phuong|thi tran|p|x|tt) {n} ", where):
+                    return source
         street = f" {fold(address)} "
         if any(f" {s} " in street for s in self.streets[unit]):
             return "street"
@@ -222,7 +226,7 @@ def main(places_path, files, table, out):
         a = (p.get("addresses") or [{}])[0]
         address = " , ".join(filter(None, (a.get("freeform"), a.get("locality"))))
         evidence = area.evidence(unit, name, address)
-        if evidence == "street" and p["confidence"] < confidence:
+        if evidence == "street" and p["confidence"] < max(confidence, STREET_CONFIDENCE):
             evidence = ""
         if not evidence:
             dropped["position denied" if evidence is None else "position not confirmed"] += 1

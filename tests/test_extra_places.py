@@ -50,10 +50,11 @@ class Evidence(unittest.TestCase):
 
     def test_evidence(self):
         for name, address, expected in [
-            ("Trường THCS Mường Cang", "", "commune"),
+            ("Trường THCS Mường Cang", "", "name"),
             ("Trường THCS Thị trấn Thạch Hà", "QL32", None),
             ("Trường Mầm non Hoa Sen", "12 Lý Tự Trọng", "street"),
             ("Trường Mầm non Hoa Sen", "Tỉnh Hà Tĩnh", None),
+            ("Trường Mầm non Hoa Sen", "Xã Than Uyên", "address"),
             ("Trường Mầm non Hoa Sen", "QL32", ""),
         ]:
             self.assertEqual(self.area.evidence(0, name, address), expected, name)
