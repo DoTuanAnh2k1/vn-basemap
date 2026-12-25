@@ -47,7 +47,7 @@ cat > "$P/VERSION.txt" <<TXT
 version=$V
 planet_etag=$(cat sources/planet.etag 2>/dev/null || echo unknown)
 commit=$(git rev-parse HEAD 2>/dev/null || echo unknown)
-license=Map data (c) OpenStreetMap contributors, ODbL 1.0. Schema and style (c) OpenMapTiles, BSD 3-Clause / CC-BY 4.0. Noto Sans, SIL OFL 1.1.
+license=Map data (c) OpenStreetMap contributors, ODbL 1.0. Some places (c) Overture Maps Foundation, CDLA-Permissive 2.0, https://cdla.dev/permissive-2-0/. Schema and style (c) OpenMapTiles, BSD 3-Clause / CC-BY 4.0. Noto Sans, SIL OFL 1.1.
 TXT
 # The tileserver container runs as an unprivileged user.
 chmod -R a+rX "$P"

@@ -173,7 +173,9 @@ Trang mẫu chép về dùng ngay cho Leaflet, OpenLayers, MapLibre, React và F
 
 Gõ viết tắt hay đầy đủ đều được: `THPT`, `THCS`, `UBND`, `BV`, `ĐH`, `QL`...
 
-Tên và vị trí lấy từ OpenStreetMap nên có nơi còn thiếu, và chưa tìm được theo số nhà. Ranh giới xã chỉ để
+Tên và vị trí lấy từ OpenStreetMap. Riêng Lai Châu, Hà Nội, Lâm Đồng, Hải Phòng, TP Hồ Chí Minh và Ninh Bình có thêm
+trường học, y tế, trụ sở, chợ, nơi thờ tự... từ [Overture Maps](https://overturemaps.org), chưa được khảo sát thực địa: có điểm
+lệch vài trăm mét, một số ít lệch xa hơn. Chữ "(cũ)" là trụ sở của xã, huyện trước 1/7/2025. Vẫn có nơi còn thiếu, và chưa tìm được theo số nhà. Ranh giới xã chỉ để
 tham khảo, không thay cho hồ sơ địa giới.
 
 ## Tiện ích GIS tuỳ chọn
@@ -223,6 +225,7 @@ Bản chỉ Việt Nam: thêm `--vietnam-only` khi dựng, kết quả ở `out-
 | Tên, vị trí nhãn đảo và quần đảo | `build/sovereignty-labels.geojson` |
 | Màu sắc, cỡ chữ, thứ tự lớp | `build/build_style.py`, `build/base-style.json` |
 | Màu nền tối | `build/dark_style.py` |
+| Thêm, sửa, xoá địa điểm mà OSM thiếu | `build/extra-places.tsv` (cách chọn: `build/pick_places.py`) |
 | Địa điểm nào tìm được, thứ tự ưu tiên | `build/place_index.py`, `web/files/vn-places.js` |
 | Trang bản đồ | `web/` |
 | Vùng phủ (phải dựng đầy đủ lại) | cả `build/coverage.geojson` và `build/coverage.poly` |
