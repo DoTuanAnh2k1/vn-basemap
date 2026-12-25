@@ -23,7 +23,16 @@ for (const [query, name, n] of [
   ['đảo song tử tây', 'Đảo Song Tử Tây', 1],
   ['phuong ben thanh', 'Phường Bến Thành', 1],
   ['ho hoan kiem', 'Hồ Hoàn Kiếm', 3],
-  ['sân bay nội bài', 'Sân bay Quốc tế Nội Bài', 5]
+  ['sân bay nội bài', 'Sân bay Quốc tế Nội Bài', 5],
+  // Abbreviations: OSM has the full name of some places and the abbreviation of others.
+  ['THPT Quang Trung - Đống Đa', 'Trường Trung học phổ thông Quang Trung - Đống Đa', 1],
+  ['thpt quang trung dong da', 'Trường Trung học phổ thông Quang Trung - Đống Đa', 1],
+  ['Quang Trung Đống Đa', 'Trường Trung học phổ thông Quang Trung - Đống Đa', 1],
+  ['THPT Kim Liên', 'Trường Trung học phổ thông Kim Liên', 1],
+  ['BV Bạch Mai', 'Bệnh viện Bạch Mai', 1],
+  ['ĐH Bách khoa Hà Nội', 'Đại học Bách khoa Hà Nội', 1],
+  ['tp da nang', 'Thành phố Đà Nẵng', 1],
+  ['Ủy ban nhân dân phường Đống Đa', 'Đảng ủy - HĐND - UBND phường Đống Đa', 3]
 ]) {
   const found = await places.search(query)
   check(found.slice(0, n).some(p => p.name === name), `search "${query}" -> ${name}`, found.map(p => p.name))
