@@ -93,6 +93,8 @@ def tidy(name, area=(), province=None):
     """
     s = unicodedata.normalize("NFC", name)
     s = new_tones(s)
+    # Many pages repeat the name in Chinese, Korean or Thai.
+    s = "".join(c for c in s if not c.isalpha() or unicodedata.name(c, "").startswith("LATIN"))
     if re.search(r"[^\w\s.,()&/'’\"“”+–\-:]|https?|www|\.com|\d{6}|_", s):
         return None
     s = re.sub(r"[\"“”]", "", s)

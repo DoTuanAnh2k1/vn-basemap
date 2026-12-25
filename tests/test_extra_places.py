@@ -2,6 +2,7 @@
 import csv
 import os
 import sys
+import unicodedata
 import unittest
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -21,6 +22,8 @@ class Names(unittest.TestCase):
             ("Bệnh viện Đa khoa tỉnh Lai Châu", (), None, "Bệnh viện Đa khoa tỉnh Lai Châu"),
             ("Chùa Khoái Nghiêm", (), None, "Chùa Khoái Nghiêm"),
             ("Uỷ Ban Nhân Dân Xã Bản Lang", (), None, "Ủy ban nhân dân xã Bản Lang"),
+            ("Chùa Đại Hùng 大雄寺", (), None, "Chùa Đại Hùng"),
+            ("Trường Tiểu học Hàn Quốc (한국학교)", (), None, "Trường Tiểu học Hàn Quốc"),
             ("Truong Nguyen Hue", (), None, None),
             ("Chợ ❤ Lớn", (), None, None),
         ]:
@@ -75,6 +78,7 @@ class File(unittest.TestCase):
         for r in rows:
             self.assertIn(r["kind"], KINDS)
             self.assertIn(r["province"], PROVINCES)
+            self.assertFalse([c for c in r["name"] if c.isalpha() and not unicodedata.name(c).startswith("LATIN")], r)
             # Never in Hoang Sa or Truong Sa, whose names are not taken from here.
             self.assertTrue(102 < float(r["lon"]) < 109.5 and 8 < float(r["lat"]) < 23.5, r)
             self.assertFalse(NOT_PLACES.search(f" {plain(r['name'].removesuffix(' (cũ)'))} "), r)
