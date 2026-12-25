@@ -1,4 +1,5 @@
 kind	name	lon	lat	commune	province	confidence	confirmed_by	source
+bus_station	Bến xe thành phố Lai Châu	103.47701	22.38232	Phường Tân Phong	Tỉnh Lai Châu	0.6	commune	115ef727-6589-4163-b2bc-c66d258c6407
 hotel	Khách sạn Bình Long 2	103.47157	22.38462	Phường Tân Phong	Tỉnh Lai Châu	0.87	street	b3a1963d-88f6-4cb5-985f-3f59b344fda8
 hotel	Khách sạn Minh Sơn	103.4783	22.39101	Phường Tân Phong	Tỉnh Lai Châu	0.85	street	ceebbbef-5235-4fa8-bc66-980e821941f7
 kindergarten	Trường Mầm non Babystar	103.45953	22.39818	Phường Tân Phong	Tỉnh Lai Châu	0.65	street	3cb28338-9cbb-4669-93f5-a1dd33bdbca5
@@ -8,6 +9,8 @@ kindergarten	Trường Mầm non Sao Sáng	103.47884	22.39316	Phường Tân Pho
 kindergarten	Trường Mầm non Tân Phong	103.4657	22.38573	Phường Tân Phong	Tỉnh Lai Châu	0.78	commune	5c14b7ef-5da1-4137-b5ff-8df10a516b3a
 kindergarten	Trường Mầm non Tư thục Chong Chóng Nhỏ	103.46244	22.3939	Phường Tân Phong	Tỉnh Lai Châu	0.92	street	32fcabed-f1fd-4d73-ab14-7a4f0e5d371a
 kindergarten	Trường Mầm non Đông Phong	103.48926	22.38601	Phường Tân Phong	Tỉnh Lai Châu	0.85	commune	de1e6898-f8ee-400b-b8aa-78f51039bd6a
+marketplace	Chợ Đêm San Thàng	103.51063	22.39145	Phường Tân Phong	Tỉnh Lai Châu	0.53	commune	4a484346-7c86-4ce4-b503-46dcfafecaa9
+marketplace	Chợ Đông Phong	103.48828	22.38266	Phường Tân Phong	Tỉnh Lai Châu	0.59	commune	88eb67cb-0ba8-4038-9af0-f8314147f6be
 school	Trung học phổ thông Chuyên Lê Quý Đôn	103.49043	22.38662	Phường Tân Phong	Tỉnh Lai Châu	0.82	street	ab5b6290-7bcd-427d-985c-95e1774dfd5c
 school	Trường Trung học cơ sở Bản Giang	103.5223	22.33206	Phường Tân Phong	Tỉnh Lai Châu	0.75	commune	1dea8f2a-3029-4056-bb18-36ff34a1938b
 school	Trường Trung học phổ thông Chu Văn An	103.4861	22.37993	Phường Tân Phong	Tỉnh Lai Châu	0.94	commune	0d4c434d-f3fd-4d4c-ba8d-caf27bc209b4
@@ -15,13 +18,17 @@ supermarket	Siêu thị WinMart Lai Châu	103.46141	22.39124	Phường Tân Phon
 college	Trường Cao đẳng Lai Châu	103.42714	22.40908	Phường Đoàn Kết	Tỉnh Lai Châu	0.93	commune	b1164a23-7dd6-4102-ad8f-e9967f7a3b03
 hospital	Bệnh viện Y dược cổ truyền tỉnh Lai Châu	103.4505	22.39973	Phường Đoàn Kết	Tỉnh Lai Châu	0.62	street	7ac9009a-b085-4c9f-bd5c-84939fdc027d
 kindergarten	Trường Mầm non Quyết Thắng	103.43671	22.40097	Phường Đoàn Kết	Tỉnh Lai Châu	0.73	commune	8005199b-27a0-4142-9799-500cd7ea09b7
+kindergarten	Trường Mầm non Sùng Phài	103.46139	22.4095	Phường Đoàn Kết	Tỉnh Lai Châu	0.52	commune	4eb835a4-fe76-4c6c-8d6d-52fc67966a92
 kindergarten	Trường Mầm non Đoàn Kết	103.45906	22.3957	Phường Đoàn Kết	Tỉnh Lai Châu	0.96	commune	9a2a3c3f-8d1e-4aea-afb6-fab0a9d6c79b
 police	Công an thành phố Lai Châu (cũ)	103.43953	22.39762	Phường Đoàn Kết	Tỉnh Lai Châu	0.63	street	b9d42bd3-1c48-4321-94c1-001da47cc22c
 school	Trường Tiểu học Quyết Tiến	103.44254	22.40219	Phường Đoàn Kết	Tỉnh Lai Châu	0.74	commune	a7e3db41-7d05-43a3-a097-51bef724f93c
 school	Trường Tiểu học số 1 thành phố Lai Châu	103.45991	22.39403	Phường Đoàn Kết	Tỉnh Lai Châu	0.84	street	5641e5a6-ff20-4837-9a7f-7195c3fa1f20
+school	Trường Trung học cơ sở Nậm Loỏng	103.42569	22.41214	Phường Đoàn Kết	Tỉnh Lai Châu	0.58	commune	529df987-134e-41a7-9099-bbb32076ba57
+school	Trường Trung học cơ sở Đoàn Kết	103.45751	22.39657	Phường Đoàn Kết	Tỉnh Lai Châu	0.59	commune	8fd18b47-8b37-41b8-9a3b-fd7adf535bee
 school	Trường Trung học phổ thông Quyết Thắng	103.42472	22.41089	Phường Đoàn Kết	Tỉnh Lai Châu	0.95	commune	d3855b67-625f-4a4f-867d-c021db846e74
 supermarket	Siêu thị CFMart	103.45438	22.39769	Phường Đoàn Kết	Tỉnh Lai Châu	0.9	street	8e1533b3-448e-4cae-beba-0f6b53636a10
 townhall	Ủy ban nhân dân xã Lản Nhì Thàng (cũ)	103.36943	22.46201	Phường Đoàn Kết	Tỉnh Lai Châu	0.75	commune	42234a2c-fd86-41bc-a5ef-c211d9f8da21
+kindergarten	Trường Mầm non xã Bum Nưa	102.83757	22.36827	Xã Bum Nưa	Tỉnh Lai Châu	0.52	commune	e6dfb1f4-a907-4ce3-a46d-56c9e44378df
 bus_station	Bến xe Mường Tè	102.80658	22.38625	Xã Bum Tở	Tỉnh Lai Châu	0.84	commune	81c66850-dc11-4eb7-a7d9-b553caeb0b69
 marketplace	Chợ Mường Tè	102.80244	22.38339	Xã Bum Tở	Tỉnh Lai Châu	0.63	commune	8ea1da5b-7ac2-48ac-bf1c-0e88c0f4602d
 school	Trường Tiểu học Mường Tè	102.80759	22.38176	Xã Bum Tở	Tỉnh Lai Châu	0.67	commune	be906c44-f11f-43d2-a94a-7888e4ebf75d
@@ -34,8 +41,10 @@ attraction	Khu du lịch Cầu Kính Rồng Mây	103.7576	22.37261	Xã Bình Lư
 clinic	Trạm y tế xã Sơn Bình	103.66549	22.3184	Xã Bình Lư	Tỉnh Lai Châu	0.79	commune	8a6fc0eb-a434-42db-b512-d8f5bce83513
 hospital	Bệnh viện Đa khoa Tam Đường	103.63356	22.32021	Xã Bình Lư	Tỉnh Lai Châu	0.9	commune	b8c5fd98-eadf-4cab-bbef-01640a2954a2
 police	Công an huyện Tam Đường (cũ)	103.61782	22.32466	Xã Bình Lư	Tỉnh Lai Châu	0.85	commune	a2cbfd67-2132-46f0-abd7-674ee306e309
+school	Trường Tiểu học Pa Pe	103.62842	22.31933	Xã Bình Lư	Tỉnh Lai Châu	0.52	commune	e59c347d-4b43-46f6-a0c1-4ae4b1107db0
 school	Trường Trung học cơ sở Bình Lư	103.64747	22.31676	Xã Bình Lư	Tỉnh Lai Châu	0.87	commune	a2d055bf-982f-4acf-af24-a771e93b53b9
 school	Trường Trung học cơ sở Sơn Bình	103.66625	22.32027	Xã Bình Lư	Tỉnh Lai Châu	0.77	commune	c24ca38d-c090-4369-a6fb-ad3e9e3b4291
+school	Trường Trung học cơ sở thị trấn Tam Đường	103.62201	22.32143	Xã Bình Lư	Tỉnh Lai Châu	0.51	commune	e3cf7464-d190-4c5b-80a4-a02605cafdf4
 school	Trường Trung học phổ thông Bình Lư	103.62009	22.32225	Xã Bình Lư	Tỉnh Lai Châu	0.96	commune	eb8f0ba7-149f-4ce2-be79-7c184650205f
 townhall	Ủy ban nhân dân huyện Tam Đường (cũ)	103.62335	22.32307	Xã Bình Lư	Tỉnh Lai Châu	0.61	commune	8ad476be-2d40-4229-acc0-24e6f983c5d8
 townhall	Ủy ban nhân dân xã Bình Lư	103.64698	22.31682	Xã Bình Lư	Tỉnh Lai Châu	0.87	commune	22beeb00-f41d-42e0-b636-b87328f6e7a0
@@ -45,8 +54,10 @@ kindergarten	Trường Mầm non Dào San	103.36233	22.67766	Xã Dào San	Tỉnh
 marketplace	Chợ Dào San	103.36194	22.67837	Xã Dào San	Tỉnh Lai Châu	0.76	commune	8d02bd20-49cc-41b0-8378-8d053bf65c66
 school	Trường Cấp 3 Dào San Phong Thổ	103.36168	22.67296	Xã Dào San	Tỉnh Lai Châu	0.8	commune	b3a4018f-749a-4a13-bde1-269e1ed3103e
 school	Trường Tiểu học Dào San	103.35873	22.67203	Xã Dào San	Tỉnh Lai Châu	0.93	commune	867986f6-6c2b-4cf4-a0f2-ec8f7c11a27b
+school	Trường Phổ thông dân tộc bán trú Trung học cơ sở Khun Há Tam Đường	103.61338	22.26477	Xã Khun Há	Tỉnh Lai Châu	0.71	commune	b9ac51e7-c976-4984-a369-fb1ef9f71dbf
 kindergarten	Trường Mầm non xã Hoàng Thèn	103.33232	22.55563	Xã Khổng Lào	Tỉnh Lai Châu	0.71	commune	f3323bf1-c1a5-4972-b5eb-f6e91c82a57c
 school	Trường Tiểu học Khổng Lào	103.35244	22.54166	Xã Khổng Lào	Tỉnh Lai Châu	0.84	commune	9a74fc8c-c362-4a85-a962-2422c85fccd1
+school	Trường Trung học cơ sở Khổng Lào	103.35561	22.53757	Xã Khổng Lào	Tỉnh Lai Châu	0.52	commune	de219b3b-ace8-4ff2-ac3b-37d05bc8dbb4
 townhall	Ủy ban nhân dân xã Bản Lang (cũ)	103.37723	22.58718	Xã Khổng Lào	Tỉnh Lai Châu	0.73	commune	dc1ed237-ac78-43fd-9075-7805322faa06
 townhall	Ủy ban nhân dân xã Khổng Lào	103.3546	22.53728	Xã Khổng Lào	Tỉnh Lai Châu	0.66	commune	29cc93d7-5e02-4072-bcf4-1736a0cb767a
 school	Trường Phổ thông dân tộc bán trú Tiểu học Nậm Pì	103.14764	22.18489	Xã Lê Lợi	Tỉnh Lai Châu	0.72	commune	a6b0a765-c46e-43f7-98fb-0793104420ad
@@ -56,21 +67,28 @@ kindergarten	Trường Mầm non Phúc Khoa	103.72322	22.22759	Xã Mường Khoa
 community_centre	Nhà văn hóa Trung tâm xã Pha Mu	103.78662	21.90005	Xã Mường Kim	Tỉnh Lai Châu	0.7	commune	e275fa0e-ca83-498c-8c16-0f3768aa5d4d
 kindergarten	Trường Mầm non xã Mường Kim	103.87378	21.88297	Xã Mường Kim	Tỉnh Lai Châu	0.66	commune	da01bd9d-da33-43ec-b75c-001ef649b9a5
 school	Trung học phổ thông Mường Kim	103.8524	21.85389	Xã Mường Kim	Tỉnh Lai Châu	0.92	commune	536dfde4-dbac-42f5-a9c9-f2e6144b1891
+school	Trường Tiểu học số 1 Mường Kim	103.84651	21.85497	Xã Mường Kim	Tỉnh Lai Châu	0.6	commune	01b88ad3-28a7-4c42-8ed1-310698cdcc33
 townhall	Ủy ban nhân dân xã Pha Mu (cũ)	103.78549	21.90104	Xã Mường Kim	Tỉnh Lai Châu	0.59	commune	8eb604f9-f632-4661-8b80-fed7d8a5d59e
 clinic	Trạm y tế xã Phúc Than	103.91469	22.02003	Xã Mường Than	Tỉnh Lai Châu	0.7	commune	99ca9145-4914-4236-9f38-ff7b57d36298
+school	Trường Tiểu học xã Phúc Than	103.91265	22.01419	Xã Mường Than	Tỉnh Lai Châu	0.57	commune	6d9d8ae5-cddc-4dd6-a6b4-35fa948113ad
 school	Trường Tiểu học Nguyễn Hữu Thọ	102.61751	22.48585	Xã Mường Tè	Tỉnh Lai Châu	0.77	commune	a2453af7-500d-4f91-87d7-8c3f30878e74
 school	Trường Trung học cơ sở Mường Tè	102.6167	22.48552	Xã Mường Tè	Tỉnh Lai Châu	0.69	commune	0113e3dc-2731-4961-b813-61528991588f
 school	Trường Trung học cơ sở Nậm Cuổi	103.49171	22.11279	Xã Nậm Cuổi	Tỉnh Lai Châu	0.94	commune	429e28c8-b942-4de5-a2af-dc4b0491f95f
+bus_station	Bến xe Khách Nậm Nhùn	103.01007	22.14982	Xã Nậm Hàng	Tỉnh Lai Châu	0.52	commune	461c6f1c-5e32-4e67-9e68-42fb3f63d786
 clinic	Trung tâm Y tế huyện Nậm Nhùn	103.00436	22.15382	Xã Nậm Hàng	Tỉnh Lai Châu	0.79	commune	1e6591d8-552d-4fb5-89c9-cab422c3a7d6
 hospital	Bệnh viện Nậm Nhùn	103.00445	22.15439	Xã Nậm Hàng	Tỉnh Lai Châu	0.71	commune	630b4e2c-4529-4601-9ee2-c8b3df63ded7
+hotel	Khách sạn Tre Ngà huyện Nậm Nhùn	103.03067	22.14022	Xã Nậm Hàng	Tỉnh Lai Châu	0.78	commune	b6dc2224-ab2c-40e5-b42a-0cdc093be328
 school	Trường Cấp 2 Nậm Manh	102.99235	22.13761	Xã Nậm Hàng	Tỉnh Lai Châu	0.64	commune	1103e332-a9f6-4697-9f96-b2f9d9a794cb
 school	Trường Dân tộc nội trú - Trung học phổ thông huyện Nậm Nhùn	103.0246	22.14047	Xã Nậm Hàng	Tỉnh Lai Châu	0.79	commune	f4a6b934-0030-43ec-bf4b-5f999752b5ca
+school	Trường PTDT Bán Trú Tiểu học xã Nậm Hàng	103.03405	22.14218	Xã Nậm Hàng	Tỉnh Lai Châu	0.54	commune	9e602175-901d-4c00-812a-ad226cfb43ee
 school	Trường Tiểu học số 2 Nậm Hàng	102.99049	22.17614	Xã Nậm Hàng	Tỉnh Lai Châu	0.66	commune	5b011c93-e724-4c3b-930d-8e976055a3ec
 school	Trường Trung học cơ sở thị trấn Nậm Nhùn	103.02606	22.1411	Xã Nậm Hàng	Tỉnh Lai Châu	0.73	commune	27951f05-be0b-421e-a3dd-83b380b7c6ef
 school	Trường Trung học phổ thông Nậm Nhùn	103.02682	22.13899	Xã Nậm Hàng	Tỉnh Lai Châu	0.89	commune	cf1ca470-7c45-4db5-89ba-5dce9986e948
+kindergarten	Trường Mầm non Nậm Sỏ	103.61547	22.06369	Xã Nậm Sỏ	Tỉnh Lai Châu	0.53	commune	ed923301-7192-446e-a4d6-94d555474819
 school	Trường Phổ thông dân tộc bán trú Tiểu học xã Nậm Sỏ	103.62344	22.07798	Xã Nậm Sỏ	Tỉnh Lai Châu	0.71	commune	2b40c366-f260-4f94-a216-211d652526b7
 school	Trường Phổ thông dân tộc bán trú-Trung học cơ sở xã Nậm Sỏ	103.62319	22.07721	Xã Nậm Sỏ	Tỉnh Lai Châu	0.71	commune	a072839c-30e9-466a-8c4e-2f336d606da0
 marketplace	Chợ Nậm Tăm	103.40817	22.28216	Xã Nậm Tăm	Tỉnh Lai Châu	0.82	commune	748f6172-ba18-4805-b324-f6fa43b8e2fe
+school	Trường Trung học phổ thông Nậm Tăm	103.39228	22.29391	Xã Nậm Tăm	Tỉnh Lai Châu	0.55	commune	da8c90c6-d416-4ba2-bf32-718d7b02087e
 marketplace	Chợ Pa Tần Mới	103.19796	22.46705	Xã Pa Tần	Tỉnh Lai Châu	0.67	commune	c952d5ce-f888-4223-a83d-705e41900d8e
 kindergarten	Trường Mầm non xã Tá Bạ	102.55228	22.63075	Xã Pa Ủ	Tỉnh Lai Châu	0.74	commune	cfafe1a1-a47c-4dcf-bd58-b0c52a7a1829
 hospital	Bệnh viện Mường So	103.35875	22.5321	Xã Phong Thổ	Tỉnh Lai Châu	0.72	commune	cf7612d6-437f-4b65-a183-4ea828382dcb
@@ -78,10 +96,13 @@ hospital	Bệnh viện Đa khoa Phong Thổ	103.28123	22.53663	Xã Phong Thổ	T
 kindergarten	Trường Mầm non Huổi Luông	103.18981	22.55245	Xã Phong Thổ	Tỉnh Lai Châu	0.68	commune	f8148ca2-eb3c-4314-b804-98e0dc40544f
 marketplace	Chợ Trung tâm thị trấn Phong Thổ	103.28729	22.5438	Xã Phong Thổ	Tỉnh Lai Châu	0.86	commune	6df4037c-6220-40ae-a306-b1cd937999d1
 post_office	Bưu điện huyện Phong Thổ	103.29131	22.54243	Xã Phong Thổ	Tỉnh Lai Châu	0.63	commune	881ccb0d-7479-4172-9101-70ddc410c1c9
+school	Trường Trung học cơ sở xã Ma Li Pho	103.23216	22.60854	Xã Phong Thổ	Tỉnh Lai Châu	0.53	commune	72ffcde9-23d2-48d4-9fca-d0ab9f0bb901
 shrine	Đền Thờ Nữ Tướng Nàng Han	103.35983	22.53358	Xã Phong Thổ	Tỉnh Lai Châu	0.72	commune	664df5ce-8d4b-4cfe-922f-f23e2a208ca7
 townhall	Ủy ban nhân dân thị trấn Phong Thổ (cũ)	103.29172	22.54311	Xã Phong Thổ	Tỉnh Lai Châu	0.67	commune	cf0c33b9-193e-40f7-9401-33cce831636a
 townhall	Ủy ban nhân dân xã Ma Li Pho (cũ)	103.23059	22.60908	Xã Phong Thổ	Tỉnh Lai Châu	0.87	commune	a30f9726-d58c-484b-945a-1e3938f3db94
+kindergarten	Trường Mầm non xã Pắc Ta	103.8542	22.07013	Xã Pắc Ta	Tỉnh Lai Châu	0.56	commune	90188349-793d-44a5-bef6-7f670fd39119
 marketplace	Chợ Pắc Ta	103.85163	22.07354	Xã Pắc Ta	Tỉnh Lai Châu	0.75	commune	990297b6-72ef-49fd-8cfb-c8e2c2494b27
+school	Trường Phổ thông dân tộc bán trú Trung học cơ sở Pắc Ta	103.85286	22.07197	Xã Pắc Ta	Tỉnh Lai Châu	0.54	commune	76b79241-dd48-4c60-96ab-93c3ca722de1
 attraction	Khu du lịch Sin Suối Hồ	103.51127	22.48925	Xã Sin Suối Hồ	Tỉnh Lai Châu	0.75	commune	6ad53247-568f-4ce3-b710-2147eaa7f6d7
 kindergarten	Trường Mầm non Sì Lở Lầu	103.3154	22.75545	Xã Sì Lở Lầu	Tỉnh Lai Châu	0.77	commune	c1d5e478-36c0-468f-acfa-ac5014dbd7f3
 kindergarten	Trường Mầm non Vàng Ma Chải	103.31788	22.70593	Xã Sì Lở Lầu	Tỉnh Lai Châu	0.78	commune	a564e17c-a5ac-41ee-a058-1cb5e054657b
@@ -95,10 +116,14 @@ school	Trường Trung học phổ thông huyện Sìn Hồ	103.25235	22.35722	X
 townhall	Ủy ban nhân dân thị trấn Sìn Hồ (cũ)	103.25029	22.35971	Xã Sìn Hồ	Tỉnh Lai Châu	0.65	commune	1fbc087f-5ef3-4748-bbef-39dfa988cf57
 bus_station	Bến xe Khách huyện Than Uyên	103.88287	21.94958	Xã Than Uyên	Tỉnh Lai Châu	0.75	commune	1936582e-76e1-4d7c-a80b-40a4cb85dc83
 hospital	Bệnh viện huyện Than Uyên	103.88054	21.95131	Xã Than Uyên	Tỉnh Lai Châu	0.85	commune	abcdf940-300b-4505-bee5-c34625524ab0
+marketplace	Chợ Mường Than	103.90574	21.98367	Xã Than Uyên	Tỉnh Lai Châu	0.58	commune	01931d95-e8e4-4d5f-84c3-ef4224c084d8
 marketplace	Chợ Thanh Uyên	103.88307	21.95015	Xã Than Uyên	Tỉnh Lai Châu	0.61	commune	c701d4b6-c499-4d97-98ca-6b80134ff640
+post_office	Bưu điện thị trấn Than Uyên	103.88731	21.95854	Xã Than Uyên	Tỉnh Lai Châu	0.56	commune	8a5763ec-bbb7-46cf-b525-489d066271bf
 school	Trường Dân tộc nội trú Than Uyên	103.88182	21.95178	Xã Than Uyên	Tỉnh Lai Châu	0.97	commune	1faff5c8-9e06-4bc4-9203-6710d23a1fb1
+school	Trường Phổ thông dân tộc bán trú Tiểu học và Trung học cơ sở Tà Mung	103.89086	21.93926	Xã Than Uyên	Tỉnh Lai Châu	0.6	commune	93efe7f1-d812-47d3-86a5-ba7e8b349b38
 school	Trường Tiểu học Thôn Mường Than	103.90554	21.98417	Xã Than Uyên	Tỉnh Lai Châu	0.8	commune	c9e659f7-2682-42fc-8c5e-3d973d653f78
 school	Trường Trung học cơ sở Mường Cang	103.88218	21.94068	Xã Than Uyên	Tỉnh Lai Châu	0.89	commune	f5537441-7423-4a14-a999-d937ccf01d4b
+school	Trường Trung học cơ sở Mường Than	103.90172	21.98026	Xã Than Uyên	Tỉnh Lai Châu	0.57	commune	1d93e6fe-477d-4210-9574-2075e891a814
 school	Trường Trung học phổ thông Than Uyên	103.88331	21.95641	Xã Than Uyên	Tỉnh Lai Châu	0.65	commune	39cac829-3ed0-4fc3-8c69-2ec6b3b32dfa
 stadium	Sân vận động xã Than Uyên	103.88494	21.95434	Xã Than Uyên	Tỉnh Lai Châu	0.78	commune	950369d5-cfd9-487d-b557-2fe0319b6dce
 supermarket	Siêu thị Dũng Long	103.88422	21.95298	Xã Than Uyên	Tỉnh Lai Châu	0.95	commune	dc368704-6b85-4fe9-9e22-bb44b21d6b9a
@@ -115,6 +140,8 @@ school	Trường Trung học phổ thông Trung Đong	103.77319	22.15248	Xã Tâ
 school	Trường Trung học phổ thông Tân Uyên	103.75111	22.17708	Xã Tân Uyên	Tỉnh Lai Châu	0.78	commune	e94e5145-41b3-4835-9730-7af6310dd57c
 kindergarten	Trường Mầm non Giang Ma	103.54725	22.38979	Xã Tả Lèng	Tỉnh Lai Châu	0.63	commune	0f75ffde-c925-40b9-b060-0c4445453a56
 school	Trường Tiểu học và Trung học cơ sở Hồ Thầu	103.58569	22.35404	Xã Tả Lèng	Tỉnh Lai Châu	0.67	commune	815bc401-35bd-4938-ac49-1b1fdb2b9310
+school	Trường Trung học cơ sở Tả Lèng	103.54712	22.39202	Xã Tả Lèng	Tỉnh Lai Châu	0.56	commune	0da2eb8b-089c-43f4-8b9f-9b45eaf26682
+school	Trường Tiểu học Làng Mô	103.23842	22.22891	Xã Tủa Sín Chải	Tỉnh Lai Châu	0.57	commune	97295ef7-8e3d-4ba8-a386-7d6ee5c08fe4
 attraction	Di Tích Khảo Cổ Học 18 Hoàng Diệu	105.83936	21.03684	Phường Ba Đình	Thành phố Hà Nội	0.75	commune	918bfcd7-9398-4f18-bab9-7086f6b2640d
 attraction	Di Tích Đoan Môn	105.83898	21.03331	Phường Ba Đình	Thành phố Hà Nội	0.77	commune	cc5f8d33-d24b-4101-8782-8b837d75ed54
 church	Nhà thờ Cửa Bắc	105.84053	21.04134	Phường Ba Đình	Thành phố Hà Nội	0.68	commune	daecb86d-c40d-4980-8aa2-bf5deba34f02
@@ -546,6 +573,7 @@ marketplace	Chợ Thành Công	105.81552	21.0222	Phường Giảng Võ	Thành ph
 park	Công viên Indira Gandhi	105.81547	21.01802	Phường Giảng Võ	Thành phố Hà Nội	0.93	commune	e722071e-95cf-4b95-a111-3b20a5ad0b6b
 police	Công an phường Ngọc Khánh (cũ)	105.81067	21.03038	Phường Giảng Võ	Thành phố Hà Nội	0.79	commune	29f02e16-d55c-4520-b108-f402332c904b
 police	Công an phường Thành Công (cũ)	105.81615	21.022	Phường Giảng Võ	Thành phố Hà Nội	0.67	commune	8f38600f-075e-4ddc-b4c3-75e8ae485ac3
+school	Trường Tiểu học - Trung học cơ sở và Trung học phổ thông Thực Nghiệm KHGD	105.81305	21.03317	Phường Giảng Võ	Thành phố Hà Nội	0.92	street	cf0811e6-967e-4657-a46b-baac5ded331e
 school	Trường Tiểu học Kim Đồng	105.81932	21.02966	Phường Giảng Võ	Thành phố Hà Nội	0.89	commune	24cedec7-44e2-4ccd-93eb-42daf509de12
 school	Trường Tiểu học Ngọc Khánh	105.81521	21.02741	Phường Giảng Võ	Thành phố Hà Nội	0.95	commune	3267b041-dabf-4526-b0bd-24f95fff3f92
 school	Trường Tiểu học Thành Công	105.81604	21.02078	Phường Giảng Võ	Thành phố Hà Nội	0.95	commune	b265e4fe-1474-4481-aef6-ccc336bd5f8f
@@ -842,6 +870,7 @@ college	Trường Cao đẳng Dược Hà Nội	105.79181	20.98376	Phường Hà
 college	Trường Đại học Kiến Trúc Hà Nội	105.78259	20.97753	Phường Hà Đông	Thành phố Hà Nội	0.82	commune	180e7f5d-42ba-45da-8be7-04f967c57220
 college	Đại học Y Dược Hà Nội	105.77023	20.9709	Phường Hà Đông	Thành phố Hà Nội	0.76	commune	98e7748c-e2bb-4294-b4ee-e277ee984da0
 community_centre	Nhà văn hóa Lao Động Công Đoàn Hà Nội	105.77778	20.97412	Phường Hà Đông	Thành phố Hà Nội	0.67	commune	77422136-4aea-45ca-9fb4-4d535456427f
+community_centre	Trung tâm Văn Hóa Thông Tin và Thể Thao quận Hà Đông cơ sở 2	105.77995	20.97315	Phường Hà Đông	Thành phố Hà Nội	0.73	commune	93ab9c2f-5c65-48bc-bc96-74bdede54f8c
 fuel	Cây xăng Công Ty CP Xe Khách Hà Tây	105.78405	20.97737	Phường Hà Đông	Thành phố Hà Nội	0.63	commune	de7bd3f4-4163-4564-ba9c-fb0b5e65afd9
 hospital	Bệnh viện Da Liễu Hà Nội	105.77329	20.96992	Phường Hà Đông	Thành phố Hà Nội	0.96	commune	9448fa50-5927-4bf0-a99a-5cf0ca22e75d
 hospital	Bệnh viện Mắt Hà Nội CS 2D Nguyễn Viết Xuân	105.77294	20.97154	Phường Hà Đông	Thành phố Hà Nội	0.97	commune	51ba9328-4038-4aff-8637-4895dfa45cd1
@@ -1087,6 +1116,7 @@ police	Công an phường Khương Đình	105.81697	20.99304	Phường Khương 
 post_office	Bưu điện Bùi Xương Trạch	105.8177	20.9892	Phường Khương Đình	Thành phố Hà Nội	0.63	street	1def3155-d379-4fb0-9d75-6003466dfeee
 school	Trường Tiểu học - Trung học cơ sở Hà Nội	105.80815	20.98906	Phường Khương Đình	Thành phố Hà Nội	0.86	commune	0f1bc88a-95d9-48c4-9e54-127800f3b06d
 school	Trường Tiểu học - Trung học cơ sở Sputnik	105.80951	20.98946	Phường Khương Đình	Thành phố Hà Nội	0.62	commune	dcf160ee-5c67-4849-a727-b74624a4c8c7
+school	Trường Tiểu học - Trung học cơ sở và Trung học phổ thông Khương Hạ	105.81532	20.99203	Phường Khương Đình	Thành phố Hà Nội	0.94	street	0182ccd9-2613-415e-9fdf-4db566e4afce
 school	Trường Tiểu học Hà Đình	105.81139	20.98934	Phường Khương Đình	Thành phố Hà Nội	0.72	commune	fd1883d4-185a-44b8-8abf-1107a9535ad2
 school	Trường Tiểu học Khương Đình	105.81688	20.98958	Phường Khương Đình	Thành phố Hà Nội	0.96	commune	523a66ed-0ea4-4864-92d9-4c3ffc24ab84
 school	Trường Tiểu học Kim Giang	105.813	20.98299	Phường Khương Đình	Thành phố Hà Nội	0.83	commune	4d18c5a7-b39b-45da-82b4-26bbb7e7449b
@@ -1447,6 +1477,7 @@ park	Công viên Mai Dịch Hà Nội	105.77345	21.04162	Phường Phú Diễn	T
 police	Công an phường Phú Diễn	105.75837	21.05145	Phường Phú Diễn	Thành phố Hà Nội	0.76	commune	7b069555-ec52-48ec-bda7-f68ac14434cc
 school	Trường Liên cấp Quốc tế Pascal	105.78049	21.05266	Phường Phú Diễn	Thành phố Hà Nội	0.72	street	a0c284ae-756f-4a59-bf57-cd70ac6a542d
 school	Trường Phổ thông Hermann Gmeiner	105.78007	21.04132	Phường Phú Diễn	Thành phố Hà Nội	0.81	street	c91ac067-1d9d-420b-95a2-597acd555a7b
+school	Trường Tiểu học - Trung học cơ sở và Trung học phổ thông Hòa Bình	105.77981	21.041	Phường Phú Diễn	Thành phố Hà Nội	0.64	commune	173d8c38-a000-426f-b2c9-7b04baf8c6ed
 school	Trường Tiểu học Phú Diễn	105.75903	21.05028	Phường Phú Diễn	Thành phố Hà Nội	0.93	commune	fa368369-914b-4935-a28b-ce09038443fd
 school	Trường Tiểu học Phúc Diễn	105.75379	21.0525	Phường Phú Diễn	Thành phố Hà Nội	0.93	commune	6458c026-604b-4909-a690-c4e9d8ce4a9b
 school	Trường Trung học cơ sở Phú Diễn	105.75905	21.05084	Phường Phú Diễn	Thành phố Hà Nội	0.97	commune	cd77bd4a-c375-45a0-a7f6-abd01a5d2874
@@ -2952,6 +2983,7 @@ temple	Chùa Gia Cốc	105.95703	20.97727	Xã Gia Lâm	Thành phố Hà Nội	0.
 temple	Chùa Kiêu Kỵ Gia Lâm	105.95213	20.98455	Xã Gia Lâm	Thành phố Hà Nội	0.91	commune	2feeb49e-c270-47e6-8eb9-a76767f0dad1
 temple	Chùa Phúc Long	105.93682	21.01519	Xã Gia Lâm	Thành phố Hà Nội	0.76	commune	ca57f497-f8bd-49f7-a6f7-3a04e8e561ab
 temple	Chùa Sủi	105.96406	21.01824	Xã Gia Lâm	Thành phố Hà Nội	0.75	commune	89853acb-e46f-4b45-98d3-8b919ce2252e
+townhall	Ủy ban nhân dân huyện Gia Lâm Bộ Phận Tiếp Nhận và Trả Kết Quả Hành Chính (cũ)	105.93859	21.02175	Xã Gia Lâm	Thành phố Hà Nội	0.56	commune	fdcdc18b-baff-4662-be36-daadae4edd8a
 townhall	Ủy ban nhân dân xã Cổ Bi (cũ)	105.94148	21.03091	Xã Gia Lâm	Thành phố Hà Nội	0.59	commune	17a8fea1-aefc-4ad6-acaf-cbf208bb8e1f
 church	Nhà thờ Giáo Họ Di Trạch	105.71764	21.04715	Xã Hoài Đức	Thành phố Hà Nội	0.7	commune	860ef1f0-97d6-4520-98cf-b6ecdf802d1c
 clinic	Trạm y tế xã Đức Giang	105.70533	21.05878	Xã Hoài Đức	Thành phố Hà Nội	0.83	commune	94dc7e74-dee9-4cbc-a06a-9b229ad04406
@@ -3188,6 +3220,7 @@ school	Trường Trung học cơ sở Thọ Xuân	105.64872	21.12041	Xã Liên M
 school	Trường Trung học phổ thông Thọ Xuân	105.65345	21.12337	Xã Liên Minh	Thành phố Hà Nội	0.68	commune	8c497536-8996-470b-a1e4-20fc9a57a58a
 temple	Chùa Bảo Quang	105.63899	21.13748	Xã Liên Minh	Thành phố Hà Nội	0.72	commune	badd46f4-18c7-4ff5-a7df-8f76a0f663cc
 clinic	Trạm y tế xã Minh Châu	105.4565	21.20237	Xã Minh Châu	Thành phố Hà Nội	0.6	commune	b383d017-0111-408f-bff6-f229cad567d6
+school	Trường Tiểu học - Trung học cơ sở và Trung học phổ thông Minh Châu	105.45762	21.20435	Xã Minh Châu	Thành phố Hà Nội	0.67	commune	12bf21ed-ce2f-4701-a1c6-80dfe739eda4
 clinic	Phòng khám Đa khoa Medlatec Mê Linh	105.75232	21.15467	Xã Mê Linh	Thành phố Hà Nội	0.85	commune	7e4ebc9f-9087-485c-ab51-4d762ce3ae77
 clinic	Trạm y tế xã Tráng Việt	105.74568	21.14328	Xã Mê Linh	Thành phố Hà Nội	0.58	commune	a7a20319-5c0c-412c-8a1f-a5050ed3d191
 kindergarten	Mầm non Ngôi Nhà Trẻ Thơ Kids House	105.76214	21.15683	Xã Mê Linh	Thành phố Hà Nội	0.89	commune	00977c70-b01d-46c2-a846-af573c11c02e
@@ -4640,6 +4673,7 @@ marketplace	Chợ Thái Phiên	108.47704	11.96857	Phường Lâm Viên - Đà L�
 police	Công an phường Lâm Viên (cũ)	108.44312	11.96478	Phường Lâm Viên - Đà Lạt	Tỉnh Lâm Đồng	0.55	commune	d1dc49ba-3aa7-4ae9-9d07-0c85183c144f
 police	Công an phường Lâm Viên Đà Lạt	108.45742	11.94489	Phường Lâm Viên - Đà Lạt	Tỉnh Lâm Đồng	0.72	commune	f4c30b9d-762f-4b29-9539-9b6af84e9584
 post_office	Bưu Cục Phan Chu Trinh	108.46403	11.9493	Phường Lâm Viên - Đà Lạt	Tỉnh Lâm Đồng	0.75	street	6f963049-0e25-460e-9d90-0d888bc37948
+school	Trường Tiểu học - Trung học cơ sở và Trung học phổ thông Đà Lạt	108.46934	11.95036	Phường Lâm Viên - Đà Lạt	Tỉnh Lâm Đồng	0.82	street	de231e16-cb83-4686-822e-2b4de4c69d6e
 school	Trường Tiểu học Phan Như Thạch	108.46089	11.94857	Phường Lâm Viên - Đà Lạt	Tỉnh Lâm Đồng	0.96	street	7b7990b3-078c-439e-a3c8-e44b160d68d5
 school	Trường Tiểu học Thái Phiên	108.48064	11.96711	Phường Lâm Viên - Đà Lạt	Tỉnh Lâm Đồng	0.96	street	80d3fa8c-92c5-4647-abf2-761b6ba0c6a9
 school	Trường Trung học cơ sở và Trung học phổ thông Chi Lăng	108.46476	11.95072	Phường Lâm Viên - Đà Lạt	Tỉnh Lâm Đồng	0.98	street	8db90419-1b70-4e48-808d-ed44a72ac686
@@ -4733,6 +4767,7 @@ marketplace	Chợ Phan Thiết	108.09682	10.92579	Phường Phan Thiết	Tỉnh 
 museum	Bảo tàng Bình Thuận	108.0977	10.92959	Phường Phan Thiết	Tỉnh Lâm Đồng	0.88	commune	b2b22478-6ffc-468c-b810-5607546f5bf4
 post_office	Bưu điện Ngã 7	108.0944	10.926	Phường Phan Thiết	Tỉnh Lâm Đồng	0.68	commune	e4261493-ac21-427a-b472-5d02e2da2d49
 school	Trung tâm Giáo dục nghề nghiệp và SHLX Bình Thuận	108.09981	10.93343	Phường Phan Thiết	Tỉnh Lâm Đồng	0.7	commune	52b55031-131a-4529-bd81-f5c167194cab
+school	Trường Tiểu học - Trung học cơ sở và Trung học phổ thông Lê Quý Đôn	108.09717	10.93463	Phường Phan Thiết	Tỉnh Lâm Đồng	0.72	commune	89b5e3dc-53b1-4e8a-8a6b-2f91b68cce20
 school	Trường Tiểu học Hưng Long 1	108.10956	10.9202	Phường Phan Thiết	Tỉnh Lâm Đồng	0.87	commune	1dc6a6fa-5142-4b4b-863f-b4a0ac727bb9
 school	Trường Tiểu học Hưng Long 2	108.10815	10.92636	Phường Phan Thiết	Tỉnh Lâm Đồng	0.66	commune	7ec57078-bdf5-4d81-b26e-ca89bb389ba4
 school	Trường Tiểu học Lạc Đạo	108.09348	10.92094	Phường Phan Thiết	Tỉnh Lâm Đồng	0.89	commune	2e2e2e68-f3e4-4e49-94bd-948bf56e1754
@@ -7856,6 +7891,7 @@ school	Trường Tiểu học Hòa Phú	106.6972	11.06996	Phường Bình Dươn
 school	Trường Tiểu học Phú Chánh	106.70122	11.08142	Phường Bình Dương	Thành phố Hồ Chí Minh	0.87	commune	b9fd3fd6-b6d9-425d-97d5-b07e79ffc711
 school	Trường Tiểu học Phú Mỹ	106.67649	11.01124	Phường Bình Dương	Thành phố Hồ Chí Minh	0.85	commune	ce070394-a283-4dec-8e41-e69a49504bc3
 school	Trường Tiểu học Phú Tân	106.6883	11.02806	Phường Bình Dương	Thành phố Hồ Chí Minh	0.96	commune	c7ab024f-403f-4b46-9bf3-5bacd6c9e442
+school	Trường Trung học cơ sở - Trung học phổ thông Nguyễn Khuyến Bình Dương News	106.6915	11.06327	Phường Bình Dương	Thành phố Hồ Chí Minh	0.6	commune	e916b01a-fcd3-4f27-898b-efe5504e6ba8
 school	Trường Trung học cơ sở Hòa Phú	106.69631	11.07062	Phường Bình Dương	Thành phố Hồ Chí Minh	0.74	commune	754d7134-87bf-4320-8ea3-9d74641c0628
 school	Trường Trung học cơ sở Phú Mỹ	106.67486	11.00866	Phường Bình Dương	Thành phố Hồ Chí Minh	0.87	commune	78efeb04-2d40-4d24-8cf6-c359f7cb9406
 sports_centre	Nhà thi đấu Trung tâm Thể Dục Thể Thao tỉnh Bình Dương	106.66276	11.04248	Phường Bình Dương	Thành phố Hồ Chí Minh	0.73	commune	1bb5f236-06a0-4a09-a6f0-e9429eac9f15
@@ -8287,6 +8323,7 @@ kindergarten	Trường Mầm non Ngôi Nhà Trẻ Thơ	106.57931	10.76397	Phư�
 kindergarten	Trường Mầm non Ngôi Sao Tuổi Thơ	106.58904	10.82134	Phường Bình Tân	Thành phố Hồ Chí Minh	0.82	commune	fd28a0ca-d385-411c-9c17-74f400bd0e13
 kindergarten	Trường Mầm non Sen Hồng	106.58879	10.76188	Phường Bình Tân	Thành phố Hồ Chí Minh	0.98	commune	1b990990-8d05-45c4-8faa-19e6e2f11676
 kindergarten	Trường Mầm non Thỏ Xinh	106.59356	10.80468	Phường Bình Tân	Thành phố Hồ Chí Minh	0.73	commune	ae805f27-3d78-4fdc-b50b-e1cf8f4ec8f4
+kindergarten	Trường Mầm non Tiểu học Trung học cơ sở Trung học phổ thông Trí Tuệ Việt	106.59119	10.80391	Phường Bình Tân	Thành phố Hồ Chí Minh	0.9	commune	b705b35b-90e3-496b-a481-7417520c4232
 kindergarten	Trường Mầm non Trúc Việt	106.58929	10.79018	Phường Bình Tân	Thành phố Hồ Chí Minh	0.87	commune	c1810de6-f2f0-4b32-aba2-622587b2ae44
 kindergarten	Trường Mầm non Trẻ Thơ Việt	106.59906	10.82024	Phường Bình Tân	Thành phố Hồ Chí Minh	0.85	commune	8dd0d4e0-470e-4dd7-aa98-0015eb54c1a9
 kindergarten	Trường Mầm non Ánh Dương Hồng	106.58823	10.79366	Phường Bình Tân	Thành phố Hồ Chí Minh	0.98	commune	84194241-f363-426b-ba34-5ebc8ddc4006
@@ -8479,6 +8516,7 @@ clinic	Trạm y tế phường Bến Thành	106.69528	10.77266	Phường Bến T
 clinic	Trạm y tế phường Cầu Ông Lãnh	106.69901	10.76497	Phường Bến Thành	Thành phố Hồ Chí Minh	0.51	commune	97831429-2921-45ab-b1d0-463eefac1276
 clinic	Trạm y tế phường Nguyễn Thái Bình	106.69795	10.76743	Phường Bến Thành	Thành phố Hồ Chí Minh	0.53	commune	464f9960-efc5-4cd9-950f-23d5a7c4cec9
 clinic	Trạm y tế phường Phạm Ngũ Lão	106.69094	10.76754	Phường Bến Thành	Thành phố Hồ Chí Minh	0.63	commune	08ffb699-9338-49fe-baf8-7cf49e0fd947
+college	Cao đẳng Văn Hóa Nghệ Thuật thành phố Hồ Chí Minh số 5 Nam Quốc Cang quận 1	106.68775	10.76791	Phường Bến Thành	Thành phố Hồ Chí Minh	0.82	street	1e82327f-3fe2-4178-a627-b033ff92aa2a
 college	Trường Cao đẳng Văn Hóa Nghệ Thuật thành phố Hồ Chí Minh	106.68807	10.76762	Phường Bến Thành	Thành phố Hồ Chí Minh	0.73	street	cd690ef4-f480-4a17-8c43-24bdf7957ede
 community_centre	Cung Văn Hóa Lao Động Thành phốHồ Chí Minh	106.69264	10.77616	Phường Bến Thành	Thành phố Hồ Chí Minh	0.96	street	90cfff66-294e-4ac1-bc24-4a32b2794001
 community_centre	Trung tâm Văn Hóa thành phố Hồ Chí Minh	106.68829	10.77225	Phường Bến Thành	Thành phố Hồ Chí Minh	0.83	street	2d5ada47-53b2-428f-838e-01dab6ab4aa4
@@ -10012,6 +10050,7 @@ townhall	Ủy ban nhân dân phường Rạch Dừa	107.11187	10.39694	Phường
 clinic	Phòng khám Đa khoa FV Sài Gòn	106.70449	10.77163	Phường Sài Gòn	Thành phố Hồ Chí Minh	0.96	commune	a487be02-c14c-47ed-9d27-1addfbd6d07a
 clinic	Trạm y tế phường Sài Gòn	106.70378	10.77234	Phường Sài Gòn	Thành phố Hồ Chí Minh	0.65	commune	fc4df888-4a7a-49b3-800b-06057e9338ee
 college	Cao đẳng Kỹ Thuật Cao Thắng	106.70159	10.77158	Phường Sài Gòn	Thành phố Hồ Chí Minh	0.98	street	7a94d72f-2c58-4304-b1c3-2eacc7776116
+college	Học Viện Công Nghệ Bưu Chính Viễn Thông cơ sở Tại thành phố Hồ Chí Minh	106.70082	10.78957	Phường Sài Gòn	Thành phố Hồ Chí Minh	0.74	street	bacd7701-0077-4fde-8140-7387e03f441d
 college	Đại học Birmingham City Vietnam	106.70174	10.78589	Phường Sài Gòn	Thành phố Hồ Chí Minh	0.85	commune	1c021c8a-8c3e-482a-af79-78db343741f0
 college	Đại học Sài Gòn	106.706	10.78313	Phường Sài Gòn	Thành phố Hồ Chí Minh	0.91	commune	8d222aa2-29e8-4e16-ad52-c64211bd7d49
 community_centre	Nhà văn hóa Thanh Niên thành phố Hồ Chí Minh	106.69753	10.78141	Phường Sài Gòn	Thành phố Hồ Chí Minh	0.87	street	f083e10e-186a-4942-b5d1-77388d6f1e0a
@@ -10341,6 +10380,7 @@ school	Trường Tiểu học Quới Xuân phường Thới An	106.67428	10.8649
 school	Trường Tiểu học Song Minh	106.6553	10.8734	Phường Thới An	Thành phố Hồ Chí Minh	0.88	commune	e3f5d2f2-7406-4a82-9fe2-f5bd76aed799
 school	Trường Tiểu học Thới An	106.65021	10.87585	Phường Thới An	Thành phố Hồ Chí Minh	0.71	commune	8f988a01-3d83-4ffa-80ce-6c23147ba2b7
 school	Trường Trung học cơ sở Lương Thế Vinh	106.67784	10.87913	Phường Thới An	Thành phố Hồ Chí Minh	0.88	street	185ab80c-d287-442f-822a-2a14d4be13e3
+school	Trường Trung học cơ sở và Trung học phổ thông Lạc Hồng cơ sở 2	106.6547	10.88188	Phường Thới An	Thành phố Hồ Chí Minh	0.98	street	a484105c-3222-4d7f-9e9b-4434084fe7ab
 supermarket	Siêu thị Ngành May	106.65384	10.86465	Phường Thới An	Thành phố Hồ Chí Minh	0.94	street	4114a0f5-d663-4514-a5bc-08052ed91ce3
 temple	Chùa Hưng Quang	106.65063	10.87329	Phường Thới An	Thành phố Hồ Chí Minh	0.78	commune	5b15ac14-1412-4684-8eba-0c8376a263f3
 temple	Chùa Nguyên Ngộ	106.65434	10.88082	Phường Thới An	Thành phố Hồ Chí Minh	0.88	street	d5b56bb9-2274-47cb-a728-8a1b41bd4bae
@@ -10859,6 +10899,7 @@ park	Công viên Thoại Ngọc Hầu	106.63713	10.783	Phường Tân Phú	Thàn
 park	Công viên Tân Hóa	106.63461	10.76699	Phường Tân Phú	Thành phố Hồ Chí Minh	0.88	commune	a50f31c7-d6ab-4553-9aca-ef6db277d6cf
 police	Công an phường Hòa Thạnh (cũ)	106.63826	10.77948	Phường Tân Phú	Thành phố Hồ Chí Minh	0.79	commune	240992f0-e815-4e22-a00f-2a63e149f8ba
 school	Trung học cơ sở Thoại Ngọc Hầu	106.64134	10.78181	Phường Tân Phú	Thành phố Hồ Chí Minh	0.9	commune	e33190db-c504-4caf-8981-f732e7333e7b
+school	Trường Tiểu học - Trung học cơ sở và Trung học phổ thông Tân Phú	106.64028	10.78311	Phường Tân Phú	Thành phố Hồ Chí Minh	0.96	commune	6ddba602-4551-4790-8b6c-f22d8c0ec004
 school	Trường Tiểu học Duy Tân cơ sở 2	106.63422	10.77648	Phường Tân Phú	Thành phố Hồ Chí Minh	0.89	commune	cc1dc4fa-a6c6-4f8b-bc46-5c0139b82d71
 school	Trường Tiểu học Hồ Văn Cường	106.64339	10.77465	Phường Tân Phú	Thành phố Hồ Chí Minh	0.98	commune	cd5e1da2-bc67-4b17-ad15-cfe2b59618ea
 school	Trường Trung học cơ sở Nguyễn Trãi	106.63959	10.78461	Phường Tân Phú	Thành phố Hồ Chí Minh	0.71	commune	ab138fd2-6914-46e9-aa1a-ddd71b49d8b1
@@ -11095,6 +11136,7 @@ kindergarten	Trường Mầm non Họa Mi	106.64068	10.87738	Phường Tân Th�
 kindergarten	Trường Mầm non Ngôi Nhà Trẻ Thơ	106.63788	10.87727	Phường Tân Thới Hiệp	Thành phố Hồ Chí Minh	0.73	commune	e876f065-c387-4a3a-9c1a-db4436a80db3
 kindergarten	Trường Mầm non Sơn Ca	106.64114	10.86577	Phường Tân Thới Hiệp	Thành phố Hồ Chí Minh	0.94	commune	313599fb-8686-4b68-85c2-355cb67aef20
 kindergarten	Trường Mầm non Tư thục Thiên Lộc	106.64412	10.86448	Phường Tân Thới Hiệp	Thành phố Hồ Chí Minh	0.98	street	c028372c-cb48-4457-874b-a717c92fb472
+kindergarten	Trường Mầm non Vườn Họa Mi 309 Đường Ht 13 phường Hiệp Thành quận 12	106.63955	10.88062	Phường Tân Thới Hiệp	Thành phố Hồ Chí Minh	0.9	commune	2e535d65-bf4b-4776-8f82-631cbaeae93b
 kindergarten	Trường Mầm non Đông Phương	106.64588	10.87117	Phường Tân Thới Hiệp	Thành phố Hồ Chí Minh	0.94	commune	2d9c97a1-fd2f-4258-9dad-11fd2e61b6dc
 marketplace	Chợ Hạt Điều	106.63559	10.8677	Phường Tân Thới Hiệp	Thành phố Hồ Chí Minh	0.74	street	4f8a349a-4296-4b89-be96-d0d8cf6eedfd
 park	Công viên Metro Tân Thới Hiệp	106.64869	10.86253	Phường Tân Thới Hiệp	Thành phố Hồ Chí Minh	0.76	commune	876c8766-8d99-4fe0-ae51-b0ed0582865a
@@ -11230,6 +11272,7 @@ police	Công an phường Tân Định	106.68937	10.79042	Phường Tân Định
 police	Công an phường Đa Kao (cũ)	106.69643	10.78742	Phường Tân Định	Thành phố Hồ Chí Minh	0.62	commune	f212ca15-8329-4149-8795-ae2b31da98aa
 post_office	Bưu điện Tân Định	106.69141	10.78843	Phường Tân Định	Thành phố Hồ Chí Minh	0.9	commune	6af58ec7-6edc-403a-9f82-ed951515f30b
 post_office	Bưu điện Đakao	106.69526	10.79256	Phường Tân Định	Thành phố Hồ Chí Minh	0.61	street	cb86f258-5692-4736-b765-465ddb06732c
+school	Tiểu học Immigration Công Ty Tư Vấn Định Cư EB3 Mỹ và Canada Diện Tay Nghề	106.68933	10.79301	Phường Tân Định	Thành phố Hồ Chí Minh	0.91	commune	4b1587b0-71fd-4367-a337-8688ed24ae14
 school	Trường Tiểu học Trần Khánh Dư	106.69131	10.79474	Phường Tân Định	Thành phố Hồ Chí Minh	0.99	street	733180db-beb0-4bd3-9102-175518dedb97
 school	Trường Tiểu học Trần Quang Khải	106.69349	10.7933	Phường Tân Định	Thành phố Hồ Chí Minh	0.94	street	bdbc9a77-8dd4-429d-ad5c-21ffc52ec497
 school	Trường Tiểu học Văn Thuận	106.69184	10.79154	Phường Tân Định	Thành phố Hồ Chí Minh	0.73	street	71991dde-1cc0-4784-890a-23de6f358569
@@ -11675,6 +11718,7 @@ hospital	Bệnh viện Đa khoa Tâm Trí Sài Gòn	106.62182	10.83159	Phường
 hotel	Khách sạn Thanh Thúy	106.62381	10.83231	Phường Đông Hưng Thuận	Thành phố Hồ Chí Minh	0.87	street	47572933-75ec-4034-9951-cab00300872f
 hotel	Khách sạn Thanh Tân	106.61971	10.82354	Phường Đông Hưng Thuận	Thành phố Hồ Chí Minh	0.92	commune	6889b9d6-144b-426e-a2d0-e59626e8c293
 kindergarten	Mầm non Búp Măng Xanh	106.6272	10.83283	Phường Đông Hưng Thuận	Thành phố Hồ Chí Minh	0.83	commune	0f516fad-f023-4314-828b-00b8e5ecb8bb
+kindergarten	Mầm non Gia Hân Đường D1 Khu Phố 4 Phương Tân Thới Nhất quận 12	106.62367	10.82381	Phường Đông Hưng Thuận	Thành phố Hồ Chí Minh	0.73	commune	dc0b32bd-1a89-4f74-ad2c-d9b696ea98a1
 kindergarten	Mầm non Hoàng Anh	106.62834	10.83358	Phường Đông Hưng Thuận	Thành phố Hồ Chí Minh	0.99	street	8a8a23d9-9924-4f8a-8131-9fe9e787c07a
 kindergarten	Mầm non Hàn Việt	106.61149	10.8292	Phường Đông Hưng Thuận	Thành phố Hồ Chí Minh	0.81	commune	b7902a6c-0247-491b-9def-27344387479d
 kindergarten	Mầm non Khanh Minh	106.62275	10.83635	Phường Đông Hưng Thuận	Thành phố Hồ Chí Minh	0.81	commune	07cf8c0d-bc41-471c-b5f0-301275990bc8
@@ -11925,6 +11969,7 @@ temple	Chùa Long Thọ	106.56612	10.6657	Xã Bình Chánh	Thành phố Hồ Ch�
 temple	Chùa Minh Sư	106.59051	10.68245	Xã Bình Chánh	Thành phố Hồ Chí Minh	0.77	commune	c346cad4-1b58-4ffd-b4d9-5c5907e1e8b2
 temple	Chùa Viên Minh	106.60426	10.67505	Xã Bình Chánh	Thành phố Hồ Chí Minh	0.61	commune	06a0f636-27e2-4208-aa96-e6da50bde331
 townhall	Ủy ban nhân dân xã An Phú Tây (cũ)	106.60569	10.68371	Xã Bình Chánh	Thành phố Hồ Chí Minh	0.74	commune	d565c150-86c5-4001-8d53-3048a3704594
+townhall	Ủy ban nhân dân xã An Phú Tây-Ban Nhân Dân Ấp 2-Văn Phòng Ấp 2 (cũ)	106.60965	10.68193	Xã Bình Chánh	Thành phố Hồ Chí Minh	0.6	commune	b3b32c36-0713-4322-a3cd-52cda09c0477
 townhall	Ủy ban nhân dân xã Tân Quý Tây (cũ)	106.58802	10.65726	Xã Bình Chánh	Thành phố Hồ Chí Minh	0.72	commune	bb967b02-5fc4-4163-a6bb-e1ad09763252
 bus_station	Bến xe Bình Châu	107.54808	10.55579	Xã Bình Châu	Thành phố Hồ Chí Minh	0.73	commune	fd300753-4d6d-4ddb-8e58-03d675a92000
 church	Giáo xứ Bình Châu	107.5392	10.55868	Xã Bình Châu	Thành phố Hồ Chí Minh	0.77	commune	b0c5e90c-b393-437a-820c-61b5674079e3
@@ -12391,6 +12436,7 @@ community_centre	Trung tâm Văn Hóa	107.23893	10.64417	Xã Ngãi Giao	Thành p
 community_centre	Trung tâm Văn Hóa Học Tập Cộng Đồng Suối Nghệ	107.22	10.59291	Xã Ngãi Giao	Thành phố Hồ Chí Minh	0.72	commune	f726cd00-611d-4975-a8a3-3a5ce88a8fd1
 fuel	Trạm xăng Cẩm Tú	107.20839	10.58828	Xã Ngãi Giao	Thành phố Hồ Chí Minh	0.74	street	1d3bd2c8-18a4-43c3-ad69-892c7fc8181f
 kindergarten	Mầm non Miền Trẻ Thơ	107.23255	10.6013	Xã Ngãi Giao	Thành phố Hồ Chí Minh	0.7	commune	7e3dc54f-80a8-4a9d-9b70-9186965d4c0b
+kindergarten	Trường Mầm non Hoa Mai Đường số 1xã Suối Nghệ . huyện Châu Đức. Brvt	107.20674	10.59319	Xã Ngãi Giao	Thành phố Hồ Chí Minh	0.72	commune	d5303f8f-819c-4a61-ae42-4858d17fb084
 kindergarten	Trường Mầm non Sao Mai	107.24056	10.64564	Xã Ngãi Giao	Thành phố Hồ Chí Minh	0.79	street	f089580b-3e03-47b4-bfc1-b269c9b4d4de
 marketplace	Chợ Nông Sản Sạch Bà Rịa	107.24408	10.64007	Xã Ngãi Giao	Thành phố Hồ Chí Minh	0.65	street	43a0e318-10da-40d4-b04d-bce6edec68c7
 police	Công an huyện Châu Đức (cũ)	107.24722	10.65226	Xã Ngãi Giao	Thành phố Hồ Chí Minh	0.78	street	5e77b57e-4286-4120-835d-e1739d8b50cd
@@ -13017,6 +13063,7 @@ clinic	Trạm y tế phường Lam Hạ	105.9353	20.55339	Phường Hà Nam	Tỉ
 fuel	Cây xăng Đại Cầu	105.92466	20.57086	Phường Hà Nam	Tỉnh Ninh Bình	0.68	commune	55a56ff4-414d-4e98-9d35-f1c1eafcf625
 hospital	Bệnh viện Sản Nhi tỉnh Hà Nam	105.93386	20.5539	Phường Hà Nam	Tỉnh Ninh Bình	0.73	commune	f077221c-2db4-406f-ae51-c888b19cd4fa
 school	Trung học phổ thông C Duy Tiên	105.95443	20.58152	Phường Hà Nam	Tỉnh Ninh Bình	0.92	commune	d7acd7a1-799f-4b06-9df9-018bbe3b2330
+school	Trường Tiểu học - Trung học cơ sở và Trung học phổ thông FPT Hà Nam	105.93416	20.60666	Phường Hà Nam	Tỉnh Ninh Bình	0.75	commune	08ff1be6-b640-4345-9a51-4a8206003786
 school	Trường Trung học cơ sở Tiên Hải	105.96642	20.55416	Phường Hà Nam	Tỉnh Ninh Bình	0.81	commune	7820024f-cc6d-47db-9355-ade43612abe2
 school	Trường Trung học cơ sở Tiên Tân	105.92853	20.58512	Phường Hà Nam	Tỉnh Ninh Bình	0.81	commune	af28aae3-3e36-4451-b324-a14a7787b58c
 school	Trường Trung học cơ sở phường Tiên Nội	105.94267	20.62231	Phường Hà Nam	Tỉnh Ninh Bình	0.82	commune	dfc5e89c-e390-452f-956e-1b3f3e59d2df
@@ -13582,6 +13629,7 @@ shrine	Đền Thánh Đại Đồng	106.49512	20.26016	Xã Giao Hòa	Tỉnh Ninh
 townhall	Ủy ban nhân dân xã Hồng Thuận (cũ)	106.47671	20.27786	Xã Giao Hòa	Tỉnh Ninh Bình	0.61	commune	1e769834-d9d3-4c79-afac-ab09f87e1003
 church	Giáo xứ Ngưỡng Nhân	106.42936	20.26946	Xã Giao Hưng	Tỉnh Ninh Bình	0.74	commune	e7dcc632-cda5-4d0d-81db-076e16be85f5
 church	Giáo xứ Phú Hương	106.54019	20.29554	Xã Giao Minh	Tỉnh Ninh Bình	0.88	commune	3618fe78-0f8a-4e77-8b2f-1075f0ba2a5d
+church	Nhà thờ Cổ Giáo Họ Phú Ninh Giáo xứ Hoành Đông Giáo Phận Bùi Chu	106.54314	20.29013	Xã Giao Minh	Tỉnh Ninh Bình	0.78	commune	1b4b4217-bb0f-432a-96f3-f0376388db31
 church	Nhà thờ Họ Hoàng	106.49782	20.26225	Xã Giao Minh	Tỉnh Ninh Bình	0.78	commune	7c1ddb60-299b-4537-803e-e2d9b618d619
 church	Nhà thờ Lục Thủy	106.53085	20.2706	Xã Giao Minh	Tỉnh Ninh Bình	0.71	commune	925b378a-3c88-4d8e-b948-fa4b403f33fa
 church	Nhà thờ Phú Đức	106.53734	20.29585	Xã Giao Minh	Tỉnh Ninh Bình	0.65	commune	a416c833-4803-47db-927f-1d45aa65aff7

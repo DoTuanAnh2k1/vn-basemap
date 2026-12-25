@@ -140,4 +140,4 @@ def tidy(name, area=(), province=None):
             end = m.end()
     s = re.sub(r"\s+", " ", "".join(result)).strip(" -.,")
     s = s[:1].upper() + s[1:]
-    return s if 2 <= len(s.split()) <= 14 and len(s) <= 80 else None
+    return s if 2 <= len(s.split()) <= 18 and len(s) <= 90 else None

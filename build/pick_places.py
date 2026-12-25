@@ -76,6 +76,8 @@ NOT_PLACES = re.compile(
     r"việt nam|vé|tour|tiệm|karaoke|cafe|coffee|bất động sản|cũ) ")
 SAID = re.compile(r" (xa|phuong|thi tran|tt|p|x|huyen|h|quan|q|thi xa|tx|tinh) (?=(\w+(?: \w+){0,3}))")
 MAX_AT_ONE_POSITION = 3
+# Where few places are known, pages that Overture is less sure of count too if they name their commune.
+SPARSE, SPARSE_CONFIDENCE = ("Tỉnh Lai Châu",), 0.5
 STEP = 0.25  # as in place_index.py
 
 
@@ -210,7 +212,8 @@ def main(places_path, files, table, out):
         if p["sources"][0]["license"] not in ("CDLA-Permissive-2.0", "CC0-1.0"):
             dropped["license"] += 1
             continue
-        if p["confidence"] < confidence or (p.get("operating_status") or "open") != "open":
+        sparse = area.admin[unit][1] in SPARSE
+        if p["confidence"] < (min(confidence, SPARSE_CONFIDENCE) if sparse else confidence) or (p.get("operating_status") or "open") != "open":
             dropped["confidence"] += 1
             continue
         if positions[round(p["lon"], 5), round(p["lat"], 5)] > MAX_AT_ONE_POSITION:
@@ -219,6 +222,8 @@ def main(places_path, files, table, out):
         a = (p.get("addresses") or [{}])[0]
         address = " , ".join(filter(None, (a.get("freeform"), a.get("locality"))))
         evidence = area.evidence(unit, name, address)
+        if evidence == "street" and p["confidence"] < confidence:
+            evidence = ""
         if not evidence:
             dropped["position denied" if evidence is None else "position not confirmed"] += 1
             continue
