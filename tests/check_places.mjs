@@ -36,7 +36,10 @@ for (const [query, name, n] of [
   // From build/extra-places.tsv
   ['THPT Than Uyên', 'Trường Trung học phổ thông Than Uyên', 1],
   ['THPT Mường Kim', 'Trung học phổ thông Mường Kim', 1],
-  ['UBND xã Pha Mu', 'Ủy ban nhân dân xã Pha Mu (cũ)', 1]
+  ['UBND xã Pha Mu', 'Ủy ban nhân dân xã Pha Mu (cũ)', 1],
+  ['THCS Ngọc Chấn', 'Trường Trung học cơ sở Ngọc Chấn', 1],
+  ['ben xe meo vac', 'Bến xe Mèo Vạc', 1],
+  ['Bảo tàng Gấu Teddy Phú Quốc', 'Bảo tàng Gấu Teddy Phú Quốc', 1]
 ]) {
   const found = await places.search(query)
   check(found.slice(0, n).some(p => p.name === name), `search "${query}" -> ${name}`, found.map(p => p.name))

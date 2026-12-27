@@ -86,12 +86,33 @@ def accented(name, area):
     return " ".join(result)
 
 
+def mend_capitals(word):
+    """Many pages have capitals inside a word: "HƯƠNg" and "KháNh" for "Hương" and "Khánh", or a space is
+    missing: "phốVị" for "phố Vị". Words without diacritics are left alone: "WinMart"."""
+    if word.isascii() or word.isupper():
+        return word
+    if re.search(r"^.+[^\W\d_a-zA-Z]", word) and any(c.isupper() and not c.isascii() for c in word[1:]):
+        return word.capitalize()
+    if word[:2].isupper():
+        return word.capitalize()
+    parts = [""]
+    for before, c in zip(" " + word, word):
+        if c.isupper() and before.islower():
+            parts.append("")
+        parts[-1] += c
+    # A syllable has a vowel
+    if all(set(fold(p)) & set("aeiouy") for p in parts):
+        return " ".join(parts)
+    return word.capitalize()
+
+
 def tidy(name, area=(), province=None):
     """The name in the style of OSM, None if it is no proper Vietnamese name.
 
     area: names of the units it lies in. province: removed from the end of the name.
     """
     s = unicodedata.normalize("NFC", name)
+    s = re.sub(r"[^\W\d_]+", lambda m: mend_capitals(m[0]), s)
     s = new_tones(s)
     # Many pages repeat the name in Chinese, Korean or Thai.
     s = "".join(c for c in s if not c.isalpha() or unicodedata.name(c, "").startswith("LATIN"))
@@ -100,6 +121,8 @@ def tidy(name, area=(), province=None):
     s = re.sub(r"[\"“”]", "", s)
     s = re.sub(r"(?i)\btp\.? ?hcm\b", "Thành phố Hồ Chí Minh", s)
     s = re.sub(r"\b[Hh]\. ?(?=\w)", "huyện ", s)
+    for short, unit in (("P", "phường"), ("X", "xã"), ("Q", "quận")):
+        s = re.sub(rf"(?i)(?<!\S){short}\. ?(?=\w)", unit + " ", s)
     s = re.sub(r"(?i)\bpt ?dt ?bt\b", "Phổ thông dân tộc bán trú", s)
     s = re.sub(r"(?i)\bpt ?dt ?(nt|nội trú)\b", "Phổ thông dân tộc nội trú", s)
     s = re.sub(r"\s+", " ", s.replace("–", "-")).strip(" -.,:")
@@ -121,7 +144,8 @@ def tidy(name, area=(), province=None):
         return None
     s = parts[0] if proper_words(parts[0]) and len(parts[0].split()) > 2 else " - ".join(parts[:2])
     s = re.sub(r"\s*&\s*", " và ", s)
-    s = re.sub(r"(?<!\w)[A-Za-zĐđ]+(?!\w)\.?", lambda m: LONG.get(fold(m[0]), m[0]), s)
+    s = re.sub(r"(?<!\w)[A-Za-zĐđ]+(?!\w)\.?", lambda m: LONG[fold(m[0])] + " " if fold(m[0]) in LONG else m[0], s)
+    s = re.sub(r"\s+", " ", s).replace(" ,", ",").strip()
     s = re.sub(r"(?i)tiểu học học", "Tiểu học", s)
     if province:
         short = re.sub(r"^(Tỉnh|Thành phố) ", "", province)

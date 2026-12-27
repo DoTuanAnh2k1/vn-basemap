@@ -83,7 +83,7 @@ def main(directory):
         if foreign:
             fail(f"node {o.id}: {foreign}")
     print(f"{extra} places that OSM lacks")
-    if extra < 5000:
+    if extra < 15000:
         fail("the places of build/extra-places.tsv are missing")
     if expected:
         fail(f"names missing from vietnam.osm.pbf: {sorted(expected)}")

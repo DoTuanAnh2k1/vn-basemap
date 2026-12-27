@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pick places that OpenStreetMap lacks from Overture Maps, for the provinces in PROVINCES. Python only.
+"""Pick places that OpenStreetMap lacks from Overture Maps. Python only.
 
     python pick_places.py overture.json.gz <out-dir>/files addons/address/table.json extra-places.tsv
 
@@ -27,12 +27,13 @@ from collections import Counter, defaultdict
 
 from vn_names import fold, plain, proper_words, same_name, tidy
 
-PROVINCES = ("Tỉnh Lai Châu", "Thành phố Hà Nội", "Tỉnh Lâm Đồng", "Thành phố Hải Phòng", "Thành phố Hồ Chí Minh",
-             "Tỉnh Ninh Bình")
+# Their names come from build/sovereignty-labels.geojson only.
+NOT_HERE = ("Đặc khu Hoàng Sa", "Đặc khu Trường Sa")
 # Kind: start of the name as plain() writes it, Overture categories that fit, lowest confidence.
 KINDS = {
     "kindergarten": ("(trường )?(mầm non|mẫu giáo|mn)|truong mam non", "education family_service geographic_entities", 0.6),
-    "college": ("(trường )?(đại học|đh|cao đẳng|cđ|học viện|trung cấp)", "college_university", 0.6),
+    "college": ("(trường )?(đại học|đh|cao đẳng|cđ|trung cấp|"
+                "học viện(?! (tóc|thẩm mỹ|đào tạo|phun xăm|nối mi|chăm sóc|chữa lành|giọng nói|tiksell|doanh nhân|phát triển)))", "college_university", 0.6),
     "school": ("(trường )?(thpt|thcs|th|tiểu học|trung học|phổ thông|pt ?dt\\w*|dtnt|dân tộc nội trú|liên cấp|cấp [123])"
                "|truong (thpt|thcs|tieu hoc|trung hoc)|trung tâm (giáo dục|gdtx|gdnn)|ttgdtx",
                "education geographic_entities community_and_government", 0.6),
@@ -67,17 +68,18 @@ OFFICES = ("townhall", "police")
 LOCAL = ("kindergarten", "school", "clinic", "marketplace", "temple", "church", "shrine", "fuel")
 # Pages of groups and people, sales, and military sites, which do not belong on a public map.
 NOT_PLACES = re.compile(
-    r" (quân sự|quân đội|quân khu|quân y|trung đoàn|sư đoàn|lữ đoàn|tiểu đoàn|bộ đội|biên phòng|quốc phòng|binh chủng|quân chủng|"
+    r" (quân sự|quân đội|quân khu|quân y|trung đoàn|sư đoàn|lữ đoàn|tiểu đoàn|bộ đội|biên phòng|quốc phòng|binh chủng|quân chủng|hải quân|lục quân|không quân|bqp|pk kq|"
     r"hội (cựu|phụ|đồng hương|những|người)|clb|câu lạc bộ|đoàn trường|đoàn thanh niên|chi đoàn|liên đội|học sinh|sinh viên|phụ huynh|cựu|khóa|niên khóa|k\d+|lớp|"
     r"confessions?|cfs|fanpage|fan|page|group|official|tuyển sinh|tuyển dụng|bán(?! trú)|cho thuê|thuê|giá rẻ|online|shop|ship|order|"
     r"studio|nhóm|yêu|tôi|chúng tôi|những|điện thoại|thời trang|mỹ phẩm|di động|điện máy|khuyến mãi|update|tin tức|review|"
     r"đang xây|sắp khai trương|dự án|căn hộ|mặt bằng|đất nền|nhà đất|smartphone|thú cưng|nội thất|sữa|ô tô|xe máy|xe tải|"
     r"sim|hàng nhập khẩu|phụ kiện|phụ tùng|vải|trái cây|hải sản|đồ cũ|nhà bếp|giày|máy tính|laptop|thuốc|spa|nail|"
-    r"việt nam|vé|tour|tiệm|karaoke|cafe|coffee|bất động sản|cũ) ")
+    r"việt nam|vé|tour|thú y|tốt nhất|hàng đầu|pha chế|tiệm|karaoke|cafe|coffee|bất động sản|cũ) ")
 SAID = re.compile(r" (xa|phuong|thi tran|tt|p|x|huyen|h|quan|q|thi xa|tx|tinh) (?=(\w+(?: \w+){0,3}))")
 MAX_AT_ONE_POSITION = 3
 # Where few places are known, pages that Overture is less sure of count too if they name their commune.
-SPARSE, SPARSE_CONFIDENCE = ("Tỉnh Lai Châu",), 0.5
+SPARSE = ("Tỉnh Cao Bằng", "Tỉnh Điện Biên", "Tỉnh Lai Châu", "Tỉnh Lạng Sơn", "Tỉnh Sơn La")
+SPARSE_CONFIDENCE = 0.5
 # A street alone says less: below this, OSM puts one place in five more than 2 km away.
 STREET_CONFIDENCE = 0.7
 STEP = 0.25  # as in place_index.py
@@ -100,26 +102,39 @@ def in_ring(x, y, ring):
 class Area:
     """What place_index.py knows of the communes, with their former units."""
 
-    def __init__(self, files, table):
+    def __init__(self, files, table_path):
         self.files, self.cells = files, {}
         self.admin = self.read("search/index.json")["admin"]
-        with open(table, encoding="utf-8") as f:
+        with open(table_path, encoding="utf-8") as f:
             table = json.load(f)
-        codes = {(name, table["provinces"][p]): code for code, (name, p) in table["communes"].items()}
-        former, districts, written = defaultdict(set), defaultdict(set), defaultdict(set)
-        self.communes, self.districts = set(), {bare(n) for n, _ in table["old_districts"].values()}
+        names = {code: {name} for code, name in table["provinces"].items()}
+        names |= {code: {name} for code, (name, _) in table["communes"].items()}
+        with open(os.path.join(os.path.dirname(table_path), "changes.tsv"), encoding="utf-8") as f:
+            for line in f:
+                if not line.startswith("#") and line.strip():
+                    _, code, name, _ = line.split("\t")
+                    names[code].add(name)
+        # The map has the names of today, or of some weeks ago.
+        codes = {(fold(name), bare(table["provinces"][p])): code for code, (_, p) in table["communes"].items()
+                 for name in names[code]}
+        former, districts, provinces, written = (defaultdict(set) for _ in range(4))
         for name, district, targets, aliases in table["old_communes"].values():
+            district, province = table["old_districts"][district]
             for code, _ in targets:
                 former[code] |= {bare(n) for n in (name, *aliases)}
-                districts[code].add(bare(table["old_districts"][district][0]))
-                written[code] |= {name, *aliases, table["old_districts"][district][0]}
-        self.units, self.written = [], []
-        old_provinces = {bare(n) for n in table["old_provinces"].values()}
-        self.provinces = old_provinces | {bare(n) for n in table["provinces"].values()}
+                districts[code].add(bare(district))
+                provinces[code].add(bare(table["old_provinces"][province]))
+                written[code] |= {name, *aliases, district}
+        self.units, self.written, unknown = [], [], []
+        self.provinces = {bare(n) for n in (*table["old_provinces"].values(), *table["provinces"].values())}
         for name, province in self.admin:
-            code = codes.get((name, province))
-            self.units.append(({bare(name)} | former[code], districts[code]))
+            code = codes.get((fold(name), bare(province)))
+            if code is None:
+                unknown.append(f"{name}, {province}")
+            self.units.append(({bare(name)} | former[code], districts[code], {bare(province)} | provinces[code]))
             self.written.append({name, province} | written[code])  # with diacritics
+        if unknown:
+            print(f"not in {table_path}, known by their present name only: {'; '.join(unknown)}", file=sys.stderr)
         self.streets = defaultdict(set)
         n = 0
         while os.path.exists(os.path.join(files, f"search/{n}.json")):
@@ -149,7 +164,7 @@ class Area:
     def evidence(self, unit, name, address):
         """What confirms that the place lies in this commune: "name", "address", "street", "" for nothing, None
         if something denies it."""
-        names, districts = self.units[unit]
+        names, districts, provinces = self.units[unit]
         text = f" {fold(name)} | {fold(address)} "
         for m in SAID.finditer(text):
             kind, words = m[1], m[2] + " "
@@ -158,10 +173,9 @@ class Area:
                 if kind in ("p", "x", "tt") and not words[0].isdigit():
                     continue  # too short to be sure
             elif kind == "tinh":
-                known = {w for w in self.provinces if words.startswith(w + " ")} and {
-                    bare(self.admin[unit][1])} | self.old_provinces_of(unit)
-                if not known:
+                if not any(words.startswith(w + " ") for w in self.provinces):
                     continue
+                known = provinces
             else:
                 known = districts | names
                 if kind in ("h", "q", "tx") and not words[0].isdigit():
@@ -176,16 +190,6 @@ class Area:
         if any(f" {s} " in street for s in self.streets[unit]):
             return "street"
         return ""
-
-    def old_provinces_of(self, unit):
-        return OLD_PROVINCES.get(self.admin[unit][1], set())
-
-
-OLD_PROVINCES = {
-    "Tỉnh Lâm Đồng": {"dak nong", "dac nong", "binh thuan"}, "Thành phố Hải Phòng": {"hai duong"},
-    "Thành phố Hồ Chí Minh": {"binh duong", "ba ria vung tau", "ba ria", "vung tau"}, "Tỉnh Ninh Bình": {"nam dinh", "ha nam"},
-    "Thành phố Hà Nội": {"ha tay"},
-}
 
 
 def kind_of(name, categories):
@@ -208,7 +212,7 @@ def main(places_path, files, table, out):
             if kind is None:
                 continue
             unit = area.find(p["lon"], p["lat"])
-            if unit is None or area.admin[unit][1] not in PROVINCES:
+            if unit is None or area.admin[unit][0] in NOT_HERE:
                 continue
             found.append((p, name, *kind, unit))
     rows = []
@@ -246,7 +250,7 @@ def main(places_path, files, table, out):
     for r in rows:
         best.setdefault((same_name(r[1]), r[4], r[5]), r)
     dropped["same place twice"] = len(rows) - len(best)
-    rows = sorted(best.values(), key=lambda r: (PROVINCES.index(r[5]), r[4], r[0], r[1]))
+    rows = sorted(best.values(), key=lambda r: (r[5], r[4], r[0], r[1], r[8]))
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write("kind\tname\tlon\tlat\tcommune\tprovince\tconfidence\tconfirmed_by\tsource\n")
         for r in rows:
