@@ -1,6 +1,7 @@
 #!/bin/bash
 # Rebuild build/extra-places.tsv from a release of Overture Maps (https://docs.overturemaps.org/release/latest/).
-# The file is committed: this is only needed for newer places or other provinces (build/pick_places.py).
+# The file is committed: this is only needed for newer places or other rules (build/pick_places.py).
+# It is replaced as a whole: compare it with git diff, and repeat corrections made by hand.
 # Needs Docker and the output of scripts/build.sh, for the communes and streets.
 #
 #   scripts/update-extra-places.sh 2026-12-16.0 [out-vietnam]

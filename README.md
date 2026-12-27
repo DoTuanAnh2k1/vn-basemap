@@ -25,7 +25,7 @@ July 2025. Output is PMTiles plus a MapLibre style, served by tileserver-gl.*
 - **Biển Đông** chỉ mang tên tiếng Việt. Tên tiếng Trung của núi ngầm, bãi ngầm trên biển được bỏ.
 - **Rạn san hô, bãi cạn** có lớp tile riêng, vì schema OpenMapTiles không có.
 - **Hành chính hiện hành**: nhãn 34 tỉnh/thành và cấp xã sinh từ ranh OSM, bỏ nhãn tỉnh cũ.
-- **Tìm địa điểm và tra xã, tỉnh** ngay trên máy: khoảng 265.000 địa điểm, gõ có dấu hay không dấu đều
+- **Tìm địa điểm và tra xã, tỉnh** ngay trên máy: khoảng 290.000 địa điểm, gõ có dấu hay không dấu đều
   được, bấm lên bản đồ để biết điểm đó thuộc xã, phường nào.
 - **Nền sáng và nền tối**, cùng một bộ tile.
 - **Offline**: tile, font, sprite, dữ liệu tìm kiếm đều nằm trong một gói.
@@ -173,9 +173,9 @@ Trang mẫu chép về dùng ngay cho Leaflet, OpenLayers, MapLibre, React và F
 
 Gõ viết tắt hay đầy đủ đều được: `THPT`, `THCS`, `UBND`, `BV`, `ĐH`, `QL`...
 
-Tên và vị trí lấy từ OpenStreetMap. Riêng Lai Châu, Hà Nội, Lâm Đồng, Hải Phòng, TP Hồ Chí Minh và Ninh Bình có thêm
-trường học, y tế, trụ sở, chợ, nơi thờ tự... từ [Overture Maps](https://overturemaps.org), chưa được khảo sát thực địa: có điểm
-lệch vài trăm mét, một số ít lệch xa hơn. Chữ "(cũ)" là trụ sở của xã, huyện trước 1/7/2025. Vẫn có nơi còn thiếu, và chưa tìm được theo số nhà. Ranh giới xã chỉ để
+Tên và vị trí lấy từ OpenStreetMap. Trường học, y tế, trụ sở, chợ, nơi thờ tự... mà OpenStreetMap chưa có thì lấy thêm từ
+[Overture Maps](https://overturemaps.org), ở cả 34 tỉnh, thành. Các điểm thêm này chưa được khảo sát thực địa. So với những nơi
+OpenStreetMap cũng có, một nửa lệch dưới 50 m, khoảng 1/8 lệch trên 500 m, 4% lệch trên 2 km. Chữ "(cũ)" là trụ sở của xã, huyện trước 1/7/2025. Vẫn có nơi còn thiếu, và chưa tìm được theo số nhà. Ranh giới xã chỉ để
 tham khảo, không thay cho hồ sơ địa giới.
 
 ## Tiện ích GIS tuỳ chọn
@@ -225,7 +225,7 @@ Bản chỉ Việt Nam: thêm `--vietnam-only` khi dựng, kết quả ở `out-
 | Tên, vị trí nhãn đảo và quần đảo | `build/sovereignty-labels.geojson` |
 | Màu sắc, cỡ chữ, thứ tự lớp | `build/build_style.py`, `build/base-style.json` |
 | Màu nền tối | `build/dark_style.py` |
-| Thêm, sửa, xoá địa điểm mà OSM thiếu | `build/extra-places.tsv` (cách chọn: `build/pick_places.py`) |
+| Địa điểm bổ sung ngoài OSM | `build/extra-places.tsv`, cách chọn ở `build/pick_places.py`, lấy bản mới bằng `scripts/update-extra-places.sh` |
 | Địa điểm nào tìm được, thứ tự ưu tiên | `build/place_index.py`, `web/files/vn-places.js` |
 | Trang bản đồ | `web/` |
 | Vùng phủ (phải dựng đầy đủ lại) | cả `build/coverage.geojson` và `build/coverage.poly` |
@@ -255,7 +255,9 @@ Mọi góp ý và pull request đều được hoan nghênh, viết tiếng Vi�
   kèm vị trí và nguồn.
 - **Sai đường, nhà cửa, địa danh khác**: sửa thẳng trên [OpenStreetMap](https://www.openstreetmap.org/fixthemap),
   bản đồ này sẽ có ở lần dựng sau.
-- **Gửi code**: tạo nhánh, sửa, dựng thử rồi mở pull request. Code, comment và commit viết tiếng Anh.
+- **Trường, trạm y tế, trụ sở... sai vị trí hoặc không còn**: nếu OpenStreetMap không có điểm đó thì nó nằm trong
+  `build/extra-places.tsv`. Sửa hoặc xoá dòng tương ứng, hoặc mở issue.
+- **Gửi code**: tạo nhánh từ `develop`, sửa, dựng thử rồi mở pull request. Code, comment và commit viết tiếng Anh.
   Không cần tải planet:
 
 ```bash
