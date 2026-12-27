@@ -38,7 +38,7 @@ for (const [query, name, n] of [
   ['THPT Mường Kim', 'Trung học phổ thông Mường Kim', 1],
   ['UBND xã Pha Mu', 'Ủy ban nhân dân xã Pha Mu (cũ)', 1],
   ['THCS Ngọc Chấn', 'Trường Trung học cơ sở Ngọc Chấn', 1],
-  ['ben xe meo vac', 'Bến xe Mèo Vạc', 1],
+  ['khach san co to van chay', 'Khách sạn Cô Tô Vàn Chảy', 1],
   ['Bảo tàng Gấu Teddy Phú Quốc', 'Bảo tàng Gấu Teddy Phú Quốc', 1]
 ]) {
   const found = await places.search(query)

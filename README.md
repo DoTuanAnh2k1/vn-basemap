@@ -25,7 +25,7 @@ July 2025. Output is PMTiles plus a MapLibre style, served by tileserver-gl.*
 - **Biển Đông** chỉ mang tên tiếng Việt. Tên tiếng Trung của núi ngầm, bãi ngầm trên biển được bỏ.
 - **Rạn san hô, bãi cạn** có lớp tile riêng, vì schema OpenMapTiles không có.
 - **Hành chính hiện hành**: nhãn 34 tỉnh/thành và cấp xã sinh từ ranh OSM, bỏ nhãn tỉnh cũ.
-- **Tìm địa điểm và tra xã, tỉnh** ngay trên máy: khoảng 265.000 địa điểm, gõ có dấu hay không dấu đều
+- **Tìm địa điểm và tra xã, tỉnh** ngay trên máy: khoảng 290.000 địa điểm, gõ có dấu hay không dấu đều
   được, bấm lên bản đồ để biết điểm đó thuộc xã, phường nào.
 - **Nền sáng và nền tối**, cùng một bộ tile.
 - **Offline**: tile, font, sprite, dữ liệu tìm kiếm đều nằm trong một gói.
