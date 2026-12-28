@@ -126,7 +126,7 @@ For the maintainer. A version is the date and time, for example `2026.1223.1414`
 1. Branch `release-<version>` from `develop`, push it, and run
    `gh workflow run release.yml --ref release-<version> -f version=<version>`. It builds and checks both maps and makes a draft release.
 2. Look at the images of the run, Hoang Sa and Truong Sa first.
-3. Put the version, the file name (`FILE`, it ends in `.tar.gz` now) and the SHA-256 of each map into `compose.yml` and `compose.vietnam.yml`. Commit.
+3. Put the version and the SHA-256 of each map into `compose.yml` and `compose.vietnam.yml`. Commit.
 4. Complete the notes and publish the draft. The installation check of the pull request downloads the maps, so it needs the
    published release.
 5. Merge the branch into `main`, and into `develop`.
