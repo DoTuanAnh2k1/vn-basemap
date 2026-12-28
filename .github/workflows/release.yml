@@ -5,7 +5,8 @@ name: Release map
 #
 #   gh workflow run release.yml --ref <branch> -f version=2026.1223.1500
 #
-# Afterwards: put the version, the file names and both checksums into compose.yml and compose.vietnam.yml, then publish.
+# Afterwards: put the version, the file names and both checksums into compose.yml and compose.vietnam.yml,
+# and follow "Releases" in CONTRIBUTING.md: a pre-release first, the latest one when its installation is checked.
 on:
   workflow_dispatch:
     inputs:
