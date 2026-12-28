@@ -48,6 +48,8 @@ py() { in_docker "$IMG_PY" python "$@"; }
 planetiler() { in_docker -e JAVA_TOOL_OPTIONS=-Xmx12g ghcr.io/onthegomap/planetiler:0.11.2 "$@"; }
 
 mkdir -p pt-data/sources region/tmp "$OUT"
+# First, so that a server that is down stops the build at once and not at its end.
+step "download fonts, sprite and MapLibre" scripts/download-assets.sh
 # Planetiler's auxiliary data (coastline, Natural Earth, lakes) is downloaded on the first run.
 FETCH_AUX=false; [ -f pt-data/sources/water_polygons.parquet ] || FETCH_AUX=true
 
@@ -104,7 +106,6 @@ step "reef tiles" planetiler /w/build/reefs.yml --osm_path=/w/$DATA --output=/w/
 step "style" py build/build_style.py build/base-style.json build/sovereignty-labels.geojson $OUT/admin-labels.geojson $OUT/style.json $OUT/style-dark.json
 
 # Self-hosted fonts and sprite
-step "download fonts and sprite" scripts/download-assets.sh
 rm -rf "$OUT/fonts" "$OUT/sprites" && mkdir -p "$OUT/fonts" "$OUT/sprites/vn"
 unzip -q -o sources/fonts/noto-sans.zip "Noto Sans Regular/*" "Noto Sans Bold/*" "Noto Sans Italic/*" -d "$OUT/fonts"
 cp sources/maplibre/* "$OUT/files/"
