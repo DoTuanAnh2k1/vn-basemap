@@ -252,7 +252,7 @@ async function open (p) {
   if (p.type === 'Tọa độ') {
     const unit = await places.locate(p.lon, p.lat).catch(() => null)
     if (id !== request) return
-    if (unit) showPopup(at, p.name, [area(unit)])
+    if (unit) showPopup(at, unit.commune, [unit.province])
   }
   if (isCommune(p)) {
     const unit = await places.locate(p.lon, p.lat).catch(() => null)

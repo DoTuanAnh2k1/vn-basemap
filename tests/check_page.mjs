@@ -34,11 +34,16 @@ try {
 
   // A point of the map says what it is. The first hospital, school... on the screen, wherever it is.
   await jump(105.8412, 21.0025, 17)
-  const poi = await chrome.run(`(() => {
-    const layers = map.getStyle().layers.filter(l => l['source-layer'] === 'poi' && l.type === 'symbol').map(l => l.id)
-    const f = map.queryRenderedFeatures([[400, 150], [1000, 700]], { layers }).find(f => f.properties.name)
-    return f && { ...map.project(f.geometry.coordinates), name: f.properties['name:vi'] || f.properties.name }
-  })()`)
+  // Labels come a moment after their tiles.
+  let poi
+  for (let i = 0; i < 60 && !poi; i++) {
+    await sleep(500)
+    poi = await chrome.run(`(() => {
+      const layers = map.getStyle().layers.filter(l => l['source-layer'] === 'poi' && l.type === 'symbol').map(l => l.id)
+      const f = map.queryRenderedFeatures([[400, 150], [1000, 700]], { layers }).find(f => f.properties.name)
+      return f && { ...map.project(f.geometry.coordinates), name: f.properties['name:vi'] || f.properties.name }
+    })()`)
+  }
   check(poi, 'there is a place on the screen')
   if (poi) {
     await chrome.click(poi.x, poi.y, 2000)
