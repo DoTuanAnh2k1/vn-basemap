@@ -1,0 +1,43 @@
+name: Địa điểm sai / Wrong place
+description: Trường, bệnh viện, chợ, cơ quan... sai vị trí, sai tên hoặc không còn nữa
+title: "Địa điểm sai: "
+labels: [map-data]
+body:
+  - type: input
+    id: place
+    attributes:
+      label: Địa điểm / Place
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Tọa độ trên bản đồ / Coordinates on the map
+      placeholder: 21.00125, 105.84120
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: Sai ở đâu? / What is wrong?
+      options:
+        - Sai vị trí / Position
+        - Sai tên / Name
+        - Không còn nữa / Gone
+        - Khác / Other
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: Đúng ra là gì? / What should it be?
+      description: Tên đúng, hoặc toạ độ đúng (bấm vào chỗ đúng trên bản đồ rồi "Chép tọa độ")
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Bạn biết từ đâu? / How do you know?
+      description: Đã đến tận nơi, trang web của nơi đó, văn bản... Không lấy từ Google Maps
+    validations:
+      required: true

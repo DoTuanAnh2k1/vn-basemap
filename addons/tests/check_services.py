@@ -163,6 +163,8 @@ def check_gis(features="http://localhost:8083", tiles="http://localhost:8084"):
     check("Đặc khu Hoàng Sa" in [f["properties"]["full_name"] for f in found], f"{len(found)} communes of Đà Nẵng, with Hoàng Sa")
     found = items("functions/nearby", lon=105.8525, lat=21.0288, radius=1000, tag="amenity", value="cafe")
     check(found and found[0]["properties"]["kind"] == "cafe", f"{len(found)} cafés near Hoàn Kiếm lake")
+    found = items("functions/nearby", lon=103.8524, lat=21.8539, radius=500, tag="amenity", value="school")
+    check("Trung học phổ thông Mường Kim" in [f["properties"]["name"] for f in found], "a place of build/extra-places.tsv")
     # Same reference values as vn2000.test.mjs. In Ho Chi Minh City PROJ would choose other parameters by itself.
     for name, lon, lat, x, y, meridian in (("Trường Sa Lớn", 111.92, 8.645, 957952.93549, 903962.40855, 108.25),
                                            ("Phú Lâm", 112.339, 16.834, 1867548.55246, 989285.32493, 107.75),

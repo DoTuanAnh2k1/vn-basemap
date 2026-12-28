@@ -8,4 +8,9 @@ __pycache__/
 /.env
 /addons/*/.env
 /images/
+/map/
+/map-vietnam/
+/map*.part
 /addons/data/out/
+/CLAUDE.md
+/.claude/

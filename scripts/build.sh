@@ -48,6 +48,8 @@ py() { in_docker "$IMG_PY" python "$@"; }
 planetiler() { in_docker -e JAVA_TOOL_OPTIONS=-Xmx12g ghcr.io/onthegomap/planetiler:0.11.2 "$@"; }
 
 mkdir -p pt-data/sources region/tmp "$OUT"
+# First, so that a server that is down stops the build at once and not at its end.
+step "download fonts, sprite and MapLibre" scripts/download-assets.sh
 # Planetiler's auxiliary data (coastline, Natural Earth, lakes) is downloaded on the first run.
 FETCH_AUX=false; [ -f pt-data/sources/water_polygons.parquet ] || FETCH_AUX=true
 
@@ -62,8 +64,15 @@ clean_region "$OUT/admin-labels.geojson"
 
 # 3. Offline search and commune lookup, the same for both maps: only places in Vietnam
 step "extract places" osm extract -p region/vietnam.geojson region/final.osm.pbf -o region/places.osm.pbf -O
-step "filter named objects" osm tags-filter region/places.osm.pbf nwr/name -o region/named.osm.pbf -O
-step "place index" py build/place_index.py region/admin.geojsonseq $OUT/admin-labels.geojson region/named.osm.pbf build/sovereignty-areas.geojson build/sovereignty-labels.geojson $OUT/files
+# Besides names: house numbers, and the kinds in UNNAMED of build/place_index.py.
+step "filter named objects" osm tags-filter region/places.osm.pbf nwr/name nwr/addr:housenumber \
+  nwr/amenity=fuel,charging_station,atm,pharmacy,parking,toilets -o region/named.osm.pbf -O
+# Places that OSM lacks, see build/pick_places.py. addons/data/prepare.sh does the same.
+step "find extra places" py build/add_places.py build/extra-places.tsv region/named.osm.pbf region/extra.osm.pbf
+step "add to the places" osm merge region/named.osm.pbf region/extra.osm.pbf -o region/named-all.osm.pbf -O
+step "add to the map" osm merge region/final.osm.pbf region/extra.osm.pbf -o region/final-all.osm.pbf -O
+mv region/final-all.osm.pbf region/final.osm.pbf
+step "place index" py build/place_index.py region/admin.geojsonseq $OUT/admin-labels.geojson region/named-all.osm.pbf build/sovereignty-areas.geojson build/sovereignty-labels.geojson $OUT/files
 cp web/files/* "$OUT/files/"
 step "check places" in_docker --entrypoint node "$IMG_TILESERVER" tests/check_places.mjs "$OUT/files"
 
@@ -97,9 +106,11 @@ step "reef tiles" planetiler /w/build/reefs.yml --osm_path=/w/$DATA --output=/w/
 step "style" py build/build_style.py build/base-style.json build/sovereignty-labels.geojson $OUT/admin-labels.geojson $OUT/style.json $OUT/style-dark.json
 
 # Self-hosted fonts and sprite
-step "download fonts and sprite" scripts/download-assets.sh
 rm -rf "$OUT/fonts" "$OUT/sprites" && mkdir -p "$OUT/fonts" "$OUT/sprites/vn"
 unzip -q -o sources/fonts/noto-sans.zip "Noto Sans Regular/*" "Noto Sans Bold/*" "Noto Sans Italic/*" -d "$OUT/fonts"
+cp sources/maplibre/* "$OUT/files/"
+# Most of the size of the fonts is Chinese, Japanese and Korean: keep the characters that the map has.
+step "trim fonts" py build/trim_fonts.py "$DATA" "$OUT/fonts"
 for f in ofm.json ofm.png ofm@2x.json ofm@2x.png; do cp "sources/sprite/$f" "$OUT/sprites/vn/${f/ofm/sprite}"; done
 
 # 5. Check

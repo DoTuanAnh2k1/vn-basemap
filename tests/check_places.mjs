@@ -23,7 +23,23 @@ for (const [query, name, n] of [
   ['đảo song tử tây', 'Đảo Song Tử Tây', 1],
   ['phuong ben thanh', 'Phường Bến Thành', 1],
   ['ho hoan kiem', 'Hồ Hoàn Kiếm', 3],
-  ['sân bay nội bài', 'Sân bay Quốc tế Nội Bài', 5]
+  ['sân bay nội bài', 'Sân bay Quốc tế Nội Bài', 5],
+  // Abbreviations: OSM has the full name of some places and the abbreviation of others.
+  ['THPT Quang Trung - Đống Đa', 'Trường Trung học phổ thông Quang Trung - Đống Đa', 1],
+  ['thpt quang trung dong da', 'Trường Trung học phổ thông Quang Trung - Đống Đa', 1],
+  ['Quang Trung Đống Đa', 'Trường Trung học phổ thông Quang Trung - Đống Đa', 1],
+  ['THPT Kim Liên', 'Trường Trung học phổ thông Kim Liên', 1],
+  ['BV Bạch Mai', 'Bệnh viện Bạch Mai', 1],
+  ['ĐH Bách khoa Hà Nội', 'Đại học Bách khoa Hà Nội', 1],
+  ['tp da nang', 'Thành phố Đà Nẵng', 1],
+  ['Ủy ban nhân dân phường Đống Đa', 'Đảng ủy - HĐND - UBND phường Đống Đa', 3],
+  // From build/extra-places.tsv
+  ['THPT Than Uyên', 'Trường Trung học phổ thông Than Uyên', 1],
+  ['THPT Mường Kim', 'Trung học phổ thông Mường Kim', 1],
+  ['UBND xã Pha Mu', 'Ủy ban nhân dân xã Pha Mu (cũ)', 1],
+  ['THCS Ngọc Chấn', 'Trường Trung học cơ sở Ngọc Chấn', 1],
+  ['khach san co to van chay', 'Khách sạn Cô Tô Vàn Chảy', 1],
+  ['Bảo tàng Gấu Teddy Phú Quốc', 'Bảo tàng Gấu Teddy Phú Quốc', 1]
 ]) {
   const found = await places.search(query)
   check(found.slice(0, n).some(p => p.name === name), `search "${query}" -> ${name}`, found.map(p => p.name))
@@ -44,6 +60,29 @@ for (const [what, lon, lat, commune, province] of [
     r && [r.commune, r.province])
 }
 check(await places.locate(102.6, 17.96) === null, 'Vientiane is outside')
+
+// Places by kind
+for (const { id } of await places.kinds()) {
+  const found = await places.nearby(id, [105.8524, 21.0288])
+  check(found.length && found.every((p, i) => p.distance >= (found[i - 1]?.distance ?? 0)), `nearby ${id} in Hanoi: ${found.length}`)
+}
+const fuel = await places.nearby('fuel', [103.4558, 22.3964], { radius: 50000 })
+check(fuel.length > 2, 'fuel around Lai Chau', fuel)
+check((await places.nearby('health', [106.698, 10.7725]))[0].distance < 1500, 'a hospital near Ben Thanh')
+
+// House numbers: some of those in the files are found again
+const { houses } = await places.load('search/index.json')
+let count = 0
+for (let i = 0; i < houses; i++) {
+  const streets = Object.values(await places.load(`house/${i}.json`)).flat()
+  count += streets.reduce((n, [, , list]) => n + list.length, 0)
+  if (i % 16) continue
+  const [street, , [[number, lon, lat]]] = streets.find(([s, , list]) => /^(Đường |Phố )?\p{L}+ \p{L}+$/u.test(s) && /^\d+$/.test(list[0][0]))
+  const found = await places.search(`${number} ${street}`, { near: [lon, lat] })
+  check(found[0]?.type === 'Số nhà' && found[0].name.startsWith(`${number} `) && Math.hypot(found[0].lon - lon, found[0].lat - lat) < 0.05,
+    `search "${number} ${street}"`, found)
+}
+check(count > 30000, `house numbers: ${count}`)
 
 // Administrative units
 const index = await places.load('search/index.json')

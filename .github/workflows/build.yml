@@ -4,10 +4,10 @@ name: Build map
 # The full map can be built by hand from the Actions tab.
 on:
   pull_request:
-    paths: [build/**, docker/**, scripts/**, tests/**, web/**, .github/workflows/build.yml]
+    paths: [build/**, docker/**, scripts/**, tests/**, web/**, serve.py, .github/workflows/build.yml]
   push:
     branches: [main]
-    paths: [build/**, docker/**, scripts/**, tests/**, web/**, .github/workflows/build.yml]
+    paths: [build/**, docker/**, scripts/**, tests/**, web/**, serve.py, .github/workflows/build.yml]
   workflow_dispatch:
     inputs:
       full:
@@ -46,9 +46,26 @@ jobs:
         run: |
           scripts/package.sh 0.0.1 "$OUT"
           scripts/render-offline.sh images "$OUT"
+      # Unpacked in the image of compose.yml, whose tar is not GNU tar.
+      - name: Use the page of the packaged map
+        run: |
+          mkdir map
+          cp "$OUT"/vn-basemap*-0.0.1.tar.gz map/map.part
+          docker run --rm -v "$PWD/map:/data" -w /data alpine:3.22 sh -c 'tar -xf map.part && rm map.part'
+          sudo chown -R "$(id -u)" map
+          docker run -d --name map -p 8080:8080 -v "$PWD/map:/data:ro" maptiler/tileserver-gl:v5.6.0 --config /data/config.json
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
+          node --experimental-websocket tests/check_page.mjs http://localhost:8080 images/page
+      - name: Use it without Docker
+        run: |
+          python3 map/serve.py --port 8081 &
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8081/health
+          node --experimental-websocket tests/check_page.mjs http://localhost:8081 images/serve
+          python3 tests/check_serve.py http://localhost:8080 http://localhost:8081
       - name: Upload images
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: map-images
-          path: images/*.png
+          path: images/**/*.png
           retention-days: 14
