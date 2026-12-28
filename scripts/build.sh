@@ -62,7 +62,9 @@ clean_region "$OUT/admin-labels.geojson"
 
 # 3. Offline search and commune lookup, the same for both maps: only places in Vietnam
 step "extract places" osm extract -p region/vietnam.geojson region/final.osm.pbf -o region/places.osm.pbf -O
-step "filter named objects" osm tags-filter region/places.osm.pbf nwr/name -o region/named.osm.pbf -O
+# Besides names: house numbers, and the kinds in UNNAMED of build/place_index.py.
+step "filter named objects" osm tags-filter region/places.osm.pbf nwr/name nwr/addr:housenumber \
+  nwr/amenity=fuel,charging_station,atm,pharmacy,parking,toilets -o region/named.osm.pbf -O
 # Places that OSM lacks, see build/pick_places.py. addons/data/prepare.sh does the same.
 step "find extra places" py build/add_places.py build/extra-places.tsv region/named.osm.pbf region/extra.osm.pbf
 step "add to the places" osm merge region/named.osm.pbf region/extra.osm.pbf -o region/named-all.osm.pbf -O
@@ -105,6 +107,9 @@ step "style" py build/build_style.py build/base-style.json build/sovereignty-lab
 step "download fonts and sprite" scripts/download-assets.sh
 rm -rf "$OUT/fonts" "$OUT/sprites" && mkdir -p "$OUT/fonts" "$OUT/sprites/vn"
 unzip -q -o sources/fonts/noto-sans.zip "Noto Sans Regular/*" "Noto Sans Bold/*" "Noto Sans Italic/*" -d "$OUT/fonts"
+cp sources/maplibre/* "$OUT/files/"
+# Most of the size of the fonts is Chinese, Japanese and Korean: keep the characters that the map has.
+step "trim fonts" py build/trim_fonts.py "$DATA" "$OUT/fonts"
 for f in ofm.json ofm.png ofm@2x.json ofm@2x.png; do cp "sources/sprite/$f" "$OUT/sprites/vn/${f/ofm/sprite}"; done
 
 # 5. Check

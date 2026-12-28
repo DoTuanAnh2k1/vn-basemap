@@ -3,7 +3,9 @@
 //   import { VnPlaces } from 'http://localhost:8080/files/vn-places.js'
 //   const places = new VnPlaces('http://localhost:8080/files/')
 //   await places.search('nguyen hue da nang')   // [{ name, type, lon, lat, commune, province }, ...]
+//   await places.search('12 nguyen hue')        // house numbers too, where OpenStreetMap has them
 //   await places.locate(108.22, 16.07)          // { commune, province, geometry } or null
+//   await places.nearby('fuel', [108.22, 16.07])  // the closest first, see kinds() for the others
 //
 // Everything is a static JSON file made by build/place_index.py, fetched on demand and kept in memory.
 
@@ -45,15 +47,19 @@ const ABBREVIATIONS = Object.entries({
 // Lower case with diacritics, only spaces between words.
 const plain = s => s.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
+/** Words with their abbreviations written out. */
+const writeOut = words => words.map((w, i) => {
+  const key = fold(w)
+  // Two letters at the end may be the start of a longer word: "th" of "thanh".
+  if (key.length < 3 && i === words.length - 1) return w
+  return ABBREVIATIONS.find(a => a.shortKey === key)?.full || w
+})
+
 /** The text as typed, with its abbreviations written out, and with its long forms abbreviated. */
 function spellings (text) {
   const words = plain(text).split(' ')
   const keys = words.map(fold)
-  const long = words.map((w, i) => {
-    // Two letters at the end may be the start of a longer word: "th" of "thanh".
-    if (keys[i].length < 3 && i === words.length - 1) return w
-    return ABBREVIATIONS.find(a => a.shortKey === keys[i])?.full || w
-  })
+  const long = writeOut(words)
   const short = []
   for (let i = 0; i < words.length;) {
     const a = ABBREVIATIONS.find(({ fullKey }) => fullKey.every((w, n) => keys[i + n] === w))
@@ -61,6 +67,32 @@ function spellings (text) {
     i += a ? a.fullKey.length : 1
   }
   return [...new Set([words, long, short].map(w => w.join(' ')))]
+}
+
+const HOUSE = /^\s*(?:số\s+nhà\s+|số\s+|so\s+nha\s+|so\s+)?(\d+[a-z]?(?:\s?[/-]\s?\d+[a-z]?)*)[\s,]+(.*\S)/iu
+const houseKey = number => number.toLowerCase().replace(/\s+/g, '')
+// The next two are the same in build/place_index.py.
+const streetKey = street => street.replace(/^(duong|pho) (?=.)/, '')
+const houseFile = (key, files) => [...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 65521, 0) % files
+
+/** Metres between two points, good enough within Vietnam. */
+function metres (a, b) {
+  const rad = Math.PI / 180
+  return Math.hypot((a[0] - b[0]) * 111320 * Math.cos((a[1] + b[1]) / 2 * rad), (a[1] - b[1]) * 110574)
+}
+
+/**
+ * [lon, lat] of a text like "21.0285, 105.8542" or 21°01'42"N 105°51'15"E, null for any other text or a place off
+ * the map. The order does not matter: no latitude of the map can be a longitude of it.
+ */
+export function parseCoordinates (text) {
+  const number = String.raw`([+-]?\d{1,3}(?:[.,]\d+)?)\s*(?:°\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*['′’]\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*(?:"|″|”|'')\s*)?)?)?\s*([NSEWBĐ])?`
+  const m = text.trim().replace(/^\(|\)$/g, '').match(new RegExp(`^${number}(?:\\s*[,;]\\s*|\\s+|(?<=[NSEWBĐ]))${number}$`, 'iu'))
+  if (!m) return null
+  const value = i => [m[i], m[i + 1], m[i + 2]].reduce((sum, x, n) => sum + (x ? Number(x.replace(',', '.')) / 60 ** n : 0), 0)
+  const [a, b] = [value(1), value(5)]
+  const onMap = (lon, lat) => lon >= 100 && lon <= 118.8 && lat >= 4 && lat <= 24.5
+  return onMap(b, a) ? [b, a] : onMap(a, b) ? [a, b] : null
 }
 
 function inRing (x, y, ring) {
@@ -97,13 +129,87 @@ export class VnPlaces {
   async search (text, { limit = 8, near = null } = {}) {
     if (!fold(text)) return []
     const index = await this.load('search/index.json')
+    const [houses, street] = await this.houses(index, text, near)
     const found = new Map()
     const size = plain(text).split(' ').length
     for (const places of await Promise.all(spellings(text).map(s => this.match(index, s, near, size)))) {
       for (const [key, place] of places) if (!(found.get(key)?.score >= place.score)) found.set(key, place)
     }
-    return [...found.values()].sort((a, b) => b.score - a.score || a.name.length - b.name.length)
-      .slice(0, limit).map(({ score, ...place }) => place)
+    const others = [...found.values()].sort((a, b) => b.score - a.score || a.name.length - b.name.length)
+      .map(({ score, ...place }) => place)
+    // A number that OpenStreetMap lacks: the street, then the closest numbers it has.
+    if (street && !houses.exact && !others.length) others.push(...(await this.search(street, { limit: 3, near })))
+    return (houses.exact ? [...houses.found, ...others] : [...others, ...houses.found]).slice(0, limit)
+  }
+
+  /** Houses of "12 nguyen hue, da nang", and the text without the number. */
+  async houses (index, text, near) {
+    const none = { exact: false, found: [] }
+    const [, number, rest] = text.match(HOUSE) || []
+    if (!number || !index.houses) return [none, null] // a map from before house numbers
+    // "quận 1" and the like are not in the areas any more.
+    const words = fold(writeOut(plain(rest).split(' ')).join(' ')).replace(/ (quan|q) ?\d+\b/g, '').split(' ')
+    const wanted = houseKey(number)
+    // Where the street ends and the area starts is not known. The longest street that exists wins.
+    const ends = words.map((_, i) => i + 1).slice(0, 8).reverse()
+    const files = await Promise.all(ends.map(async n => {
+      const key = streetKey(words.slice(0, n).join(' '))
+      return (await this.load(`house/${houseFile(key, index.houses)}.json`))[key] || []
+    }))
+    for (const [i, streets] of files.entries()) {
+      const area = words.slice(ends[i])
+      const found = []
+      for (const [street, unit, houses] of streets) {
+        const [commune, province] = index.admin[unit]
+        const areaWords = fold(`${commune} ${province}`).split(' ')
+        if (!area.every((w, n) => areaWords.some(x => x === w || (n === area.length - 1 && x.startsWith(w))))) continue
+        for (const [n, lon, lat] of houses) {
+          const off = houseKey(n) === wanted ? 0 : 1 + Math.abs(parseInt(n.match(/\d+/)) - parseInt(wanted))
+          const far = near ? metres(near, [lon, lat]) : 0
+          found.push({ off, far, place: { name: `${n} ${street}`, type: 'Số nhà', lon, lat, commune, province } })
+        }
+      }
+      if (!found.length) continue
+      const exact = found.filter(h => !h.off).sort((a, b) => a.far - b.far)
+      const close = exact.length ? exact : found.filter(h => h.off <= 20).sort((a, b) => a.off - b.off || a.far - b.far).slice(0, 3)
+      return [{ exact: exact.length > 0, found: close.map(h => h.place) }, rest]
+    }
+    return [none, rest]
+  }
+
+  /** What nearby() knows: [{ id, label }, ...] */
+  async kinds () {
+    return (await this.load('nearby/index.json')).kinds.map(({ id, label }) => ({ id, label }))
+  }
+
+  /** The places of a kind closest to `at`, [lon, lat], within `radius` metres. `distance` is in metres, in a straight line. */
+  async nearby (id, at, { limit = 20, radius = 30000 } = {}) {
+    const [index, { admin }] = await Promise.all([this.load('nearby/index.json'), this.load('search/index.json')])
+    const kind = index.kinds.find(k => k.id === id)
+    if (!kind) throw new Error(`Unknown kind: ${id}`)
+    const { step } = index
+    const cells = kind.cells.map(name => {
+      const [x, y] = name.split('_').map(Number)
+      const clamp = (v, low) => Math.min(Math.max(v, low), low + step)
+      return { name, far: metres(at, [clamp(at[0], x * step), clamp(at[1], y * step)]) }
+    }).filter(c => c.far <= radius).sort((a, b) => a.far - b.far)
+    let found = []
+    for (let i = 0; i < cells.length;) {
+      // Four cells at a time, until no other one can have anything closer.
+      if (found.length >= limit && cells[i].far > found[limit - 1].distance) break
+      const next = cells.slice(i, i + 4)
+      i += next.length
+      for (const entries of await Promise.all(next.map(c => this.load(`nearby/${id}/${c.name}.json`)))) {
+        for (const [name, type, lon, lat, unit] of entries) {
+          const distance = metres(at, [lon, lat])
+          if (distance > radius) continue
+          const [commune, province] = admin[unit]
+          found.push({ name: name || index.types[type], type: index.types[type], lon, lat, commune, province, distance })
+        }
+      }
+      found = found.sort((a, b) => a.distance - b.distance).slice(0, limit)
+    }
+    return found
   }
 
   /** Places with every word of the text in their name or area, and their score. `size`: words the user typed. */

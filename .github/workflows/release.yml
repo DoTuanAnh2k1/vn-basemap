@@ -5,7 +5,7 @@ name: Release map
 #
 #   gh workflow run release.yml --ref <branch> -f version=2026.1223.1500
 #
-# Afterwards: put the version and both checksums into compose.yml and compose.vietnam.yml, then publish.
+# Afterwards: put the version, the file names and both checksums into compose.yml and compose.vietnam.yml, then publish.
 on:
   workflow_dispatch:
     inputs:
@@ -26,8 +26,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - {name: full, options: "", out: out, file: vn-basemap.tar}
-          - {name: vietnam, options: --vietnam-only, out: out-vietnam, file: vn-basemap-vietnam.tar}
+          - {name: full, options: "", out: out, file: vn-basemap.tar.gz}
+          - {name: vietnam, options: --vietnam-only, out: out-vietnam, file: vn-basemap-vietnam.tar.gz}
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -54,7 +54,7 @@ jobs:
         run: |
           scripts/package.sh "$VERSION" "$OUT"
           mkdir upload
-          mv "$OUT/${FILE%.tar}-$VERSION.tar" "upload/$FILE"
+          mv "$OUT/${FILE%.tar.gz}-$VERSION.tar.gz" "upload/$FILE"
           (cd upload && sha256sum "$FILE" | tee "$FILE.sha256")
       - name: Render without network
         run: scripts/render-offline.sh images "$OUT"
@@ -64,7 +64,7 @@ jobs:
           mkdir map && tar -xf "upload/$FILE" -C map && cat map/VERSION.txt
           docker run -d --name map -p 8080:8080 -v "$PWD/map:/data:ro" maptiler/tileserver-gl:v5.6.0 --config /data/config.json
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
-          for path in / /styles/vn/style.json /styles/vn-dark/style.json /styles/vn/wmts.xml /files/vn-places.js /files/map.js /files/search/index.json; do
+          for path in / /styles/vn/style.json /styles/vn-dark/style.json /styles/vn/wmts.xml /files/vn-places.js /files/map.js /files/search/index.json /files/nearby/index.json /files/maplibre-gl.js; do
             curl -fsS -o /dev/null "http://localhost:8080$path" || { echo "missing: $path"; exit 1; }
           done
           for style in vn vn-dark; do
