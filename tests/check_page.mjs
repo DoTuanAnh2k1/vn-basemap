@@ -20,9 +20,15 @@ const jump = async (lon, lat, zoom) => {
   await sleep(500)
   check(await loaded(), `tiles at ${lon}, ${lat}`)
 }
-const middle = async (wait = 1500) => {
+/** Clicks and waits for a popup that was not there before: how long the lookup takes depends on the computer. */
+const clickForPopup = async (x, y) => {
+  await chrome.run(`document.querySelector('.maplibregl-popup-close-button')?.click()`)
+  await chrome.click(x, y)
+  await chrome.until(`document.querySelector('${POPUP}')`, 30)
+}
+const middle = async () => {
   const [x, y] = await chrome.run('(r => [r.width / 2, r.height / 2])(map.getContainer().getBoundingClientRect())')
-  await chrome.click(x, y, wait)
+  await clickForPopup(x, y)
 }
 
 try {
@@ -46,7 +52,7 @@ try {
   }
   check(poi, 'there is a place on the screen')
   if (poi) {
-    await chrome.click(poi.x, poi.y, 2000)
+    await clickForPopup(poi.x, poi.y)
     const popup = await text(POPUP)
     check(popup.startsWith(poi.name), `a click on "${poi.name}" says: ${popup.replaceAll('\n', ' | ')}`)
     check(/Phường .*, Thành phố Hà Nội/.test(popup), 'with its commune')
@@ -69,7 +75,7 @@ try {
   await type('10.7725, 106.698')
   check(await chrome.until(`document.querySelector('${RESULTS}')`, 5), 'coordinates are a result')
   await chrome.run(`document.querySelector('${RESULTS}').click()`)
-  check(await chrome.until(`document.querySelector('${POPUP}')?.innerText.includes('Phường Bến Thành')`, 10), 'and say where that is')
+  check(await chrome.until(`document.querySelector('${POPUP}')?.innerText.includes('Phường Bến Thành')`, 30), 'and say where that is')
   await sleep(4000)
 
   // Nearby
@@ -80,7 +86,7 @@ try {
   check(await visible() >= 10, 'then all')
   await chrome.shot('page-kinds')
   await chrome.run('document.querySelector("#kinds [data-kind=health]").click()')
-  check(await chrome.until(`document.querySelectorAll('${RESULTS}').length > 4`, 10), 'hospitals nearby')
+  check(await chrome.until(`document.querySelectorAll('${RESULTS}').length > 4`, 30), 'hospitals nearby')
   await sleep(1500)
   await loaded()
   const distances = (await chrome.run(`[...document.querySelectorAll('${RESULTS} small')].map(x => x.textContent)`)).map(d => {
@@ -90,8 +96,7 @@ try {
   check(distances.length > 4 && distances.every((d, i) => d >= (distances[i - 1] ?? 0) - 10), `the closest first: ${distances}`)
   await chrome.shot('page-nearby')
   await chrome.run(`document.querySelector('${RESULTS}').click()`)
-  await sleep(2500)
-  check(await text(`${POPUP} strong`), `opens ${await text(`${POPUP} strong`)}`)
+  check(await chrome.until(`document.querySelector('${POPUP} strong')`, 30), `opens ${await text(`${POPUP} strong`)}`)
   await chrome.run('document.querySelector(".theme-button").click()')
   check(await chrome.until('map.getSource("nearby") && map.getLayer("nearby") && map.isStyleLoaded()', 30), 'the points survive the dark style')
   await loaded()
@@ -117,7 +122,7 @@ try {
   await chrome.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 700, deviceScaleFactor: 2, mobile: true })
   await sleep(1000)
   await chrome.run('document.querySelector("#kinds [data-kind=food]").click()')
-  check(await chrome.until(`document.querySelectorAll('${RESULTS}').length > 4`, 10), 'nearby on a phone')
+  check(await chrome.until(`document.querySelectorAll('${RESULTS}').length > 4`, 30), 'nearby on a phone')
   check(await chrome.run('document.documentElement.scrollWidth <= 375'), 'nothing is wider than the phone')
   await sleep(2000)
   await chrome.shot('page-phone')
