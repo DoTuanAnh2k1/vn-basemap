@@ -22,6 +22,7 @@ cp "$OUT/style-dark.json" "$P/styles/vn-dark/style.json"
 cp -r "$OUT/fonts" "$OUT/sprites" "$OUT/files" "$P/"
 cp web/files/* "$P/files/"
 cp web/index.html serve.py "$P/"
+cp LICENSES/maplibre-gl.md "$P/files/maplibre-gl.LICENSE.txt"
 # Same text as ATTRIBUTION in build/build_style.py, for clients that read the TileJSON files.
 CREDIT='© <a href=\"https://openmaptiles.org/\" target=\"_blank\">OpenMapTiles</a>, <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap</a>, <a href=\"https://github.com/DoTuanAnh2k1/vn-basemap\" target=\"_blank\">chronical</a>'
 cat > "$P/config.json" <<JSON
