@@ -61,6 +61,29 @@ for (const [what, lon, lat, commune, province] of [
 }
 check(await places.locate(102.6, 17.96) === null, 'Vientiane is outside')
 
+// Places by kind
+for (const { id } of await places.kinds()) {
+  const found = await places.nearby(id, [105.8524, 21.0288])
+  check(found.length && found.every((p, i) => p.distance >= (found[i - 1]?.distance ?? 0)), `nearby ${id} in Hanoi: ${found.length}`)
+}
+const fuel = await places.nearby('fuel', [103.4558, 22.3964], { radius: 50000 })
+check(fuel.length > 2, 'fuel around Lai Chau', fuel)
+check((await places.nearby('health', [106.698, 10.7725]))[0].distance < 1500, 'a hospital near Ben Thanh')
+
+// House numbers: some of those in the files are found again
+const { houses } = await places.load('search/index.json')
+let count = 0
+for (let i = 0; i < houses; i++) {
+  const streets = Object.values(await places.load(`house/${i}.json`)).flat()
+  count += streets.reduce((n, [, , list]) => n + list.length, 0)
+  if (i % 16) continue
+  const [street, , [[number, lon, lat]]] = streets.find(([s, , list]) => /^(Đường |Phố )?\p{L}+ \p{L}+$/u.test(s) && /^\d+$/.test(list[0][0]))
+  const found = await places.search(`${number} ${street}`, { near: [lon, lat] })
+  check(found[0]?.type === 'Số nhà' && found[0].name.startsWith(`${number} `) && Math.hypot(found[0].lon - lon, found[0].lat - lat) < 0.05,
+    `search "${number} ${street}"`, found)
+}
+check(count > 30000, `house numbers: ${count}`)
+
 // Administrative units
 const index = await places.load('search/index.json')
 check(new Set(index.admin.map(a => a[1])).size === 34, '34 provinces')

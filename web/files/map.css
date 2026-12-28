@@ -22,5 +22,22 @@ body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text) }
 [data-theme=dark] .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1) }
 [data-theme=dark] .maplibregl-ctrl-attrib { background: var(--panel); color: var(--text) }
 [data-theme=dark] .maplibregl-ctrl-attrib a { color: inherit }
-.theme-button svg { display: block; margin: auto; fill: #333 }
+#kinds { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 8px }
+#kinds:empty { display: none }
+#kinds:not(.open) button:nth-child(n+4):not(.more, [aria-pressed=true]) { display: none }
+#kinds button, #measure button, .actions button, .actions a { flex: none; padding: 4px 9px; border: 1px solid var(--line); border-radius: 4px;
+  font: inherit; font-size: 13px; background: none; color: inherit; cursor: pointer; text-decoration: none; white-space: nowrap }
+#kinds button:hover, #measure button:hover, .actions button:hover, .actions a:hover { background: var(--active) }
+#kinds button[aria-pressed=true] { background: #d9480f; border-color: #d9480f; color: #fff }
+.actions { display: flex; gap: 6px; margin-top: 8px }
+#measure { position: absolute; z-index: 2; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+  max-width: calc(100vw - 40px); box-sizing: border-box; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px }
+#measure[hidden] { display: none }
+#measure output { font-weight: 600 }
+@media (max-width: 600px) { #results { max-height: 35vh } }
+.theme-button svg, .measure-button svg { display: block; margin: auto; fill: #333 }
+.measure-button svg { stroke: #333 }
+.maplibregl-ctrl-group button.measure-button[aria-pressed=true] { background: #1c6dd0 }
+.measure-button[aria-pressed=true] svg { stroke: #fff }
+[data-theme=dark] .measure-button svg { stroke: #fff }
 [data-theme=dark] .theme-button svg { fill: #fff }

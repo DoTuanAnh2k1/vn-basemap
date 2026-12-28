@@ -13,8 +13,10 @@ Thank you for helping. Issues and pull requests are welcome in Vietnamese or Eng
 | Colours, fonts, label sizes, what shows at which zoom | `build/build_style.py` |
 | Foreign name or boundary still visible in Hoang Sa or Truong Sa | `build/clean_osm.py`, and add a check to `tests/check_basemap.py` |
 | Foreign name elsewhere in the East Sea | `build/clean_sea.py`, area in `build/east-sea.geojson` |
-| Search results, commune lookup | `build/place_index.py`, `web/files/vn-places.js`, checked by `tests/check_places.mjs` |
-| Map page, dark colours | `web/`, `build/dark_style.py` |
+| Search results, house numbers, places nearby, commune lookup | `build/place_index.py`, `web/files/vn-places.js`, checked by `tests/places.test.mjs` and `tests/check_places.mjs` |
+| Map page | `web/`, checked by `tests/check_page.mjs`. What a kind of place is called: `web/files/poi-types.js` |
+| Dark colours | `build/dark_style.py` |
+| Running without Docker | `serve.py`, checked by `tests/test_map_files.py` and `tests/check_serve.py` |
 | Search API, routing, PostGIS, terrain, WMS, addresses, MCP, HTTP API, demo page, gateway | `addons/`, see [addons/README.md](addons/README.md) |
 | Commune or province changed by a new resolution, in the address conversion | `addons/address/changes.tsv` |
 | Installation | `compose.yml`, `compose.vietnam.yml`, `README.md` |
@@ -60,6 +62,12 @@ docker run --rm -p 8080:8080 -v "$PWD/out/package:/data:ro" \
 
 Then open http://localhost:8080. Check Hoang Sa and Truong Sa at zoom 5, 7 and 9:
 labels compete for space, so a style change elsewhere can hide one of them.
+
+`python3 serve.py --dir out/package` opens the same page without Docker. To use the page in a headless Chrome, with Node 22:
+
+```bash
+node tests/check_page.mjs http://localhost:8080 images/page    # CHROME=/path/to/chrome if it is not google-chrome
+```
 
 Changed the coverage area? The ready-cut region does not extend past it, so run
 `scripts/build.sh` without `--from-region`.
@@ -118,7 +126,7 @@ For the maintainer. A version is the date and time, for example `2026.1223.1414`
 1. Branch `release-<version>` from `develop`, push it, and run
    `gh workflow run release.yml --ref release-<version> -f version=<version>`. It builds and checks both maps and makes a draft release.
 2. Look at the images of the run, Hoang Sa and Truong Sa first.
-3. Put the version and the SHA-256 of each map into `compose.yml` and `compose.vietnam.yml`. Commit.
+3. Put the version, the file name (`FILE`, it ends in `.tar.gz` now) and the SHA-256 of each map into `compose.yml` and `compose.vietnam.yml`. Commit.
 4. Complete the notes and publish the draft. The installation check of the pull request downloads the maps, so it needs the
    published release.
 5. Merge the branch into `main`, and into `develop`.

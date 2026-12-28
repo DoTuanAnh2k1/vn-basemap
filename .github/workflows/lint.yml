@@ -18,14 +18,14 @@ jobs:
         run: shellcheck --severity=warning scripts/*.sh addons/*/*.sh addons/gis/sql/*.sh
       - name: Python
         run: |
-          pipx run ruff==0.14.0 check --select E9,F build tests addons
-          python3 -m unittest addons/tests/test_mcp.py addons/tests/test_api.py tests/test_extra_places.py
+          pipx run ruff==0.14.0 check --select E9,F build tests addons serve.py
+          python3 -m unittest addons/tests/test_mcp.py addons/tests/test_api.py tests/test_extra_places.py tests/test_map_files.py
       - name: Address conversion
         run: python3 -m unittest addons/tests/test_address.py
       - name: JavaScript
         run: |
           for f in web/files/*.js tests/*.mjs examples/*.mjs addons/*/www/*.mjs addons/tests/*.mjs; do node --check --input-type=module < "$f"; done
-          node --test addons/tests/*.test.mjs
+          node --test addons/tests/*.test.mjs tests/*.test.mjs
       # The clients are thrown away: this shows that generators can read the file.
       - name: OpenAPI
         run: |

@@ -4,14 +4,17 @@
     python place_index.py admin.geojsonseq admin-labels.geojson named.osm.pbf sovereignty-areas.geojson \
         sovereignty-labels.geojson <out-dir>
 
-named.osm.pbf holds the named objects of Vietnam with the nodes they refer to. Read by
-web/files/vn-places.js. Output:
+named.osm.pbf holds the objects of Vietnam with a name or a house number, and the kinds of UNNAMED below,
+with the nodes they refer to. Read by web/files/vn-places.js. Output:
 
-  search/index.json    {types, admin: [[commune, province]], words: {word: [bucket, best rank]}}
+  search/index.json    {types, admin: [[commune, province]], houses: number of files, words: {word: [bucket, best rank]}}
   search/<bucket>.json {word: [[name, type, lon, lat, admin, rank, other names], ...]}
   admin/index.json     {step, group, cells: [...]}
   admin/<x>_<y>.json   what each commune covers of that cell: [[admin, polygons], ...]
   outline/<n>.json     {admin: polygons} of `group` communes, to draw them
+  nearby/index.json    {step, types, kinds: [{id, label, cells: [...]}]}
+  nearby/<id>/<x>_<y>.json  places of that kind in that cell: [[name or "", type, lon, lat, admin], ...]
+  house/<n>.json       {street: [[street as written, admin, [[number, lon, lat], ...]], ...]}, n is house_file(street)
 
 Words are lower case without diacritics (fold). Words as common as "duong" only keep their best
 entries: a query for a street is answered from its rarer words.
@@ -44,6 +47,35 @@ TYPES = ["Tỉnh, thành phố", "Xã, phường, đặc khu", "Quần đảo", 
 (PROVINCE, COMMUNE, ARCHIPELAGO, ISLAND, SETTLEMENT, ROAD, AIRPORT, STATION, HEALTH, SCHOOL, OFFICE, CULTURE,
  PEAK, WATER, FOOD, SHOP, OTHER) = range(len(TYPES))
 
+# What "nearby" offers: id, label, and the OSM tags with what one such place is called.
+NEARBY = [
+    ("health", "Bệnh viện", {"amenity=hospital": "Bệnh viện", "amenity=clinic": "Phòng khám",
+                                         "amenity=doctors": "Phòng khám"}),
+    ("pharmacy", "Nhà thuốc", {"amenity=pharmacy": "Nhà thuốc"}),
+    ("fuel", "Cây xăng", {"amenity=fuel": "Cây xăng"}),
+    ("charging", "Trạm sạc", {"amenity=charging_station": "Trạm sạc xe điện"}),
+    ("bank", "Ngân hàng, ATM", {"amenity=bank": "Ngân hàng", "amenity=atm": "Cây ATM"}),
+    ("market", "Chợ, siêu thị", {"amenity=marketplace": "Chợ", "shop=supermarket": "Siêu thị", "shop=mall": "Trung tâm thương mại",
+                                 "shop=convenience": "Cửa hàng tiện lợi"}),
+    ("food", "Ăn uống", {"amenity=restaurant": "Nhà hàng, quán ăn", "amenity=fast_food": "Đồ ăn nhanh", "amenity=cafe": "Quán cà phê",
+                         "amenity=food_court": "Khu ẩm thực"}),
+    ("hotel", "Khách sạn", {"tourism=hotel": "Khách sạn", "tourism=guest_house": "Nhà nghỉ", "tourism=hostel": "Nhà trọ du lịch",
+                            "tourism=motel": "Nhà nghỉ", "tourism=resort": "Khu nghỉ dưỡng"}),
+    ("school", "Trường học", {"amenity=school": "Trường học", "amenity=kindergarten": "Trường mầm non", "amenity=college": "Trường cao đẳng",
+                              "amenity=university": "Trường đại học"}),
+    ("office", "Ủy ban, công an", {"amenity=townhall": "Trụ sở cơ quan", "amenity=police": "Công an", "amenity=courthouse": "Tòa án",
+                                   "amenity=post_office": "Bưu điện"}),
+    ("station", "Bến xe, ga", {"amenity=bus_station": "Bến xe", "railway=station": "Ga", "railway=halt": "Ga",
+                               "amenity=ferry_terminal": "Bến phà, bến tàu", "aeroway=aerodrome": "Sân bay"}),
+    ("parking", "Bãi đỗ xe", {"amenity=parking": "Bãi đỗ xe"}),
+    ("worship", "Chùa, nhà thờ", {"amenity=place_of_worship": "Nơi thờ tự"}),
+    ("toilets", "Nhà vệ sinh", {"amenity=toilets": "Nhà vệ sinh"}),
+]
+# Worth going to without knowing their name. scripts/build.sh keeps the same ones.
+UNNAMED = {"amenity=fuel", "amenity=charging_station", "amenity=atm", "amenity=pharmacy", "amenity=parking", "amenity=toilets"}
+HOUSE_FILES = 128
+ARCHIPELAGOS = ("Đặc khu Hoàng Sa", "Đặc khu Trường Sa")
+
 PLACE_RANK = {"city": 85, "town": 75, "suburb": 55, "quarter": 50, "village": 55, "neighbourhood": 40,
               "hamlet": 40, "isolated_dwelling": 25, "locality": 25}
 ROAD_RANK = {"motorway": 52, "trunk": 50, "primary": 48, "secondary": 45, "tertiary": 42, "residential": 35,
@@ -56,6 +88,39 @@ def fold(s):
     s = unicodedata.normalize("NFD", s.lower().replace("đ", "d"))
     s = "".join(c for c in s if not unicodedata.combining(c))
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def street_key(street):
+    """The same in web/files/vn-places.js."""
+    return re.sub(r"^(duong|pho) (?=.)", "", fold(street))
+
+
+def house_file(key):
+    """The same in web/files/vn-places.js."""
+    h = 0
+    for c in key:
+        h = (h * 31 + ord(c)) % 65521
+    return h % HOUSE_FILES
+
+
+def house_numbers(t):
+    """Numbers of an object with an address: "12;14" is two houses, "Số 12A" is 12A."""
+    for n in re.split("[;,]", t.get("addr:housenumber", "")):
+        n = re.sub(r"^(số nhà|số|nhà|so)\b\.?\s*", "", n.strip(), flags=re.I)
+        if re.match(r"\w*\d", n) and len(n) <= 20:
+            yield n
+
+
+def nearby_kind(t):
+    """(id, what it is) for "nearby", None for anything else."""
+    if t.get("access") in ("private", "no"):
+        return None
+    for id_, _, tags in NEARBY:
+        for tag, label in tags.items():
+            key, value = tag.split("=")
+            if t.get(key) == value and (t.get("name") or t.get("name:vi") or tag in UNNAMED):
+                return id_, label
+    return None
 
 
 def classify(t):
@@ -98,8 +163,8 @@ def classify(t):
     return None
 
 
-def read_named(path):
-    """Yield (name, other names, type, rank, lon, lat). Ways and relations use the middle of their box."""
+def read_objects(path):
+    """Yield (tags, lon, lat). Ways and relations use the middle of their box."""
     boxes = {}
     for o in osmium.FileProcessor(path).with_locations():
         if o.is_node():
@@ -121,7 +186,17 @@ def read_named(path):
                 continue
             lon = (min(b[0] for b in bs) + max(b[2] for b in bs)) / 2
             lat = (min(b[1] for b in bs) + max(b[3] for b in bs)) / 2
-        t = dict(o.tags)
+        if len(o.tags):
+            yield dict(o.tags), lon, lat
+
+
+def read_named(path):
+    """Yield (name, other names, type, rank, lon, lat)."""
+    return named_of(read_objects(path))
+
+
+def named_of(objects):
+    for t, lon, lat in objects:
         name = t.get("name:vi") or t.get("name")
         if not name or t.get("boundary") == "administrative":
             continue
@@ -142,7 +217,7 @@ def coordinates(g, digits):
 
 
 def main(admin_path, admin_labels_path, named_path, areas_path, labels_path, out):
-    for d in ("search", "admin", "outline"):
+    for d in ("search", "admin", "outline", "nearby", "house"):
         shutil.rmtree(os.path.join(out, d), ignore_errors=True)
         os.makedirs(os.path.join(out, d))
 
@@ -236,7 +311,8 @@ def main(admin_path, admin_labels_path, named_path, areas_path, labels_path, out
     if all(a[0] != "Đặc khu Hoàng Sa" for a in admin[:-2]):
         add("Đặc khu Hoàng Sa", COMMUNE, 111.6, 16.53, hoang_sa, 80)
 
-    named = list(read_named(named_path))
+    objects = list(read_objects(named_path))
+    named = list(named_of(objects))
     points = shapely.points([x[4] for x in named], [x[5] for x in named])
     unit_of = {}
     for i, j in zip(*unit_tree.query(points, predicate="within")):
@@ -275,12 +351,73 @@ def main(admin_path, admin_labels_path, named_path, areas_path, labels_path, out
     if bucket:
         write(out, f"search/{n}.json", bucket)
         n += 1
-    write(out, "search/index.json", {"types": TYPES, "admin": admin, "words": listing})
+    write(out, "search/index.json", {"types": TYPES, "admin": admin, "houses": HOUSE_FILES, "words": listing})
+
+    # 5. Places by kind, and house numbers
+    write_nearby(out, [x for x in objects if nearby_kind(x[0])], admin, unit_tree)
+    write_houses(out, [x for x in objects if x[0].get("addr:housenumber")], admin, unit_tree)
     kinds = Counter(TYPES[e[1]] for e in entries)
     total = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(out) for f in fs)
     print(f"{len(entries)} entries, {len(words)} words in {n} files, {len(cells)} cells, {total / 1e6:.0f} MB, "
           f"{dropped} objects outside every commune")
     print(json.dumps(dict(kinds), ensure_ascii=False))
+
+
+def units_of(objects, admin, unit_tree):
+    """(tags, lon, lat, index of the commune) of the objects inside a commune."""
+    points = shapely.points([x[1] for x in objects], [x[2] for x in objects])
+    unit_of = {}
+    for i, j in zip(*unit_tree.query(points, predicate="within")):
+        unit_of.setdefault(int(i), int(j))
+    return [(*objects[i], unit) for i, unit in sorted(unit_of.items())]
+
+
+def write_nearby(out, objects, admin, unit_tree):
+    types = sorted({label for _, _, tags in NEARBY for label in tags.values()})
+    cells = {id_: defaultdict(list) for id_, _, _ in NEARBY}
+    seen, counts = set(), Counter()
+    for t, lon, lat, unit in units_of(objects, admin, unit_tree):
+        id_, label = nearby_kind(t)
+        name = t.get("name:vi") or t.get("name") or ""
+        if not name and admin[unit][0] in ARCHIPELAGOS:
+            continue
+        # Without a name of its own, a brand still helps: "Petrolimex", "Vietcombank".
+        name = name or t.get("brand") or t.get("operator") or ""
+        same = (id_, fold(name), round(lon, 3), round(lat, 3))  # mapped twice, as a point and as a building
+        if same in seen:
+            continue
+        seen.add(same)
+        counts[id_] += 1
+        cells[id_][f"{int(lon // STEP)}_{int(lat // STEP)}"].append(
+            [name, types.index(label), round(lon, 5), round(lat, 5), unit])
+    for id_, found in cells.items():
+        os.makedirs(os.path.join(out, "nearby", id_))
+        for cell, entries in found.items():
+            write(out, f"nearby/{id_}/{cell}.json", entries)
+    write(out, "nearby/index.json", {"step": STEP, "types": types, "kinds": [
+        {"id": id_, "label": label, "cells": sorted(cells[id_])} for id_, label, _ in NEARBY]})
+    print("nearby:", dict(counts))
+
+
+def write_houses(out, objects, admin, unit_tree):
+    streets, seen, n = defaultdict(dict), set(), 0
+    for t, lon, lat, unit in units_of(objects, admin, unit_tree):
+        street = t.get("addr:street") or t.get("addr:place") or ""
+        key = street_key(street)
+        if not key or admin[unit][0] in ARCHIPELAGOS:
+            continue
+        for number in house_numbers(t):
+            if (key, unit, number.lower()) in seen:  # shops of one building
+                continue
+            seen.add((key, unit, number.lower()))
+            streets[key].setdefault(unit, [street, unit, []])[2].append([number, round(lon, 5), round(lat, 5)])
+            n += 1
+    files = [{} for _ in range(HOUSE_FILES)]
+    for key in sorted(streets):
+        files[house_file(key)][key] = list(streets[key].values())
+    for i, content in enumerate(files):
+        write(out, f"house/{i}.json", content)
+    print(f"houses: {n} numbers in {len(streets)} streets")
 
 
 def write(out, name, data):

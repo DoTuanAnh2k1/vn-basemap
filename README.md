@@ -26,7 +26,10 @@ July 2025. Output is PMTiles plus a MapLibre style, served by tileserver-gl.*
 - **Rạn san hô, bãi cạn** có lớp tile riêng, vì schema OpenMapTiles không có.
 - **Hành chính hiện hành**: nhãn 34 tỉnh/thành và cấp xã sinh từ ranh OSM, bỏ nhãn tỉnh cũ.
 - **Tìm địa điểm và tra xã, tỉnh** ngay trên máy: khoảng 290.000 địa điểm, gõ có dấu hay không dấu đều
-  được, bấm lên bản đồ để biết điểm đó thuộc xã, phường nào.
+  được, có cả số nhà ở nơi OpenStreetMap đã có. Bấm vào một địa điểm để xem tên, loại, tọa độ, bấm chỗ khác để biết
+  điểm đó thuộc xã, phường nào.
+- **Tìm quanh đây**: bệnh viện, cây xăng, ATM, chợ, quán ăn, bến xe... gần chỗ đang xem nhất.
+- **Đo khoảng cách, chép và dán tọa độ, vị trí của tôi** có sẵn trên trang bản đồ.
 - **Nền sáng và nền tối**, cùng một bộ tile.
 - **Offline**: tile, font, sprite, dữ liệu tìm kiếm đều nằm trong một gói.
 
@@ -101,7 +104,7 @@ Cổng 8080 đã có chương trình khác dùng thì tạo file `.env` cạnh `
 
 ### Máy không có Internet
 
-Ở máy có mạng, tải `vn-basemap.tar` (hoặc `vn-basemap-vietnam.tar`) từ [trang Releases](https://github.com/DoTuanAnh2k1/vn-basemap/releases/latest)
+Ở máy có mạng, tải `vn-basemap.tar.gz` (hoặc `vn-basemap-vietnam.tar.gz`) từ [trang Releases](https://github.com/DoTuanAnh2k1/vn-basemap/releases/latest)
 và lưu image. Hai máy khác loại chip thì thêm `--platform` của máy đích vào lệnh `pull`, ví dụ
 `--platform linux/amd64`:
 
@@ -115,9 +118,31 @@ Chép hai file sang máy kia, mở terminal ở thư mục chứa chúng:
 ```
 docker load -i tileserver.tar
 mkdir map
-tar -xf vn-basemap.tar -C map
+tar -xf vn-basemap.tar.gz -C map
 docker run -d --name vn-basemap --restart unless-stopped -p 8080:8080 -v "${PWD}/map:/data:ro" maptiler/tileserver-gl:v5.6.0 --config /data/config.json
 ```
+
+### Không dùng Docker
+
+Chỉ cần [Python](https://www.python.org/downloads/) 3.8 trở lên, không phải cài thêm gói nào. Hợp với máy yếu, hoặc máy không cài được Docker:
+
+```
+python3 serve.py            # bản chỉ Việt Nam
+python3 serve.py --full     # bản đầy đủ
+```
+
+Trên Windows, gõ `python` thay cho `python3`. Lần đầu script tải bản đồ về thư mục `map-vietnam/` (hoặc `map/`), những lần sau chạy
+không cần mạng. Máy không có Internet thì giải nén file tải ở trang Releases rồi chạy `serve.py` nằm trong đó.
+
+| Việc | Cách làm |
+|---|---|
+| Đổi cổng | `--port 9000` |
+| Mở từ điện thoại, máy khác cùng Wi-Fi | `--host 0.0.0.0`, rồi mở `http://<IP của máy>:8080` |
+
+Địa chỉ của trang bản đồ, style vector, tile vector và tìm địa điểm giống hệt bản Docker. Cách này **không có tile ảnh và WMTS**, nên
+Leaflet, OpenLayers, QGIS, ArcGIS dùng tile ảnh vẫn cần Docker. Để đưa lên Internet cho nhiều người dùng thì cũng nên dùng Docker.
+
+Nút "vị trí của tôi" chỉ hiện khi mở bằng `localhost` hoặc HTTPS, do trình duyệt quy định.
 
 ## Nhúng vào web
 
@@ -167,6 +192,10 @@ await places.search('nguyen hue da nang')
 // [{ name: 'Đường Nguyễn Huệ', type: 'Đường', lon, lat, commune: 'Phường Hội An', province: 'Thành phố Đà Nẵng' }, ...]
 await places.locate(106.698, 10.7725)
 // { commune: 'Phường Bến Thành', province: 'Thành phố Hồ Chí Minh', geometry }
+await places.nearby('fuel', [106.698, 10.7725], { limit: 5 })
+// [{ name, type: 'Cây xăng', lon, lat, commune, province, distance }, ...] gần nhất trước, mét theo đường chim bay
+await places.kinds()
+// [{ id: 'health', label: 'Bệnh viện' }, { id: 'pharmacy', label: 'Nhà thuốc' }, ...]
 ```
 
 Trang mẫu chép về dùng ngay cho Leaflet, OpenLayers, MapLibre, React và Flutter: [`examples/`](examples/README.md).
@@ -175,7 +204,11 @@ Gõ viết tắt hay đầy đủ đều được: `THPT`, `THCS`, `UBND`, `BV`,
 
 Tên và vị trí lấy từ OpenStreetMap. Trường học, y tế, trụ sở, chợ, nơi thờ tự... mà OpenStreetMap chưa có thì lấy thêm từ
 [Overture Maps](https://overturemaps.org), ở cả 34 tỉnh, thành. Các điểm thêm này chưa được khảo sát thực địa. So với những nơi
-OpenStreetMap cũng có, một nửa lệch dưới 50 m, khoảng 1/8 lệch trên 500 m, 4% lệch trên 2 km. Chữ "(cũ)" là trụ sở của xã, huyện trước 1/7/2025. Vẫn có nơi còn thiếu, và chưa tìm được theo số nhà. Ranh giới xã chỉ để
+OpenStreetMap cũng có, một nửa lệch dưới 50 m, khoảng 1/8 lệch trên 500 m, 4% lệch trên 2 km. Chữ "(cũ)" là trụ sở của xã, huyện trước 1/7/2025. Vẫn có nơi còn thiếu. Thấy điểm nào sai thì bấm vào
+nó rồi chọn "Báo sai", trình duyệt mở sẵn một mẫu trên GitHub để bạn điền và gửi.
+
+Số nhà chỉ có ở nơi OpenStreetMap đã ghi, khoảng vài chục nghìn số, chủ yếu trong các thành phố lớn. Không có đúng số cần tìm thì kết quả là
+con đường và vài số gần nhất. Ranh giới xã chỉ để
 tham khảo, không thay cho hồ sơ địa giới.
 
 ## Tiện ích GIS tuỳ chọn

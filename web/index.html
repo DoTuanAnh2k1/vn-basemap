@@ -4,17 +4,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bản đồ nền Việt Nam</title>
-  <link rel="stylesheet" href="maplibre-gl.css">
+  <link rel="stylesheet" href="files/maplibre-gl.css">
   <link rel="stylesheet" href="files/map.css">
-  <script src="maplibre-gl.js"></script>
+  <script src="files/maplibre-gl.js"></script>
   <script type="module" src="files/map.js"></script>
 </head>
 <body>
   <div id="map"></div>
   <div id="search" role="search">
-    <input type="search" placeholder="Tìm xã, phường, đường, địa điểm" aria-label="Tìm địa điểm" role="combobox"
+    <input type="search" placeholder="Tìm địa điểm, số nhà, tọa độ" aria-label="Tìm địa điểm" role="combobox"
       aria-expanded="false" aria-controls="results" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+    <div id="kinds" role="group" aria-label="Tìm quanh đây"></div>
     <ul id="results" role="listbox" aria-label="Kết quả"></ul>
+  </div>
+  <div id="measure" hidden>
+    <output>Bấm lên bản đồ để đo</output>
+    <button type="button" data-action="undo">Bỏ điểm cuối</button>
+    <button type="button" data-action="close">Xong</button>
   </div>
 </body>
 </html>
