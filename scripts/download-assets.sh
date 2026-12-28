@@ -10,7 +10,7 @@ mkdir -p sources/fonts sources/sprite sources/maplibre
 
 fetch() {  # fetch <url> <file> <sha256>
   if [ -f "$2" ] && echo "$3  $2" | sha256sum -c --quiet 2>/dev/null; then return; fi
-  curl -sSfL --retry 3 -o "$2.part" "$1"
+  curl -sSfL --retry 5 --retry-delay 10 --retry-all-errors -o "$2.part" "$1" || { echo "ERROR: cannot download $1" >&2; exit 1; }
   echo "$3  $2.part" | sha256sum -c --quiet || { echo "ERROR: sha256 mismatch for $2"; rm -f "$2.part"; exit 1; }
   mv "$2.part" "$2"
 }

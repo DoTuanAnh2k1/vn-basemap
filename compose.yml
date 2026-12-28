@@ -10,9 +10,9 @@
 name: vn-basemap
 
 x-map: &map
-  VERSION: "2026.1223.1414"
-  FILE: vn-basemap.tar
-  SHA256: 0b7aa41b40f7778c8d12062d4babf9e8ebdb781b402f2d12e4b0104ddc9be738
+  VERSION: "2026.1228.1208"
+  FILE: vn-basemap.tar.gz
+  SHA256: f20d8172adac6d6961a4c1c4c81a50c50c85166e7bff774835560496f7affffe
 
 services:
   download:
