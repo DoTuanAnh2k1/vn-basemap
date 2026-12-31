@@ -62,3 +62,18 @@ pre,#title,#alert{white-space:pre-wrap;overflow-wrap:anywhere}
 #diagram{position:absolute;inset:0;pointer-events:none;background:radial-gradient(#cadaD5 1px,transparent 1px) 0 0/18px 18px}
 #diagram svg>*{pointer-events:visiblePainted}
 #offline{pointer-events:none}
+#library{color:inherit;width:min(640px,94vw);border:0;border-radius:14px;padding:22px;box-shadow:0 10px 50px #001c1838}
+#library::backdrop{background:#1029257a}
+#library small,#gps-status{display:block;margin-top:7px}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+#stats span{display:grid;background:#ecf6f2;padding:9px 12px;border-radius:8px;font-size:13px}
+#stats b{font-size:22px;color:var(--green)}
+#publish{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+#publish label{display:grid;gap:4px;flex:1;font-size:14px}
+#persist{background:var(--green);color:white}
+#db-status{margin:12px 0;color:#9b4118}
+#datasets{flex:1}
+#history button{display:block;width:100%;text-align:left;margin-top:8px;overflow-wrap:anywhere}
+#player{max-height:calc(100% - 40px);overflow:auto}
+#live[aria-pressed=true]{color:#ae3727;background:#fff3e8}
+@media(max-width:650px){#stats{grid-template-columns:1fr 1fr}header button{padding:5px}#gps-status{font-size:11px}}

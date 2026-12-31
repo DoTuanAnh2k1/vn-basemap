@@ -1,0 +1,36 @@
+name: vn-basemap-roads
+services:
+  db:
+    build: ../gis
+    environment:
+      POSTGRES_USER: roads
+      POSTGRES_DB: roads
+      POSTGRES_PASSWORD: ${ROADS_PASSWORD:-roads}
+    volumes:
+      - reviews:/var/lib/postgresql/data
+      - ./db.sql:/docker-entrypoint-initdb.d/roads.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "roads"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+  editor:
+    build: .
+    depends_on:
+      db: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:${ROADS_PORT:-8093}:8093"
+    environment:
+      PGHOST: db
+      PGUSER: roads
+      PGDATABASE: roads
+      PGPASSWORD: ${ROADS_PASSWORD:-roads}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8093/api/datasets',timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  reviews:

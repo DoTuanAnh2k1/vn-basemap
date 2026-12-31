@@ -73,6 +73,15 @@ class TestMatch(unittest.TestCase):
             with self.assertRaises((ValueError, match.ServiceError)):
                 match.track(self.write(suffix, text))
 
+    def test_way_ids(self):
+        edge = {"begin_shape_index": 0, "end_shape_index": 1, "way_id": 123}
+        data = {"shape": "__qo]_ox~lEgEoK", "edges": [edge]}
+        result = match.attributed([], "auto", data)
+        self.assertEqual(result["features"][1]["properties"]["way_ids"], [123])
+        edge["begin_shape_index"] = 1
+        with self.assertRaises(ValueError):
+            match.attributed([], "auto", data)
+
     def test_empty_match(self):
         with patch.object(match.OPENER, "open") as call:
             call.return_value.__enter__.return_value.read.return_value = b'{"trip":{"legs":[]}}'

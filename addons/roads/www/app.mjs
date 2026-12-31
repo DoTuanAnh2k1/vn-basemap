@@ -1,3 +1,5 @@
+import { library } from './library.mjs'
+import { liveGPS } from './live.mjs'
 import { preview } from './preview.mjs'
 import { group, alerts, parseGeoJSON } from './model.mjs'
 
@@ -61,6 +63,7 @@ function highlight (f) {
 }
 
 function render () {
+  stopGPS()
   const query = $('query').value.trim().toLowerCase()
   visible = rows.filter(f => ($('filter').value === 'all' || group(f) === $('filter').value) &&
     (!$('state').value || (f.properties.review || 'open') === $('state').value) &&
@@ -151,7 +154,7 @@ $('editor').onsubmit = e => {
   dirty = true
   close()
   render()
-  status('Đã lưu trong phiên. Xuất GeoJSON để giữ thay đổi.')
+  status('Đã lưu trong phiên. Lưu phiên bản hoặc xuất GeoJSON để giữ thay đổi.')
 }
 $('close').onclick = close
 $('fit').onclick = () => fit(visible)
@@ -199,10 +202,17 @@ $('play').onclick = () => {
   }, 2000)
 }
 
+const stopGPS = liveGPS(() => rows, title, pause)
+const resetLibrary = library(() => collection(rows), data => load(() => [data]), text => {
+  dirty = false
+  status(text)
+})
+
 async function load (read) {
   try {
     const data = (await read()).flatMap(parseGeoJSON)
     if (dirty && !confirm('Thay dữ liệu và bỏ thay đổi chưa xuất?')) return
+    resetLibrary()
     rows = data
     dirty = false
     $('query').value = $('state').value = ''
@@ -211,6 +221,7 @@ async function load (read) {
     render()
     fit(visible)
     status(rows.some(f => f.properties.sample) ? "Dữ liệu giả lập để thử, không dùng khi lái xe." : `Đã nhập ${rows.length} đối tượng.`)
+    return true
   } catch (err) { status('Không thể nhập. ' + err.message) }
 }
 $('sample').onclick = () => load(async () => [await (await fetch('sample.geojson')).json()])
@@ -272,3 +283,16 @@ script.onload = () => {
 document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: base + '/maplibre-gl.css' }), script)
 
 if (location.search === '?demo') $('sample').click()
+
+fetch('signs.json').then(r => r.json()).then(entries => {
+  const list = document.createElement('datalist')
+  list.id = 'sign-codes'
+  for (const [code, text] of Object.entries(entries)) {
+    list.append(new Option(text, 'VN:' + code))
+    labels.set('VN:' + code, code + ' · ' + text)
+    labels.set(code, code + ' · ' + text)
+  }
+  document.body.append(list)
+  $('sign').setAttribute('list', list.id)
+  if (rows.length && !timer && $('live').getAttribute('aria-pressed') !== 'true') render()
+}).catch(() => { $('sign').placeholder = 'VN:P.127' })

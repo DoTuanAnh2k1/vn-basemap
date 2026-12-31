@@ -2,6 +2,7 @@
 import unittest
 
 from addons.roads.signs import inventory
+from addons.roads.catalog import describe
 
 
 POINT = (108.2, 16.05)
@@ -17,7 +18,16 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(feature["properties"], {
             "osm_type": "node", "osm_id": 12, "category": "traffic_sign",
             "traffic_sign": "VN:P.127", "direction": "90",
+            "sign_standard": "QCVN 41:2024/BGTVT", "sign_code": "P.127",
+            "sign_label": "Giới hạn tốc độ", "sign_check": "verify_speed",
         })
+
+    def test_catalog(self):
+        self.assertEqual(describe("vn:p123A")["sign_code"], "P.123a")
+        self.assertEqual(describe("VN:P.127[60]", "50")["sign_check"], "speed_conflict")
+        self.assertNotIn("sign_check", describe("VN:P.127[60]", "60"))
+        for raw in ("US:P.127", "P.123a;P.123b", "P.999"):
+            self.assertEqual(describe(raw), {"sign_check": "unmapped"})
 
     def test_camera(self):
         tags = {"highway": "speed_camera", "camera:direction": "120", "maxspeed": "50"}

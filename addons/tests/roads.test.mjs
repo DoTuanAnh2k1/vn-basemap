@@ -15,3 +15,24 @@ test('Reject malformed locations and keep missing geometry for QA', () => {
   assert.throws(() => parseGeoJSON({ type: 'Feature', geometry: { type: 'Point', coordinates: [108, 99] } }))
   assert.equal(parseGeoJSON({ type: 'Feature', geometry: null }).length, 1)
 })
+
+import { routeMonitor } from '../roads/www/live.mjs'
+test('GPS replay uses confirmed events on the same route only and rejects sample points', () => {
+  const features = structuredClone(data.features)
+  assert.throws(() => routeMonitor(features))
+  const route = features.find(f => f.properties.kind === 'matched')
+  delete route.properties.sample
+  assert.throws(() => routeMonitor(features))
+  const camera = alerts(features)[0]
+  delete camera.properties.sample
+  camera.properties.review = true
+  assert.throws(() => routeMonitor(features))
+  camera.properties.review = false
+  const monitor = routeMonitor(features)
+  const [longitude, latitude] = camera.geometry.coordinates
+  assert.ok(monitor({ longitude, latitude, accuracy: 43 }).error)
+  assert.ok(monitor({ longitude, latitude: latitude + 0.1, accuracy: 10 }).error)
+  assert.equal(monitor({ longitude, latitude, accuracy: 4 }).event, camera)
+  assert.equal(monitor({ longitude: longitude + 0.001, latitude, accuracy: 4 }).remaining, 85)
+  assert.equal(monitor({ longitude: longitude + 0.002, latitude, accuracy: 4 }).event, undefined)
+})

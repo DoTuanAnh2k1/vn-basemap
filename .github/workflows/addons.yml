@@ -18,6 +18,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  roads:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check separate routing graph configuration
+        run: docker compose -f addons/routing/compose.yml -f addons/roads/compose.overlay.yml config --quiet
+      - name: Start PostGIS and the road editor
+        run: docker compose -f addons/roads/compose.yml up -d --build --wait --wait-timeout 120
+      - name: Check saved reviews and concurrent updates
+        run: |
+          python3 addons/tests/check_roads_api.py
+          node --experimental-websocket addons/tests/check_roads.mjs http://127.0.0.1:8093 images/roads --database
+      - if: failure()
+        run: docker compose -f addons/roads/compose.yml logs
+
   data:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -32,6 +48,10 @@ jobs:
           key: addon-region-${{ hashFiles('scripts/download-region.sh') }}
       - name: Prepare and check
         run: docker compose -f addons/data/compose.yml run --rm prepare
+      - name: Measure nationwide road tag validation
+        run: |
+          docker compose -f addons/data/compose.yml run --rm -T prepare python3 -m addons.roads.benchmark | tee benchmark.json
+          python3 -m json.tool benchmark.json >> "$GITHUB_STEP_SUMMARY"
       - name: Audit roads in Da Nang
         run: |
           docker compose -f addons/data/compose.yml run --rm prepare python3 -m addons.roads.audit --bbox 108.19 16.04 108.25 16.09
@@ -99,6 +119,8 @@ jobs:
               line = decode(json.load(response)["trip"]["legs"][0]["shape"])
           result = match(line, "auto", 8082)
           assert result["features"][1]["properties"]["distance_m"] > 0
+          path = match(line, "auto", 8082, way_ids=True)["features"][1]
+          assert any(path["properties"]["way_ids"])
           PYTHON
       - name: Through the gateway
         run: node addons/tests/check_gateway.mjs real ${{ matrix.name }}${{ matrix.name == 'wms' && ',map' || '' }}

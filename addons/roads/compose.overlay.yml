@@ -1,0 +1,12 @@
+# Use with -f addons/routing/compose.yml first. Separate project, graph and port.
+name: vn-basemap-overlay
+services:
+  routing:
+    ports: !override
+      - "127.0.0.1:${OVERLAY_PORT:-8094}:8002"
+    volumes:
+      - type: bind
+        source: ../roads/out/overlay.osm.pbf
+        target: /custom_files/vietnam.osm.pbf
+        read_only: true
+        bind: {create_host_path: false}

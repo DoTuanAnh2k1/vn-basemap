@@ -1,5 +1,7 @@
 """Extract surveyed traffic features and road attributes without interpreting their legal scope."""
 
+from .catalog import describe
+
 # Keep directional, vehicle, lane and time qualifiers as part of the original OSM keys.
 RULES = {
     "maxspeed", "minspeed", "maxheight", "maxwidth", "maxlength", "maxweight", "maxaxleload",
@@ -37,6 +39,8 @@ def inventory(kind, osm_id, tags, coordinates):
     else:
         return None
 
+    if tags.get("traffic_sign"):
+        fields.update(describe(tags["traffic_sign"], tags.get("maxspeed")))
     for key in ("highway", "direction", "camera:direction", "source:maxspeed", "traffic_signals:direction"):
         if key in tags:
             fields[key] = tags[key]

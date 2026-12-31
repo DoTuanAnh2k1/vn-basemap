@@ -20,3 +20,8 @@ Mở kết quả trong QGIS, phân loại theo trường `kind` để so sánh v
 với từng chặng ước tính (`matched`, số thứ tự `leg`, độ dài `distance_m` tính bằng mét).
 Khi GPS mất tín hiệu lâu, nên tách thành các tệp riêng để tránh suy đoán sai tuyến.
 Tệp kết quả chứa cả tọa độ gốc, nên lưu ngoài repo.
+
+Với một hành trình liên tục, thêm `--way-ids` để gọi
+[trace_attributes của Valhalla](https://valhalla.github.io/valhalla/api/map-matching/api-reference/)
+và ghi ID đường OSM theo từng đoạn trong `way_ids`. Dùng tệp này làm đầu vào cho
+[trình mô phỏng](ALERTS.md). Công cụ từ chối khi chỉ số các cạnh không liên tục.

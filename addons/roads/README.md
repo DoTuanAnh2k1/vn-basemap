@@ -97,3 +97,21 @@ mkdir -p addons/roads/out
 sample=addons/roads/www/sample.geojson
 python3 addons/roads/alerts.py "$sample" "$sample" addons/roads/out/events.geojson --start 2026-12-31T08:00:00 --ahead 200
 ```
+
+## Lưu phiên bản và thử trên dữ liệu thật
+
+- [Chạy giao diện và PostGIS bằng Docker Compose](API.md). Mở bảng thống kê để lưu
+  phiên bản, xem lịch sử và mở lại dữ liệu. Bản chạy bằng Python tĩnh chỉ xuất tệp.
+- [Tạo đồ thị Valhalla riêng](OVERLAY.md) để so sánh ảnh hưởng của quy tắc tĩnh đã xác nhận.
+  Quy tắc theo giờ chỉ được mô phỏng.
+- Tạo hành trình bằng [khớp GPS](MATCH.md) với `--way-ids`, sau đó tạo [cảnh báo](ALERTS.md).
+  Nhập đồng thời hành trình và các sự kiện, chọn **Bật GPS** và cấp quyền vị trí khi dùng
+  localhost. Trình duyệt đối chiếu vị trí với các sự kiện đã tính trước trên tuyến.
+  Chỉ thử nghiệm với sự kiện đã xác minh. Không dùng để điều khiển phương tiện.
+  Dữ liệu mẫu bị chặn ở chế độ GPS. Sau khi đổi quy tắc, tạo lại sự kiện.
+- Đo thời gian, bộ nhớ đỉnh và số way mỗi giây trên toàn bộ PBF bằng lệnh dưới.
+  Phép đo chỉ quét thẻ và đếm quan hệ. Kiểm tra hình học và kết nối chạy theo khu vực.
+
+```sh
+docker compose -f addons/data/compose.yml run --rm -T prepare python3 -m addons.roads.benchmark
+```

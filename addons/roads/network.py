@@ -24,11 +24,11 @@ class Network:
         dx, dy = b[0] - x, b[1] - y
         steps = 1 + int(max(abs(dx), abs(dy)) * 1000)
         cells = set()
-        for i in range(steps + 1):
+        last_u, last_v = floor(x * 1000), floor(y * 1000)
+        for i in range(1, steps + 1):
             u = floor((x + dx * i / steps) * 1000)
             v = floor((y + dy * i / steps) * 1000)
-            if i:
-                cells.update((j, k) for j in (last_u, u) for k in (last_v, v))
+            cells.update((j, k) for j in (last_u, u) for k in (last_v, v))
             last_u, last_v = u, v
         return cells
 

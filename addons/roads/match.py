@@ -48,16 +48,41 @@ def track(path):
     return line
 
 
-def match(line, mode, port):
+def attributed(line, mode, data):
+    """Require contiguous, complete Valhalla edge coverage before assigning OSM IDs."""
+    coords = decode(data["shape"])
+    if len(coords) < 2:
+        raise ValueError("Missing matched geometry")
+    for x, y in coords:
+        check_position(y, x)
+    ids = []
+    for edge in data["edges"]:
+        start, end = edge["begin_shape_index"], edge["end_shape_index"]
+        if start != len(ids) or not isinstance(end, int) or end < start or end >= len(coords):
+            raise ValueError("Ambiguous edge coverage")
+        ids.extend([edge.get("way_id") or None] * (end - start))
+    if len(ids) != len(coords) - 1:
+        raise ValueError("Incomplete matched geometry")
+    return {"type": "FeatureCollection", "features": [
+        feature(line, kind="gps"), feature(coords, kind="matched", leg=1, mode=mode, way_ids=ids)]}
+
+
+def match(line, mode, port, way_ids=False):
     body = {"shape": [{"lon": x, "lat": y} for x, y in line], "costing": mode,
             "shape_match": "map_snap", "units": "kilometers", "shape_format": "polyline6"}
-    req = urllib.request.Request(f"http://127.0.0.1:{port}/trace_route", data=json.dumps(body).encode(),
+    action = "trace_attributes" if way_ids else "trace_route"
+    if way_ids:
+        body["filters"] = {"action": "include", "attributes": [
+            "shape", "edge.way_id", "edge.begin_shape_index", "edge.end_shape_index"]}
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/{action}", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     with OPENER.open(req, timeout=TIMEOUT) as response:
         raw = response.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise ValueError("Response too large. Split the track into shorter segments.")
     with reading("routing"):
+        if way_ids:
+            return attributed(line, mode, json.loads(raw))
         legs = json.loads(raw)["trip"]["legs"]
         if not isinstance(legs, list) or not legs:
             raise ValueError
@@ -83,6 +108,7 @@ def main():
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--mode", choices=MODES, default="auto")
+    parser.add_argument("--way-ids", action="store_true", help="Request OSM way IDs for a continuous trace")
     parser.add_argument("--port", type=int, default=8082)
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
@@ -90,7 +116,7 @@ def main():
     try:
         if args.output.exists() and args.input.samefile(args.output):
             parser.error("Choose a different output file.")
-        result = match(track(args.input), args.mode, args.port)
+        result = match(track(args.input), args.mode, args.port, args.way_ids)
         args.output.write_text(json.dumps(result, allow_nan=False) + "\n", encoding="utf-8")
     except urllib.error.HTTPError as e:
         e.close()
