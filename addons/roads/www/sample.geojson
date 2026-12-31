@@ -1,0 +1,332 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "speed_camera",
+        "way_id": 101,
+        "heading": 90,
+        "review": "confirmed",
+        "sample": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.21239999999999,
+          16.055
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "traffic_sign",
+        "maxspeed": "30",
+        "heading": 90,
+        "way_id": 101,
+        "review": "confirmed",
+        "sample": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.21419999999999,
+          16.055
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "traffic_sign",
+        "restriction": "no_left_turn",
+        "heading": 90,
+        "way_id": 101,
+        "to_way_id": 102,
+        "review": "open",
+        "sample": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.2148,
+          16.055
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "traffic_sign",
+        "heading": 0,
+        "way_id": 102,
+        "review": "confirmed",
+        "access:conditional": "no @ (Mo-Fr 07:00-09:00)",
+        "sample": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.2148,
+          16.058
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "code": "possible_gap",
+        "distance_m": 2.3,
+        "sample": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.2117,
+          16.0556
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "kind": "gps",
+        "sample": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            108.2101,
+            16.05512
+          ],
+          [
+            108.2107,
+            16.05488
+          ],
+          [
+            108.2113,
+            16.05512
+          ],
+          [
+            108.2119,
+            16.05488
+          ],
+          [
+            108.2125,
+            16.05512
+          ],
+          [
+            108.2131,
+            16.05488
+          ],
+          [
+            108.2137,
+            16.05512
+          ],
+          [
+            108.2143,
+            16.05488
+          ],
+          [
+            108.2149,
+            16.05512
+          ],
+          [
+            108.2149,
+            16.05548
+          ],
+          [
+            108.2149,
+            16.05632
+          ],
+          [
+            108.2149,
+            16.05668
+          ],
+          [
+            108.2149,
+            16.05752
+          ],
+          [
+            108.2149,
+            16.05788
+          ],
+          [
+            108.2149,
+            16.05872
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "kind": "matched",
+        "way_ids": [
+          101,
+          101,
+          101,
+          101,
+          101,
+          101,
+          101,
+          101,
+          102,
+          102,
+          102,
+          102,
+          102,
+          102
+        ],
+        "sample": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            108.21,
+            16.055
+          ],
+          [
+            108.2106,
+            16.055
+          ],
+          [
+            108.21119999999999,
+            16.055
+          ],
+          [
+            108.2118,
+            16.055
+          ],
+          [
+            108.21239999999999,
+            16.055
+          ],
+          [
+            108.213,
+            16.055
+          ],
+          [
+            108.2136,
+            16.055
+          ],
+          [
+            108.21419999999999,
+            16.055
+          ],
+          [
+            108.2148,
+            16.055
+          ],
+          [
+            108.2148,
+            16.0556
+          ],
+          [
+            108.2148,
+            16.0562
+          ],
+          [
+            108.2148,
+            16.0568
+          ],
+          [
+            108.2148,
+            16.0574
+          ],
+          [
+            108.2148,
+            16.058
+          ],
+          [
+            108.2148,
+            16.0586
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "message": "Speed camera",
+        "kind": "camera",
+        "index": 1,
+        "distance_m": 192.3,
+        "review": false,
+        "arrival": "2026-12-31T08:00:23",
+        "source_id": null,
+        "sample": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.2106,
+          16.055
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "message": "Simulated speed exceeds 30 km/h",
+        "kind": "speed",
+        "index": 4,
+        "distance_m": 192.3,
+        "review": false,
+        "arrival": "2026-12-31T08:00:40",
+        "source_id": null,
+        "sample": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.21239999999999,
+          16.055
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "message": "Review: Turn restriction: no_left_turn",
+        "kind": "turn",
+        "index": 5,
+        "distance_m": 192.3,
+        "review": true,
+        "arrival": "2026-12-31T08:00:46",
+        "source_id": null,
+        "sample": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.213,
+          16.055
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "message": "Access prohibited",
+        "kind": "closure",
+        "index": 11,
+        "distance_m": 133.4,
+        "review": false,
+        "arrival": "2026-12-31T08:01:16",
+        "source_id": null,
+        "sample": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.2148,
+          16.0568
+        ]
+      }
+    }
+  ]
+}

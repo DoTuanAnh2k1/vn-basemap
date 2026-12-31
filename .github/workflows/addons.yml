@@ -32,6 +32,10 @@ jobs:
           key: addon-region-${{ hashFiles('scripts/download-region.sh') }}
       - name: Prepare and check
         run: docker compose -f addons/data/compose.yml run --rm prepare
+      - name: Audit roads in Da Nang
+        run: |
+          docker compose -f addons/data/compose.yml run --rm prepare python3 -m addons.roads.audit --bbox 108.19 16.04 108.25 16.09
+          python3 -c 'import json; assert json.load(open("addons/roads/out/traffic-lines.geojson"))["features"]'
       - name: QGIS project
         run: python3 addons/tests/check_qgis_project.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -80,6 +84,22 @@ jobs:
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
       - name: Check
         run: python3 addons/tests/check_services.py ${{ matrix.name }}
+      - name: Match a short trip in Da Nang
+        if: matrix.name == 'routing'
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          from urllib.request import Request, urlopen
+          from addons.roads.match import decode, match
+
+          locations = [{"lon": 108.2022, "lat": 16.0544}, {"lon": 108.2478, "lat": 16.061}]
+          body = json.dumps({"locations": locations, "costing": "auto"}).encode()
+          request = Request("http://127.0.0.1:8082/route", body, {"Content-Type": "application/json"})
+          with urlopen(request, timeout=30) as response:
+              line = decode(json.load(response)["trip"]["legs"][0]["shape"])
+          result = match(line, "auto", 8082)
+          assert result["features"][1]["properties"]["distance_m"] > 0
+          PYTHON
       - name: Through the gateway
         run: node addons/tests/check_gateway.mjs real ${{ matrix.name }}${{ matrix.name == 'wms' && ',map' || '' }}
       - name: VN-2000 by EPSG code

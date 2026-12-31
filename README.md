@@ -220,6 +220,7 @@ chạy trên máy của bạn và không ảnh hưởng tới bản đồ:
 |---|---|
 | `data` | Ranh giới 34 tỉnh/thành, cấp xã, đảo dạng GeoPackage và GeoJSON, kèm dự án QGIS |
 | `search` | API tìm kiếm chuẩn Nominatim, có cả số nhà, và từ toạ độ ra địa chỉ đầy đủ |
+| [`roads`](addons/roads/README.md) | Rà soát mạng đường, biển báo, khớp GPS, so sánh tuyến và mô phỏng cảnh báo |
 | `routing` | Tìm đường ô tô, xe máy, xe đạp, đi bộ, vùng đi tới được trong X phút |
 | `gis` | PostGIS, API GeoJSON có lọc, vector tile, nạp lớp dữ liệu riêng |
 | `terrain` | Độ cao, đổ bóng, địa hình 3D, đường đồng mức |

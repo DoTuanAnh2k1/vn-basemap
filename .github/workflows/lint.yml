@@ -55,6 +55,11 @@ jobs:
           mkdir maplibre && cd maplibre
           for f in maplibre-gl.js maplibre-gl.css; do curl -fsSLO --retry 5 https://cdn.jsdelivr.net/npm/maplibre-gl@5.22.0/dist/$f; done
           echo "2e3fc89bc9bbbe9fedc6f4bebbdfca31114474b7641db3064324a89a1dfaffc9  maplibre-gl.js" | sha256sum -c
+      - name: Review the offline traffic sample
+        run: |
+          python3 -m http.server 8093 --bind 127.0.0.1 --directory addons/roads/www &
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8093/ >/dev/null
+          node --experimental-websocket addons/tests/check_roads.mjs
       - name: Use the page
         run: |
           node addons/tests/fake_services.mjs maplibre &

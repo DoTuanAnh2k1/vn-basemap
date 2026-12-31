@@ -96,6 +96,11 @@ Bản đồ đã có sẵn tìm địa điểm offline (`vn-places.js`), nhẹ h
 theo số nhà, muốn API cho backend, hoặc dùng thư viện đã hỗ trợ Nominatim. Máy yếu thì đặt `SEARCH_STYLE=street` (chỉ địa danh và
 đường) hoặc `address` trong `addons/search/.env` trước lần chạy đầu.
 
+## Kiểm tra mạng đường (`roads`)
+
+[Kiểm tra kết nối, số làn, quan hệ cấm rẽ và xuất lớp biển báo](roads/README.md)
+từ dữ liệu đã chuẩn bị. Có thể [khớp vệt GPS vào đường](roads/MATCH.md) khi bật Valhalla.
+
 ## Tìm đường (`routing`)
 
 [Valhalla](https://valhalla.github.io/valhalla/api/). `costing` nhận `auto` (ô tô), `motor_scooter` (xe máy),
