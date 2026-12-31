@@ -16,7 +16,7 @@ Chỉ các đối tượng có `review=confirmed` được chọn. Chuẩn bị 
   `only_right_turn` hoặc `only_straight_on`. Để sửa quan hệ hiện hữu, giữ nguyên
   `osm_type=relation`, `osm_id` và các thành viên. Từ chối khi đường đi vào
   có nhiều quan hệ hạn chế hoặc đã có một quan hệ khác. Kiểm tra thủ công hướng lưu thông.
-- Không hỗ trợ điều kiện theo giờ, ngoại lệ phương tiện, hướng riêng, đổi hình học hay xóa
+- Mặc định từ chối điều kiện theo giờ, ngoại lệ phương tiện, hướng riêng, đổi hình học hay xóa
   quy tắc. Bỏ khỏi tệp các đối tượng đã xác nhận ngoài phạm vi trên. Khi lỗi, dừng quy trình
   và sửa tệp. Bản PBF kết quả cũ nếu có vẫn còn nguyên.
 
@@ -38,3 +38,12 @@ bằng lệnh dưới đây. Không bỏ `-p vn-basemap-overlay`. Bản đồ v�
 ```sh
 docker compose -p vn-basemap-overlay -f addons/routing/compose.yml -f addons/roads/compose.overlay.yml down -v
 ```
+
+## So sánh hai thời điểm
+
+Thêm `--at 2026-12-31T08:00:00` vào lệnh tạo PBF để cố định giá trị theo giờ Việt Nam.
+Ví dụ với `maxspeed=50` và `maxspeed:conditional=30 @ (Mo-Fr 07:00-09:00)`, đồ thị
+lúc 08 giờ thứ Năm nhận 30, lúc 09 giờ nhận 50. Cần dựng lại đồ thị riêng cho mỗi lần.
+Chỉ hỗ trợ một khung giờ cho từng khóa access, maxspeed, restriction như [mô phỏng](ALERTS.md).
+Nếu quy tắc không hoạt động và không có giá trị mặc định, bỏ bản ghi đó khỏi tệp rồi chạy lại.
+Không thay đổi điều kiện tự động khi xe di chuyển hoặc khi đồng hồ qua khung giờ.

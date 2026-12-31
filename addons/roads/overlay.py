@@ -1,11 +1,13 @@
 """Build an isolated routing PBF from a small, explicitly reviewed GeoJSON changeset."""
 import argparse
+from datetime import datetime
 import json
 from pathlib import Path
 import re
 import subprocess
 import tempfile
 
+from .alerts import value
 from .audit import ROADS
 
 DATA = Path("addons/data/out")
@@ -18,6 +20,27 @@ def ref(value):
     if not re.fullmatch(r"[1-9][0-9]{0,17}", str(value)):
         raise ValueError(f"Expected positive OSM ID, got {value}")
     return int(value)
+
+
+def snapshot(collection, when):
+    """Resolve a single time window per key for a fixed-time experimental graph."""
+    if when.tzinfo is not None:
+        raise ValueError("Expected local Vietnam time without offset")
+    features = []
+    for feature in collection["features"]:
+        tags = dict(feature["properties"])
+        if tags.get("review") != "confirmed":
+            continue
+        for key in ("access", "maxspeed", "restriction"):
+            if key + ":conditional" not in tags:
+                continue
+            resolved = value(tags, key, when)
+            del tags[key + ":conditional"]
+            if resolved is None:
+                raise ValueError("Inactive rule with no fallback. Omit this edit for the selected time.")
+            tags[key] = resolved
+        features.append({**feature, "properties": tags})
+    return {**collection, "features": features}
 
 
 def plan(collection):
@@ -162,10 +185,15 @@ def build(source, output, collection):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reviewed", type=Path)
+    parser.add_argument("--at", type=datetime.fromisoformat, help="Freeze simple rules at Vietnam local time")
     args = parser.parse_args()
     if not (DATA / "version.txt").is_file():
         parser.error("Prepare the add-on dataset first")
     try:
-        build(DATA / "vietnam.osm.pbf", OUTPUT, json.loads(args.reviewed.read_text(encoding="utf8")))
+        data = json.loads(args.reviewed.read_text(encoding="utf8"))
+        if args.at:
+            data = snapshot(data, args.at)
+            print(f"Static snapshot for {args.at.isoformat()} Vietnam local time")
+        build(DATA / "vietnam.osm.pbf", OUTPUT, data)
     except (ValueError, OSError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))

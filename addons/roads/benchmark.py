@@ -1,7 +1,6 @@
 """Stream the country's complete PBF, measuring road tag validation separately from local topology."""
 from collections import Counter
 import json
-from pathlib import Path
 import resource
 import time
 

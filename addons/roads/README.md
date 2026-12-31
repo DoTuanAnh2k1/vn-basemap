@@ -103,7 +103,7 @@ python3 addons/roads/alerts.py "$sample" "$sample" addons/roads/out/events.geojs
 - [Chạy giao diện và PostGIS bằng Docker Compose](API.md). Mở bảng thống kê để lưu
   phiên bản, xem lịch sử và mở lại dữ liệu. Bản chạy bằng Python tĩnh chỉ xuất tệp.
 - [Tạo đồ thị Valhalla riêng](OVERLAY.md) để so sánh ảnh hưởng của quy tắc tĩnh đã xác nhận.
-  Quy tắc theo giờ chỉ được mô phỏng.
+  Có thể cố định quy tắc theo giờ tại thời điểm thử bằng tùy chọn `--at`.
 - Tạo hành trình bằng [khớp GPS](MATCH.md) với `--way-ids`, sau đó tạo [cảnh báo](ALERTS.md).
   Nhập đồng thời hành trình và các sự kiện, chọn **Bật GPS** và cấp quyền vị trí khi dùng
   localhost. Trình duyệt đối chiếu vị trí với các sự kiện đã tính trước trên tuyến.

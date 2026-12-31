@@ -1,11 +1,12 @@
 """Static road changes and isolated offline graph input."""
+from datetime import datetime
 import importlib.util
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
 
-from addons.roads.overlay import build, edit_way, junction, plan
+from addons.roads.overlay import build, edit_way, junction, plan, snapshot
 
 LINE = [[108.0, 16.0], [108.1, 16.0]]
 
@@ -41,6 +42,14 @@ class OverlayTest(unittest.TestCase):
                 plan(collection(item))
         with self.assertRaises(ValueError):
             plan(collection(change(maxspeed=50), change(access="no")))
+
+    def test_snapshot(self):
+        morning = datetime(2026, 12, 31, 8)
+        rules = collection(change(maxspeed="50", **{"maxspeed:conditional": "30 @ (Mo-Fr 07:00-09:00)"}))
+        self.assertEqual(plan(snapshot(rules, morning))[0][1][0], {"maxspeed": "30"})
+        self.assertEqual(plan(snapshot(rules, morning.replace(hour=9)))[0][1][0], {"maxspeed": "50"})
+        with self.assertRaises(ValueError):
+            snapshot(collection(change(**{"access:conditional": "no @ (10:00-11:00)"})), morning)
 
     def test_preserve(self):
         self.assertEqual(edit_way({"name": "Test"}, {"access": "no"}), {"name": "Test", "access": "no"})
