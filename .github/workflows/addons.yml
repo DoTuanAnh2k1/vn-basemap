@@ -18,6 +18,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  roads:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check separate routing graph configuration
+        run: docker compose -f addons/routing/compose.yml -f addons/roads/compose.overlay.yml config --quiet
+      - name: Start PostGIS and the road editor
+        run: docker compose -f addons/roads/compose.yml up -d --build --wait --wait-timeout 120
+      - name: Check saved reviews and concurrent updates
+        run: |
+          python3 addons/tests/check_roads_api.py
+          node --experimental-websocket addons/tests/check_roads.mjs http://127.0.0.1:8093 images/roads --database
+      - if: failure()
+        run: docker compose -f addons/roads/compose.yml logs
+
   data:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -32,6 +48,14 @@ jobs:
           key: addon-region-${{ hashFiles('scripts/download-region.sh') }}
       - name: Prepare and check
         run: docker compose -f addons/data/compose.yml run --rm prepare
+      - name: Measure nationwide road tag validation
+        run: |
+          docker compose -f addons/data/compose.yml run --rm -T prepare python3 -m addons.roads.benchmark | tee benchmark.json
+          python3 -m json.tool benchmark.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Audit roads in Da Nang
+        run: |
+          docker compose -f addons/data/compose.yml run --rm prepare python3 -m addons.roads.audit --bbox 108.19 16.04 108.25 16.09
+          python3 -c 'import json; assert json.load(open("addons/roads/out/traffic-lines.geojson"))["features"]'
       - name: QGIS project
         run: python3 addons/tests/check_qgis_project.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -80,6 +104,24 @@ jobs:
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/health
       - name: Check
         run: python3 addons/tests/check_services.py ${{ matrix.name }}
+      - name: Match a short trip in Da Nang
+        if: matrix.name == 'routing'
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          from urllib.request import Request, urlopen
+          from addons.roads.match import decode, match
+
+          locations = [{"lon": 108.2022, "lat": 16.0544}, {"lon": 108.2478, "lat": 16.061}]
+          body = json.dumps({"locations": locations, "costing": "auto"}).encode()
+          request = Request("http://127.0.0.1:8082/route", body, {"Content-Type": "application/json"})
+          with urlopen(request, timeout=30) as response:
+              line = decode(json.load(response)["trip"]["legs"][0]["shape"])
+          result = match(line, "auto", 8082)
+          assert result["features"][1]["properties"]["distance_m"] > 0
+          path = match(line, "auto", 8082, way_ids=True)["features"][1]
+          assert any(path["properties"]["way_ids"])
+          PYTHON
       - name: Through the gateway
         run: node addons/tests/check_gateway.mjs real ${{ matrix.name }}${{ matrix.name == 'wms' && ',map' || '' }}
       - name: VN-2000 by EPSG code

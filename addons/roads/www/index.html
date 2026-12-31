@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rà soát giao thông · vn-basemap</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header>
+    <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#8be4c3"/><path d="M9 28V17Q9 12 14 12H22Q27 12 27 7M17 28V24Q17 20 22 20H27V28" stroke="#143934" stroke-width="4"/></svg>
+    <h1>Rà soát giao thông <small>vn-basemap</small></h1>
+    <button id="dashboard">Thống kê &amp; phiên bản</button>
+    <button id="sample">Dữ liệu giả lập</button>
+    <button id="import">Nhập GeoJSON</button>
+    <input id="file" type="file" multiple accept=".json,.geojson,application/geo+json" hidden>
+    <button id="export" disabled>Xuất GeoJSON</button>
+  </header>
+  <main>
+    <aside>
+      <section class="tools">
+        <div class="row"><strong>Đối tượng <span id="count">0</span></strong><button id="add">+ Biển báo</button></div>
+        <select id="filter" aria-label="Lớp dữ liệu">
+          <option value="all">Tất cả các lớp</option>
+          <option value="issues">Điểm cần rà soát</option>
+          <option value="signs">Biển báo và tín hiệu</option>
+          <option value="roads">Quy tắc trên đường</option>
+          <option value="gps">GPS gốc</option>
+          <option value="matched">Đường đã khớp</option>
+          <option value="alerts">Cảnh báo mô phỏng</option>
+        </select>
+        <input type="search" id="query" placeholder="Tìm mã lỗi, thẻ, ID…" aria-label="Tìm đối tượng">
+        <select id="state" aria-label="Tình trạng rà soát">
+          <option value="">Mọi trạng thái</option>
+          <option value="open">Chưa kiểm tra</option>
+          <option value="confirmed">Đã xác nhận</option>
+          <option value="dismissed">Đã loại trừ</option>
+        </select>
+        <p role="status" id="status">Chọn dữ liệu mẫu hoặc nhập cùng lúc các tệp GeoJSON cần rà soát.</p>
+      </section>
+      <div id="results"></div>
+      <footer>Lưu phiên bản hoặc xuất tệp trước khi đóng trang. © OpenStreetMap contributors</footer>
+    </aside>
+    <section id="workspace">
+      <div id="map"></div><div id="diagram"></div>
+      <div id="offline">Đang kết nối bản đồ cục bộ…</div>
+      <button id="fit">Xem toàn vùng</button>
+      <section id="player" hidden>
+        <div class="row"><strong>Mô phỏng</strong><span id="position"></span></div>
+        <p id="alert" aria-live="polite"></p>
+        <div class="row"><button id="play">Phát</button><button id="live">Bật GPS</button><input id="step" type="range" min="0" value="0" aria-label="Sự kiện"></div>
+        <small id="gps-status" role="status">GPS chỉ dùng trên trang này. Mô phỏng, không dùng khi lái xe.</small>
+      </section>
+    </section>
+    <form id="editor" hidden>
+      <div class="row"><strong id="title"></strong><button id="close" type="button" aria-label="Đóng">×</button></div>
+      <small id="location"></small>
+      <a id="josm" hidden target="_blank" rel="noopener noreferrer">Mở đối tượng trong JOSM ↗</a>
+      <label>Rà soát<select id="review"><option value="open">Chưa kiểm tra</option><option value="confirmed">Đã xác nhận</option><option value="dismissed">Đã loại trừ</option></select></label>
+      <label>Ghi chú<textarea id="note" rows="2"></textarea></label>
+      <fieldset id="fields"><legend>Thông tin giao thông</legend></fieldset>
+      <button id="save">Lưu vào phiên</button>
+      <details><summary>Thuộc tính GeoJSON</summary><pre id="properties"></pre></details>
+    </form>
+  </main>
+  <dialog id="library" aria-labelledby="library-title">
+    <div class="row"><strong id="library-title">Thống kê &amp; phiên bản</strong><button id="back" aria-label="Đóng">×</button></div>
+    <small id="revision"></small>
+    <section id="stats"></section>
+    <form id="publish">
+      <label>Bộ dữ liệu<input id="dataset" placeholder="vd. danang-01" required pattern="[a-zA-Z0-9_\-]{1,64}" maxlength="64"></label>
+      <label>Ghi chú phiên bản<input id="revision-note" maxlength="250"></label>
+      <button id="persist">Lưu phiên bản</button>
+    </form>
+    <small>Lưu toàn bộ lớp đã nhập, gồm cả vệt GPS từ tệp, vào máy chủ cục bộ. Vị trí GPS trực tiếp không được lưu.</small>
+    <p role="status" id="db-status"></p>
+    <div class="row">
+      <select id="datasets" aria-label="Bộ dữ liệu đã lưu"></select>
+      <button id="restore">Mở mới nhất</button>
+    </div>
+    <div id="history"></div>
+  </dialog>
+</body>
+</html>
