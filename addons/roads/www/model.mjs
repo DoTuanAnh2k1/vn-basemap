@@ -27,3 +27,18 @@ export function group ({ properties: p, geometry }) {
 export function alerts (rows) {
   return rows.filter(f => group(f) === 'alerts').sort((a, b) => a.properties.index - b.properties.index)
 }
+
+// A saved event is a snapshot. Changing its source never verifies an old snapshot.
+export function invalidateAlerts (rows, sign) {
+  const id = sign.id ?? sign.properties.osm_id
+  let count = 0
+  for (const event of alerts(rows)) {
+    const p = event.properties
+    if (String(p.source_id ?? '') !== String(id ?? '')) continue
+    if (p.review !== false && p.review !== 'confirmed') continue
+    p.review = true
+    p.stale = true
+    count++
+  }
+  return count
+}

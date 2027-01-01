@@ -39,6 +39,34 @@ class AlertsTest(unittest.TestCase):
         self.assertTrue(run(route=ROUTE["geometry"], access="no")[0]["review"])
         self.assertEqual(run(**{"access:conditional": "no @ (PH)"})[0]["kind"], "review")
 
+    def test_explicit_review_wins_over_legacy_flag(self):
+        for status in ("open", "pending", "", None, False):
+            with self.subTest(status=status):
+                event, = run(access="no", reviewed=True, review=status)
+                self.assertTrue(event["review"])
+                self.assertTrue(event["message"].startswith("Review: "))
+        self.assertFalse(run(access="no", review="confirmed", reviewed=False)[0]["review"])
+        self.assertEqual(run(access="no", review="dismissed", reviewed=True), [])
+
+    def test_legacy_records_require_boolean_true(self):
+        props = {"way_id": 1, "heading": 90, "access": "no"}
+        sign = {"geometry": {"type": "Point", "coordinates": LINE[2]}, "properties": props}
+        for legacy in (True, False, 1, "true", None):
+            props["reviewed"] = legacy
+            event, = replay(ROUTE, {"features": [sign]}, NOW)["features"]
+            self.assertEqual(event["properties"]["review"], legacy is not True)
+
+    def test_confirmation_cannot_clear_uncertain_link(self):
+        for tags in (dict(way_id=None), dict(heading=None), dict(link_status="ambiguous"),
+                     dict(link_status="unmatched")):
+            self.assertTrue(run(access="no", **tags)[0]["review"])
+
+    def test_sample_events_stay_out_of_live_gps(self):
+        route = {**ROUTE, "properties": {**ROUTE["properties"], "sample": True}}
+        self.assertTrue(run(route=route, access="no")[0]["sample"])
+        self.assertTrue(run(sample=True, access="no")[0]["sample"])
+        self.assertNotIn("sample", run(access="no")[0])
+
     def test_arrival_time(self):
         tags = {"access:conditional": "no @ (Mo-Fr 08:00-09:00)",
                 "maxspeed": 50, "maxspeed:conditional": "30 @ (Th 08:00-08:10)"}

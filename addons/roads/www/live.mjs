@@ -16,9 +16,20 @@ export function routeMonitor (rows) {
     if (len) segments.push({ x, y, dx, dy, len, at: offsets[i - 1] })
     offsets.push(offsets[i - 1] + len)
   }
+  const blocked = new Set()
+  for (const f of rows) {
+    if (group(f) !== 'signs') continue
+    const p = f.properties
+    const id = f.id ?? p.osm_id
+    const confirmed = 'review' in p ? p.review === 'confirmed' : p.reviewed === true
+    if (id != null && (!confirmed || p.sample || ['ambiguous', 'unmatched'].includes(p.link_status))) {
+      blocked.add(String(id))
+    }
+  }
   const windows = []
   for (const f of alerts(rows)) {
     const { index, review, sample, distance_m: distance } = f.properties
+    if (f.properties.stale || blocked.has(String(f.properties.source_id))) continue
     if (sample || ![false, 'confirmed'].includes(review) || f.geometry?.type !== 'Point' ||
       !Number.isInteger(index) || !line[index] || !Number.isFinite(distance) || distance < 0) continue
     const [x, y] = f.geometry.coordinates
@@ -27,21 +38,56 @@ export function routeMonitor (rows) {
   }
   if (!segments.length || !windows.length) throw Error('Cần sự kiện đã xác minh trùng với đường đã khớp.')
   windows.sort((a, b) => a.end - b.end)
-  return ({ longitude, latitude, accuracy }) => {
-    if (![longitude, latitude, accuracy].every(Number.isFinite) || accuracy > 30 || accuracy < 0) return { error: 'GPS thiếu chính xác' }
+  let anchor = null
+  let reverse = null
+  function lost (error) {
+    anchor = null
+    reverse = null
+    return { error }
+  }
+  return ({ longitude, latitude, accuracy, heading, speed }) => {
+    if (![longitude, latitude, accuracy].every(Number.isFinite) || accuracy > 30 || accuracy < 0) return lost('GPS thiếu chính xác')
     const hits = []
     for (const { x, y, dx, dy, len, at } of segments) {
       const a = (longitude - x) * scale
       const b = (latitude - y) * 111195
       const t = Math.max(0, Math.min(1, (a * dx + b * dy) / (len * len)))
       const gap = Math.hypot(a - dx * t, b - dy * t)
-      if (gap <= 30) hits.push({ gap, offset: at + t * len })
+      if (gap <= 30) hits.push({ gap, offset: at + t * len, bearing: Math.atan2(dx, dy) })
     }
-    if (!hits.length) return { error: 'Ngoài tuyến' }
+    if (!hits.length) return lost('Ngoài tuyến')
     const best = hits.sort((a, b) => a.gap - b.gap)[0]
-    if (hits.some(h => h.gap <= best.gap + accuracy && Math.abs(h.offset - best.offset) > 50)) return { error: 'Vị trí trên tuyến chưa rõ' }
-    const next = windows.find(w => best.offset >= w.start && best.offset <= w.end)
-    return next ? { event: next.f, remaining: Math.round(next.end - best.offset) } : {}
+    if (hits.some(h => h.gap <= best.gap + accuracy && Math.abs(h.offset - best.offset) > 50)) return lost('Vị trí trên tuyến chưa rõ')
+    // GPS course is clockwise from north. At a shared vertex either tangent is valid.
+    const course = Number.isFinite(heading) && heading >= 0 && heading < 360 &&
+      (speed == null || (Number.isFinite(speed) && speed >= 1))
+    if (course) {
+      const radians = heading * Math.PI / 180
+      const nearby = hits.filter(h => h.gap <= best.gap + 1 && Math.abs(h.offset - best.offset) <= 2)
+      const aligned = h => Math.cos(radians - h.bearing)
+      if (nearby.every(h => aligned(h) < -0.5)) reverse = true
+      else if (nearby.some(h => aligned(h) >= 0.5)) reverse = false
+      else return lost('Hướng di chuyển chưa rõ')
+      anchor = { offset: best.offset, accuracy }
+    } else if (!anchor) {
+      anchor = { offset: best.offset, accuracy }
+    } else if (Math.abs(best.offset - anchor.offset) > Math.max(8, accuracy + anchor.accuracy)) {
+      // Compare against a fixed reference so small movements accumulate beyond GPS jitter.
+      reverse = best.offset < anchor.offset
+      anchor = { offset: best.offset, accuracy }
+    }
+    if (reverse === null) return { error: 'Đang xác định hướng di chuyển' }
+    if (reverse) return { error: 'Đang đi ngược chiều tuyến' }
+    const events = []
+    let end = Infinity
+    for (const w of windows) {
+      // Replay distances are rounded to decimetres, sometimes from different vertices.
+      if (w.end - end > 0.100001) break
+      if (best.offset < w.start || best.offset > w.end) continue
+      end = Math.min(end, w.end)
+      events.push(w.f)
+    }
+    return events.length ? { event: events[0], events, remaining: Math.round(end - best.offset) } : {}
   }
 }
 
@@ -70,8 +116,8 @@ export function liveGPS (rows, label, pause) {
       for (const id of ['step', 'play', 'alert', 'position']) document.getElementById(id).hidden = true
       const id = navigator.geolocation.watchPosition(({ coords }) => {
         if (id !== watch) return
-        const { event, remaining, error } = evaluate(coords)
-        const text = event ? label(event) + ' · ~' + remaining + ' m' : error || 'Không có sự kiện gần'
+        const { events, remaining, error } = evaluate(coords)
+        const text = events ? events.map(f => label(f)).join(' · ') + ' · ~' + remaining + ' m' : error || 'Không có sự kiện gần'
         note.textContent = text + ' · GPS ±' + Math.ceil(coords.accuracy) + ' m · Chỉ mô phỏng theo chiều tuyến, không dùng khi lái xe.'
       }, () => { if (watch === id) stop('Không nhận được GPS. Kiểm tra quyền vị trí.') },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 })

@@ -1,7 +1,7 @@
 import { library } from './library.mjs'
 import { liveGPS } from './live.mjs'
 import { preview } from './preview.mjs'
-import { group, alerts, parseGeoJSON } from './model.mjs'
+import { group, alerts, invalidateAlerts, parseGeoJSON } from './model.mjs'
 
 const $ = id => document.getElementById(id)
 const colors = { issues: '#db4531', signs: '#00846d', roads: '#315c99', gps: '#dc8714', matched: '#8051bf', alerts: '#c53079' }
@@ -30,7 +30,7 @@ const labels = new Map(Object.entries({
   isolated_component: 'Cụm đường cô lập', duplicate_road: 'Đường trùng', traffic_signals: 'Đèn giao thông',
   road_rules: 'Quy tắc trên đường', no_left_turn: 'Cấm rẽ trái', no_right_turn: 'Cấm rẽ phải'
 }))
-const message = p => p.message.replace('Review: ', 'Cần xác minh · ').replace('Speed camera', 'Camera tốc độ')
+const message = p => (p.stale ? 'Cần tính lại · ' : '') + p.message.replace('Review: ', 'Cần xác minh · ').replace('Speed camera', 'Camera tốc độ')
   .replace('Access prohibited', 'Cấm lưu thông').replace('Simulated speed exceeds', 'Tốc độ mô phỏng vượt')
   .replace('Turn restriction: no_left_turn', 'Cấm rẽ trái').replace('Turn restriction: no_right_turn', 'Cấm rẽ phải')
 const title = f => {
@@ -141,7 +141,11 @@ function edit (f) {
 $('editor').onsubmit = e => {
   e.preventDefault()
   const p = selected.properties
-  if (!$('review').disabled) p.review = $('review').value
+  const previous = { ...p }
+  if (!$('review').disabled) {
+    p.review = $('review').value
+    delete p.reviewed
+  }
   p.note = $('note').value.trim()
   if (!$('fields').hidden) {
     for (const [key, , id = key] of fields) {
@@ -150,11 +154,13 @@ $('editor').onsubmit = e => {
       else if (value !== String(p[key] ?? '')) p[key] = value
     }
   }
+  const changed = previous.review !== p.review || fields.some(([key]) => previous[key] !== p[key])
+  const stale = changed && group(selected) === 'signs' && rows.includes(selected) && invalidateAlerts(rows, selected)
   if (!rows.includes(selected)) rows.push(selected)
   dirty = true
   close()
   render()
-  status('Đã lưu trong phiên. Lưu phiên bản hoặc xuất GeoJSON để giữ thay đổi.')
+  status(stale ? `Đã lưu. Cần tính lại ${stale} cảnh báo trước khi bật GPS.` : 'Đã lưu trong phiên. Lưu phiên bản hoặc xuất GeoJSON để giữ thay đổi.')
 }
 $('close').onclick = close
 $('fit').onclick = () => fit(visible)

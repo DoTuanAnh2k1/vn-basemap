@@ -57,10 +57,11 @@ def route_line(route):
     if geom["type"] != "LineString" or len(geom["coordinates"]) < 2:
         raise ValueError("Expected one route LineString")
     line = [point(xy) for xy in geom["coordinates"]]
-    ways = route.get("properties", {}).get("way_ids", [None] * (len(line) - 1))
+    props = route.get("properties", {})
+    ways = props.get("way_ids", [None] * (len(line) - 1))
     if not isinstance(ways, list) or len(ways) != len(line) - 1:
         raise ValueError("Expected one way_id per segment")
-    return line, ways
+    return line, ways, bool(props.get("sample"))
 
 
 def project(xy, props, segments, ways):
@@ -85,8 +86,10 @@ def project(xy, props, segments, ways):
         return None
     gap, distance, index = min(candidates)
     ambiguous = any(g <= gap + 3 and abs(d - distance) > 15 for g, d, _ in candidates)
-    review = (ambiguous or way is None or ways[index] is None or heading is None
-              or (props.get("reviewed") is not True and props.get("review") != "confirmed"))
+    # A reviewer may reopen a record that still carries its legacy flag.
+    confirmed = props["review"] == "confirmed" if "review" in props else props.get("reviewed") is True
+    review = (not confirmed or ambiguous or way is None or ways[index] is None or heading is None
+              or props.get("link_status") in ("ambiguous", "unmatched"))
     return distance, index, review
 
 
@@ -129,7 +132,7 @@ def rules(props, arrival, vehicle, speed, following):
 def replay(route, signs, start, speed=40, ahead=300, vehicle="motorcar"):
     if not (0 < speed <= 300 and 0 < ahead <= 10000) or start.tzinfo is not None:
         raise ValueError("Use 0–300 km/h, 0–10000 m (both positive), and local time without offset")
-    line, ways = route_line(route)
+    line, ways, sample_route = route_line(route)
     scale = 111195 * math.cos(math.radians(line[0][1]))
 
     def metric(xy):
@@ -168,6 +171,8 @@ def replay(route, signs, start, speed=40, ahead=300, vehicle="motorcar"):
                           index=index, distance_m=round(distance - offsets[index], 1),
                           review=uncertain, arrival=arrival.isoformat(timespec="seconds"),
                           source_id=feature.get("id", props.get("osm_id")))
+            if sample_route or props.get("sample"):
+                fields["sample"] = True
             events.append({"type": "Feature", "properties": fields,
                            "geometry": {"type": "Point", "coordinates": list(line[index])}})
     events.sort(key=lambda f: (f["properties"]["index"], f["properties"]["distance_m"]))
