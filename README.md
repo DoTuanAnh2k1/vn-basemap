@@ -1,11 +1,15 @@
 # vn-basemap
 
-Bản đồ nền Việt Nam tự dựng từ OpenStreetMap, chạy hoàn toàn trên máy của bạn, không cần Internet
-và không cần API key.
+**vn-basemap ra đời để tạo một bản đồ Việt Nam dùng được offline, thể hiện rõ Hoàng Sa và Trường Sa thuộc Việt Nam.**
+Bản đồ được dựng từ OpenStreetMap, có nhãn tiếng Việt cho hai quần đảo, từng đảo, đá và 34 tỉnh, thành phố.
 
-*A self-hosted, fully offline basemap of Vietnam built from OpenStreetMap, with Vietnamese labels
-for the Hoàng Sa (Paracel) and Trường Sa (Spratly) islands and the 34 provinces in effect since
-July 2025. Output is PMTiles plus a MapLibre style, served by tileserver-gl.*
+Từ bản đồ nền đó, dự án phát triển thành **bộ công cụ GIS và dẫn đường mã nguồn mở cho Việt Nam**.
+Bạn có thể [chạy riêng bản đồ](#cài-đặt-nhanh) mà không cần API key, hoặc [tự triển khai các tiện ích](addons/README.md)
+để tìm địa chỉ, tính lộ trình và phân tích dữ liệu không gian.
+
+*vn-basemap is an open-source, offline-first geospatial and navigation toolkit for Vietnam.
+At its core is a self-hosted OpenStreetMap basemap that shows Hoàng Sa (Paracel Islands)
+and Trường Sa (Spratly Islands) as part of Vietnam.*
 
 | Hoàng Sa | Trường Sa |
 |---|---|
@@ -211,10 +215,14 @@ Số nhà chỉ có ở nơi OpenStreetMap đã ghi, khoảng vài chục nghìn
 con đường và vài số gần nhất. Ranh giới xã chỉ để
 tham khảo, không thay cho hồ sơ địa giới.
 
-## Tiện ích GIS tuỳ chọn
+## Bộ công cụ GIS và dẫn đường
 
-Bản phát hành chỉ gồm bản đồ tĩnh ở trên. Cần thêm thì tự bật từng phần trong [`addons/`](addons/README.md),
-chạy trên máy của bạn và không ảnh hưởng tới bản đồ:
+Bản phát hành chỉ gồm bản đồ nền và các tính năng offline đi kèm. Bạn có thể tự chạy từng
+[tiện ích](addons/README.md) trên máy của mình và dùng [mã mẫu](examples/README.md) để tích hợp vào ứng dụng.
+
+- **Tìm địa chỉ và tính lộ trình** với Nominatim, Valhalla và API dùng chung.
+- **Phân tích dữ liệu không gian** trong QGIS hoặc PostGIS với các lớp hành chính, địa hình và ảnh vệ tinh.
+- **Xây dựng ứng dụng bản đồ** với MapLibre, Leaflet, React hoặc Flutter.
 
 | Tiện ích | Làm được gì |
 |---|---|
