@@ -42,18 +42,41 @@ try {
   await page.run(`window.confirm = () => true
     Object.defineProperty(navigator, 'geolocation', { value: {
       watchPosition: callback => {
-        setTimeout(() => callback({ coords: { longitude: 108.2106, latitude: 16.055, accuracy: 5 } }), 30)
+        window.fix = heading => callback({ coords: { longitude: 108.2106, latitude: 16.055, accuracy: 5, heading, speed: 10 } })
+        setTimeout(() => window.fix(90), 30)
         return 4
       },
       clearWatch: id => { window.cleared = id }
     }})`)
-  await page.run(`fetch('sample.geojson').then(r => r.json()).then(d => { window.fixture = JSON.stringify(d, (k,v) => k === 'sample' ? undefined : v) })`)
+  await page.run(`fetch('sample.geojson').then(r => r.json()).then(d => {
+    const camera = d.features.find(f => f.properties.kind === 'camera')
+    d.features[0].id = camera.properties.source_id = 'node/1'
+    d.features[0].properties.reviewed = true
+    const closure = structuredClone(camera)
+    Object.assign(closure.properties, { message: 'Access prohibited', kind: 'closure' })
+    d.features.push(closure)
+    window.fixture = JSON.stringify(d, (k,v) => k === 'sample' ? undefined : v)
+  })`)
   await page.choose('file', 'route.geojson', 'window.fixture')
   check(await page.until('document.getElementById("status").textContent.includes("Đã nhập")', 3), 'import GPS test fixture')
   await page.press('live')
   check(await page.until('document.getElementById("gps-status").textContent.includes("GPS ±5 m")', 3), 'browser GPS simulation uses reported accuracy')
+  const gps = () => page.run('document.getElementById("gps-status").textContent')
+  const forward = await gps()
+  check(forward.includes('Camera tốc độ') && forward.includes('Cấm lưu thông'), 'show simultaneous events')
+  await page.run('window.fix(270)')
+  check((await gps()).includes('ngược chiều') && !(await gps()).includes('Camera tốc độ'), 'clear alerts on reverse travel')
+  await page.run('window.fix(90)')
+  check((await gps()).includes('Camera tốc độ'), 'restore on forward travel')
   await page.press('live')
   check(await page.run('window.cleared === 4'), 'release GPS watch')
+  await page.run('document.querySelector("#results button").click(); document.getElementById("review").value = "open"')
+  await page.press('save')
+  check(await page.run('document.querySelector("#status").textContent.includes("tính lại 2")'), 'invalidate both saved events after reopening the sign')
+  await page.press('live')
+  check(await page.until('document.getElementById("gps-status").textContent.includes("GPS ±5 m")', 3), 'watch after review change')
+  check(!(await gps()).includes('Camera tốc độ') && !(await gps()).includes('Cấm lưu thông'), 'do not reuse stale warnings')
+  await page.press('live')
   check(!page.errors.length, 'no page exceptions ' + page.errors.join(' '))
 } finally {
   await page.close()

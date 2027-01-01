@@ -32,7 +32,18 @@ test('GPS replay uses confirmed events on the same route only and rejects sample
   const [longitude, latitude] = camera.geometry.coordinates
   assert.ok(monitor({ longitude, latitude, accuracy: 43 }).error)
   assert.ok(monitor({ longitude, latitude: latitude + 0.1, accuracy: 10 }).error)
-  assert.equal(monitor({ longitude, latitude, accuracy: 4 }).event, camera)
+  assert.equal(monitor({ longitude, latitude, accuracy: 4 }).event, undefined)
+  assert.equal(monitor({ longitude, latitude, accuracy: 4, heading: 90 }).event, camera)
   assert.equal(monitor({ longitude: longitude + 0.001, latitude, accuracy: 4 }).remaining, 85)
   assert.equal(monitor({ longitude: longitude + 0.002, latitude, accuracy: 4 }).event, undefined)
+})
+
+test('A reopened sign blocks a previously verified alert even on a fresh import', () => {
+  const rows = structuredClone(data.features).filter(f => ['matched', 'camera'].includes(f.properties.kind))
+  for (const f of rows) delete f.properties.sample
+  alerts(rows)[0].properties.source_id = 'node/1'
+  const sign = { id: 'node/1', geometry: data.features[0].geometry, properties: { review: 'open', reviewed: true } }
+  assert.throws(() => routeMonitor([...rows, sign]), /xác minh/)
+  sign.properties.review = 'confirmed'
+  assert.doesNotThrow(() => routeMonitor([...rows, sign]))
 })

@@ -27,7 +27,15 @@ gán một mã đường OSM trong `way_ids`. Dùng `way_id` trên điểm và `
 Mỗi điểm đầu ra là vị trí xe tại đỉnh đầu tiên trong phạm vi `--ahead` mét trước biển.
 `index` đếm từ 0, `distance_m` tính dọc tuyến và `message` là nội dung mô phỏng. Ví dụ sinh
 4 sự kiện ở đỉnh 1, cách biển khoảng 107 m. Thiếu hướng, thiếu mã đường, nhiều vị trí khả dĩ
-hoặc chưa xác nhận bằng `review=confirmed` hay `reviewed=true` thì cần kiểm tra lại (`review=true`).
+hoặc chưa có `review=confirmed` thì cần kiểm tra lại (`review=true` trên sự kiện).
+Chỉ đọc cờ cũ `reviewed=true` khi biển không có trường `review`. Sau khi sửa quy tắc hoặc
+mở lại biển để rà soát, hãy tạo lại sự kiện từ dữ liệu đã xuất. Nếu biển không có ID,
+trang đánh dấu lại toàn bộ cảnh báo không có ID nguồn khi sửa biển đó.
+
+Khi bật GPS, trang chỉ hiện cảnh báo theo chiều tuyến. Nếu thiết bị thiếu hướng đáng tin cậy,
+trang chờ quãng dịch chuyển vượt cả 8 m và tổng sai số của hai vị trí để suy ra chiều đi.
+Mất dấu tuyến sẽ đặt lại hướng. Các cảnh báo cùng vị trí gần nhất được hiển thị cùng nhau.
+Dữ liệu mẫu chỉ dùng để phát lại.
 
 - Dùng vận tốc không đổi (km/h), giờ Việt Nam không kèm múi giờ. So sánh với `maxspeed` dạng số.
 - `access=no` mô phỏng đóng đường, xét thêm vehicle, motor_vehicle và loại xe cụ thể.
